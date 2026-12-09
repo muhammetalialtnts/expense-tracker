@@ -91,7 +91,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     `DELETE /me` (requires password, cascades all user data).
   - Acceptance: integration tests, including that deleting a user removes all their data.
 
-- [ ] **T-013 Frontend: auth pages & protected routes**
+- [x] **T-013 Frontend: auth pages & protected routes**
   - Depends on: T-004, T-011
   - Login and Register pages (shadcn Form, Input, Button, Card), `useAuth` hook backed by `GET /auth/me`,
     protected route wrapper redirecting to `/login`, logout in user menu.

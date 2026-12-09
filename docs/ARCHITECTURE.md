@@ -65,14 +65,15 @@ update this file in the same PR.
 │       ├── components/
 │       │   ├── ui/               # shadcn generated components (do not hand-edit)
 │       │   ├── charts/           # reusable chart components
-│       │   └── layout/           # app shell, sidebar, header
+│       │   ├── form/             # react-hook-form building blocks: TextField, FormError
+│       │   └── layout/           # app shell, sidebar, header, user menu
 │       ├── config/               # navigation.ts (sidebar items + their placeholder tasks)
 │       ├── features/<feature>/   # api.ts (query hooks), components/, pages/, hooks/
 │       ├── hooks/                # shadcn generated hooks (use-mobile.ts)
 │       ├── lib/                  # api-client.ts, api-types.ts (generated), env.ts, query-client.ts,
 │       │                         # money.ts, utils.ts
 │       ├── pages/                # app-level pages: not-found, placeholder
-│       ├── test/                 # setup.ts, render.tsx (renderApp helper)
+│       ├── test/                 # setup.ts, render.tsx (renderApp), api-mock.ts (mockApi, testUser)
 │       ├── app-providers.tsx     # QueryClient, tooltips, toasts
 │       ├── routes.tsx            # route table; tasks swap placeholders for real pages here
 │       └── main.tsx
@@ -130,6 +131,24 @@ Important constraints:
 - Protected routes take `user: CurrentUser` (`app/modules/auth/dependencies.py`) → `401 NOT_AUTHENTICATED`.
 - Login and register share an in-memory per-IP limit (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with
   `Retry-After`. It is per process; multiple workers would need a shared store.
+
+### Authentication in the frontend (`src/features/auth/`)
+
+- The cookie is `httpOnly`, so the `me` query (`GET /auth/me`, key `meQueryKey`) is the only source of
+  truth: it resolves to the user, or to `null` on `401`. `useAuth()` exposes
+  `{ status: 'loading' | 'authenticated' | 'unauthenticated' | 'error', user, refetch }`.
+- `apiClient` sends `credentials: 'include'`, so every call carries the session cookie.
+- Routes (`routes.tsx`): `/login` and `/register` sit under `GuestOnly`; everything else under
+  `RequireAuth` (both in `components/route-guards.tsx`). `RequireAuth` shows a loading state while `me`
+  resolves and redirects to `/login` with `state.from` (the full path); `GuestOnly` sends signed-in users
+  to `getReturnPath(state)`, which only accepts same-app paths.
+- Login/register mutations write the returned user into the `me` cache; `GuestOnly` then navigates.
+  `useLogout()` posts `/auth/logout`, sets `me` to `null`, removes every other cached query (no data
+  leaks to the next user) and navigates to `/login`.
+- Forms use react-hook-form + Zod with `components/form/TextField`. `applyServerErrors()` maps backend
+  codes onto the form: `EMAIL_ALREADY_REGISTERED` and `VALIDATION_ERROR` details go on fields,
+  everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
+- The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
 
 ## API conventions
 
