@@ -15,7 +15,7 @@
 ## Checklist
 
 - [ ] Synced with GitHub and rebased on latest `origin/main`
-- [ ] Backend: `ruff check`, `ruff format --check`, `mypy app`, `pytest` pass (if touched)
+- [ ] Backend: `ruff check`, `ruff format --check`, `mypy app scripts`, `pytest` pass (if touched)
 - [ ] Frontend: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass (if touched)
 - [ ] API changed → `pnpm gen:api` run and `api-types.ts` committed
 - [ ] Migration added → upgrades and downgrades cleanly, single Alembic head
