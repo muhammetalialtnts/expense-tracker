@@ -2,6 +2,10 @@ import type { RouteObject } from 'react-router'
 
 import { AppLayout } from '@/components/layout/app-layout'
 import { navItems } from '@/config/navigation'
+import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
+import { LoginPage } from '@/features/auth/pages/login-page'
+import { RegisterPage } from '@/features/auth/pages/register-page'
+import { LOGIN_PATH, REGISTER_PATH } from '@/features/auth/return-path'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { PlaceholderPage } from '@/pages/placeholder-page'
 
@@ -15,8 +19,22 @@ const pageRoutes: RouteObject[] = navItems.map((item) => {
 
 export const routes: RouteObject[] = [
   {
-    path: '/',
-    element: <AppLayout />,
-    children: [...pageRoutes, { path: '*', element: <NotFoundPage /> }],
+    // Signed-out pages, outside the app layout.
+    element: <GuestOnly />,
+    children: [
+      { path: LOGIN_PATH, element: <LoginPage /> },
+      { path: REGISTER_PATH, element: <RegisterPage /> },
+    ],
+  },
+  {
+    // Everything else requires a session.
+    element: <RequireAuth />,
+    children: [
+      {
+        path: '/',
+        element: <AppLayout />,
+        children: [...pageRoutes, { path: '*', element: <NotFoundPage /> }],
+      },
+    ],
   },
 ]

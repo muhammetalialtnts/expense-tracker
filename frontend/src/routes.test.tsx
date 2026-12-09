@@ -2,39 +2,31 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { navItems } from '@/config/navigation'
-import { apiClient } from '@/lib/api-client'
+import { errorResult, mockApi, mockSignedIn, okResult, testUser } from '@/test/api-mock'
 import { renderApp } from '@/test/render'
-
-function mockHealth(ok: boolean) {
-  const response = new Response(null, { status: ok ? 200 : 503 })
-  const result = ok
-    ? { data: { status: 'ok', database: 'ok' }, response }
-    : { error: { error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } }, response }
-  vi.spyOn(apiClient, 'GET').mockResolvedValue(result)
-}
 
 describe('app shell', () => {
   beforeEach(() => {
-    mockHealth(true)
+    mockSignedIn()
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('shows every main navigation link', () => {
+  it('shows every main navigation link', async () => {
     renderApp('/')
 
-    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
     for (const item of navItems) {
       expect(within(nav).getByRole('link', { name: item.title })).toBeInTheDocument()
     }
   })
 
-  it('renders the dashboard at the root URL and marks it active', () => {
+  it('renders the dashboard at the root URL and marks it active', async () => {
     renderApp('/')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'data-active',
@@ -46,7 +38,7 @@ describe('app shell', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/')
 
-    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
     await user.click(within(nav).getByRole('link', { name: 'Budgets' }))
 
     expect(router.state.location.pathname).toBe('/budgets')
@@ -54,10 +46,10 @@ describe('app shell', () => {
     expect(screen.getByText('This page is built in task T-041.')).toBeInTheDocument()
   })
 
-  it('shows a 404 page for unknown URLs', () => {
+  it('shows a 404 page for unknown URLs', async () => {
     renderApp('/does-not-exist')
 
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to dashboard' })).toHaveAttribute('href', '/')
   })
 
@@ -68,7 +60,12 @@ describe('app shell', () => {
   })
 
   it('reports the API as offline when the health check fails', async () => {
-    mockHealth(false)
+    mockApi({
+      get: {
+        '/api/v1/auth/me': okResult(testUser),
+        '/api/v1/health': errorResult(503, 'SERVICE_UNAVAILABLE', 'down'),
+      },
+    })
     renderApp('/')
 
     expect(await screen.findByText('API offline')).toBeInTheDocument()
