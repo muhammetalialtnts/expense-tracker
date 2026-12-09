@@ -60,7 +60,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Contract job: start the API, run `gen:api`, fail if `api-types.ts` differs from the committed file.
   - Acceptance: CI runs green on the PR that adds it.
 
-- [ ] **T-006 Money & date domain helpers**
+- [x] **T-006 Money & date domain helpers**
   - Depends on: T-001
   - `app/domain/money.py`: amounts as `int` minor units; parse/format with `Decimal` (never `float`);
     currency exponent table (e.g. JPY = 0, USD/EUR/TRY = 2).
