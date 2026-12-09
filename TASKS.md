@@ -53,7 +53,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     Settings), header with user menu, placeholder pages, 404 page.
   - Acceptance: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass in `frontend/`.
 
-- [ ] **T-005 CI pipeline (GitHub Actions)**
+- [x] **T-005 CI pipeline (GitHub Actions)**
   - Depends on: T-001, T-003, T-004
   - Backend job: uv sync, ruff check, ruff format --check, mypy, pytest with a Postgres service container.
   - Frontend job: pnpm install (cached), lint, typecheck, test, build.

@@ -22,7 +22,7 @@ update this file in the same PR.
 | API types in web  | `openapi-typescript` types + `openapi-fetch` client (`lib/api-client.ts`) |
 | Routing / forms   | React Router; react-hook-form + Zod                                       |
 | Frontend tests    | Vitest + Testing Library; Playwright for e2e                              |
-| CI                | GitHub Actions                                                            |
+| CI                | GitHub Actions (`.github/workflows/ci.yml`): backend, frontend, api-contract |
 
 > **TypeScript note:** pinned to 6.0 because typescript-eslint does not support TypeScript 7 yet
 > (it requires `<6.1`). Move to 7 once typescript-eslint does.
