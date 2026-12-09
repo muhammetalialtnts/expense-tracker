@@ -176,6 +176,18 @@ Important constraints:
 - Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
 - Real pages replace nav placeholders through the `builtPages` map in `routes.tsx`.
 
+### Accounts in the frontend (`src/features/accounts/`)
+
+- `/accounts` shows a card per account with `formatMoney(current_balance_minor, currency)`, a
+  "Show archived" switch (`include_archived`), and a menu per card to edit or archive/unarchive
+  (`PATCH is_archived`, with an Undo toast). Loading, empty and error (retry) states are built in.
+- One `AccountFormDialog` creates and edits; the currency can only be chosen on create.
+- Amounts typed by people go through `parseAmountInput(text, currency)` in `lib/money.ts`: string
+  digits → integer minor units, `.` or `,` as the decimal mark, extra decimals rejected (like the
+  backend's `parse_amount`). Never parse money with `parseFloat`/`Number(text)`.
+- Short option lists use `components/form/SelectField` (shadcn Select); `getCurrencyOptions()` lives
+  in `lib/currencies.ts` for every currency picker.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
