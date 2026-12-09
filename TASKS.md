@@ -13,7 +13,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 0 — Foundation
 
-- [ ] **T-001 Backend scaffold (Python / FastAPI)**
+- [x] **T-001 Backend scaffold (Python / FastAPI)**
   - Depends on: —
   - `backend/` managed with uv; `pyproject.toml` with FastAPI, uvicorn, pydantic-settings,
     and dev deps ruff, mypy, pytest, pytest-asyncio, httpx.

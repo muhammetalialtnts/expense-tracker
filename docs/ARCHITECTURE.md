@@ -40,7 +40,7 @@ update this file in the same PR.
 │   ├── app/
 │   │   ├── main.py               # create_app() factory — used by server and tests
 │   │   ├── core/                 # config.py (Settings), db.py (engine/session), security.py,
-│   │   │                         # errors.py (exception handlers), clock.py, logging.py
+│   │   │                         # errors.py (exception handlers), clock.py, logging_config.py
 │   │   ├── models/               # SQLAlchemy ORM models (one file per aggregate)
 │   │   ├── jobs/                 # scheduler + recurring payments job
 │   │   ├── domain/               # pure logic: money.py, schedule.py, dates.py (no I/O)
@@ -115,5 +115,6 @@ Important constraints:
 
 ## Environment variables
 
-Documented in `.env.example` (created in T-002). Every backend variable is read through
+Backend variables are documented in `backend/.env.example` (created in T-002) and loaded from
+`backend/.env` (or real environment variables). Every backend variable is read through
 `app/core/config.py` (`Settings`) and validated at startup. Frontend variables must start with `VITE_`.
