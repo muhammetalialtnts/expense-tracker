@@ -10,7 +10,7 @@ function mockHealth(ok: boolean) {
   const result = ok
     ? { data: { status: 'ok', database: 'ok' }, response }
     : { error: { error: { code: 'SERVICE_UNAVAILABLE', message: 'down' } }, response }
-  vi.spyOn(apiClient, 'GET').mockResolvedValue(result as never)
+  vi.spyOn(apiClient, 'GET').mockResolvedValue(result)
 }
 
 describe('app shell', () => {
