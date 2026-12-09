@@ -10,11 +10,11 @@ import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import type { User } from '@/features/auth/api'
 import { applyServerErrors } from '@/features/auth/form-errors'
+import { getCurrencyOptions } from '@/lib/currencies'
 
 import { useUpdateProfile } from '../api'
 import {
   getChangedFields,
-  getCurrencyOptions,
   getTimeZoneOptions,
   PROFILE_FIELDS,
   toProfileFormValues,

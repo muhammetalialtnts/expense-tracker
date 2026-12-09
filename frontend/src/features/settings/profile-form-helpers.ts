@@ -1,20 +1,11 @@
 import type { ComboboxOption } from '@/components/form/combobox-field'
 import type { User } from '@/features/auth/api'
-import { getCurrencyName, SUPPORTED_CURRENCIES } from '@/lib/currencies'
 import { getTimeZones } from '@/lib/timezones'
 
 import type { ProfileUpdate } from './api'
 import type { ProfileFormValues } from './schemas'
 
 const TIME_ZONE_WORD_SEPARATOR = /[/_]/g
-
-/** "EUR — Euro", searchable by code or name. */
-export function getCurrencyOptions(): ComboboxOption[] {
-  return SUPPORTED_CURRENCIES.map((code) => ({
-    value: code,
-    label: `${code} — ${getCurrencyName(code)}`,
-  }))
-}
 
 /**
  * Every browser time zone, searchable with spaces ("new york"). The user's saved zone is kept even

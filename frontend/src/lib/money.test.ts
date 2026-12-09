@@ -1,4 +1,4 @@
-import { currencyExponent, formatMoney, minorUnitsToDecimalString } from './money'
+import { currencyExponent, formatMoney, minorUnitsToDecimalString, parseAmountInput } from './money'
 
 // Intl uses narrow no-break spaces in some locales; normalise them so expectations stay readable.
 function normalizeSpaces(text: string): string {
@@ -70,5 +70,38 @@ describe('formatMoney', () => {
 
   it('rejects unknown currency codes', () => {
     expect(() => formatMoney(100, 'NOPE', { locale: 'en-US' })).toThrow(RangeError)
+  })
+})
+
+describe('parseAmountInput', () => {
+  it.each([
+    ['12.34', 'USD', 1234],
+    ['12,34', 'EUR', 1234],
+    ['12', 'USD', 1200],
+    ['12.5', 'USD', 1250],
+    ['12.', 'USD', 1200],
+    ['  7.00 ', 'USD', 700],
+    ['-42.50', 'USD', -4250],
+    ['-0', 'USD', 0],
+    ['0.01', 'USD', 1],
+    ['1500', 'JPY', 1500],
+    ['1.234', 'KWD', 1234],
+    ['90071992547409.91', 'USD', Number.MAX_SAFE_INTEGER],
+  ])('parses %j %s as %d', (input, currency, expected) => {
+    expect(parseAmountInput(input, currency)).toBe(expected)
+  })
+
+  it.each([
+    ['', 'USD'],
+    ['abc', 'USD'],
+    ['10.005', 'USD'],
+    ['1.5', 'JPY'],
+    ['1,234.56', 'USD'],
+    ['+5', 'USD'],
+    ['.5', 'USD'],
+    ['1e3', 'USD'],
+    ['90071992547409.92', 'USD'],
+  ])('rejects %j %s', (input, currency) => {
+    expect(parseAmountInput(input, currency)).toBeNull()
   })
 })

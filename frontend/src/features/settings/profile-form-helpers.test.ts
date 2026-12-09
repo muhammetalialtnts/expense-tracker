@@ -1,6 +1,6 @@
 import { testUser } from '@/test/api-mock'
 
-import { getChangedFields, getCurrencyOptions, getTimeZoneOptions } from './profile-form-helpers'
+import { getChangedFields, getTimeZoneOptions } from './profile-form-helpers'
 
 describe('getChangedFields', () => {
   const saved = { name: 'Ada Lovelace', default_currency: 'EUR', timezone: 'Europe/London' }
@@ -16,12 +16,6 @@ describe('getChangedFields', () => {
       default_currency: 'TRY',
       timezone: 'Europe/Istanbul',
     })
-  })
-})
-
-describe('getCurrencyOptions', () => {
-  it('labels each code with its name', () => {
-    expect(getCurrencyOptions()).toContainEqual({ value: 'TRY', label: 'TRY — Turkish Lira' })
   })
 })
 

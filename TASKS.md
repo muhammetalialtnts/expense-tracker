@@ -130,7 +130,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     (Carried over from T-020/T-021, which had no transactions to check yet.)
   - Acceptance: tests for filters, pagination, transfer atomicity, user isolation.
 
-- [ ] **T-023 Frontend: accounts page**
+- [x] **T-023 Frontend: accounts page**
   - Depends on: T-013, T-020
   - Account cards with current balance, create/edit dialog, archive action.
 
