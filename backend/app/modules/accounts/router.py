@@ -76,7 +76,8 @@ async def update_account(
 @router.delete(
     "/{account_id}",
     status_code=HTTPStatus.NO_CONTENT,
-    responses={**UNAUTHORIZED, **NOT_FOUND},
+    responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT},
 )
 async def delete_account(account_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
+    """Fails with 409 if the account has transactions; archive it instead."""
     await service.delete_account(session, user, account_id)

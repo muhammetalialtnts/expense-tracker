@@ -15,3 +15,10 @@ class AccountNameTakenError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("You already have an account with this name")
+
+
+class AccountHasTransactionsError(ConflictError):
+    code = "ACCOUNT_HAS_TRANSACTIONS"
+
+    def __init__(self) -> None:
+        super().__init__("This account has transactions; archive it instead of deleting it")

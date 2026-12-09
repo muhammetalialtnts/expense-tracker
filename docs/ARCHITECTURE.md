@@ -94,7 +94,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
-| `transactions`       | user_id, account_id, category_id, type, amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id, occurrence_date |
+| `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id (recurring_payment_id, occurrence_date: added in T-031) |
 | `recurring_payments` | user_id, account_id, category_id, type, name, amount_minor, currency, payee, frequency, interval, start_date, end_date, next_due_date, auto_post, status |
 | `budgets`            | user_id, category_id, month (date, first day), amount_minor, currency, rollover; unique (user_id, category_id, month) |
 
@@ -102,7 +102,8 @@ Important constraints:
 
 - `transactions`: unique `(recurring_payment_id, occurrence_date)` — makes the recurring job idempotent.
 - `check (amount_minor > 0)`; the sign comes from `type`.
-- Transfers: two rows sharing `transfer_group_id`, written in one DB transaction.
+- Transfers: a `transfer_out` row on the source account and a `transfer_in` row on the destination,
+  sharing `transfer_group_id`, written in one DB transaction.
 - Only a hash of the session token is stored; the raw token lives only in the cookie.
 
 ## Database access
@@ -181,8 +182,9 @@ Important constraints:
   `?include_archived=true`; active accounts come first, then by name.
 - Names are unique per user (`409 ACCOUNT_NAME_TAKEN`). Another user's account is `404 ACCOUNT_NOT_FOUND`.
 - The currency is fixed after creation (not in `AccountUpdate`), because transactions are in that currency.
-- `current_balance_minor` is a SQL expression in `accounts/repository.py` (`_current_balance`); today it
-  equals the opening balance, and T-022 adds the signed sum of the account's transactions there.
+- `current_balance_minor` = opening balance + `signed_amount_sum` (transactions repository), one SQL
+  expression selected with the rows (`_current_balance` in `accounts/repository.py`).
+- An account with transactions can't be deleted (`409 ACCOUNT_HAS_TRANSACTIONS`); archive it instead.
 - Enum-like columns use `sa.Enum(..., native_enum=False, create_constraint=True)`: text plus a CHECK
   constraint, so adding a value is an ordinary migration.
 
@@ -198,7 +200,24 @@ Important constraints:
 - A parent with subcategories can't be deleted (`409 CATEGORY_HAS_SUBCATEGORIES`). The `parent_id` FK
   uses the default `NO ACTION` (checked at end of statement), not `RESTRICT`, so deleting a user still
   cascades through nested categories.
+- A category with transactions is deleted with `?replacement_id=` (same user and kind); its transactions
+  move there first. Without one: `409 CATEGORY_HAS_TRANSACTIONS`; a bad one: `422 INVALID_REPLACEMENT_CATEGORY`.
 - `color` is `#rrggbb` (stored lower-case); `icon` is a kebab-case lucide icon name (e.g. `shopping-bag`).
+
+## Transactions
+
+- `GET/POST /transactions`, `GET/PATCH/DELETE /transactions/{id}`. API types: `expense`, `income`,
+  `transfer`. Expenses and income need a `category_id` of the matching kind; transfers need
+  `to_account_id` (a different account in the same currency) and have no category.
+- The currency always comes from the account (no FX yet). The type is fixed after creation.
+- A transfer is stored as two rows (see data model) but is **one** API resource: the `transfer_out` row's
+  id, with `to_account_id` from its partner. Create, update and delete always touch both rows.
+- `GET /transactions` filters (all optional, combined with AND): `date_from`/`date_to` (inclusive),
+  `account_id` (either side of a transfer), `category_id` (includes subcategories), `type`, `q`
+  (case-insensitive substring of payee or note; `%`/`_` are literal), `sort` (`-occurred_on` default,
+  `occurred_on`, `±amount`, `±created_at`; ties newest-created first), plus `page`/`page_size`.
+- Unusable references (missing or another user's account/category, wrong kind, same-account or
+  cross-currency transfer) → `422 INVALID_TRANSACTION`.
 
 ## API conventions
 

@@ -8,12 +8,15 @@ from app.models import Category, CategoryKind, User
 from app.modules.categories import repository
 from app.modules.categories.errors import (
     CategoryHasSubcategoriesError,
+    CategoryHasTransactionsError,
     CategoryNameTakenError,
     CategoryNotFoundError,
     InvalidParentCategoryError,
+    InvalidReplacementCategoryError,
 )
 from app.modules.categories.repository import DuplicateCategoryNameError
 from app.modules.categories.schemas import CategoryCreate, CategoryUpdate
+from app.modules.transactions import repository as transactions
 
 
 async def _get_or_404(session: AsyncSession, user: User, category_id: uuid.UUID) -> Category:
@@ -88,8 +91,33 @@ async def update_category(
     return category
 
 
-async def delete_category(session: AsyncSession, user: User, category_id: uuid.UUID) -> None:
+async def _check_replacement(
+    session: AsyncSession, user: User, category: Category, replacement_id: uuid.UUID
+) -> None:
+    if replacement_id == category.id:
+        raise InvalidReplacementCategoryError("A category cannot replace itself")
+    replacement = await repository.get_category(session, user.id, replacement_id)
+    if replacement is None:
+        raise InvalidReplacementCategoryError("The replacement category does not exist")
+    if replacement.kind != category.kind:
+        raise InvalidReplacementCategoryError("The replacement category must be of the same kind")
+
+
+async def delete_category(
+    session: AsyncSession,
+    user: User,
+    category_id: uuid.UUID,
+    *,
+    replacement_id: uuid.UUID | None = None,
+) -> None:
+    """Delete a category, first moving its transactions to `replacement_id` if it has any."""
     category = await _get_or_404(session, user, category_id)
     if await repository.has_subcategories(session, category.id):
         raise CategoryHasSubcategoriesError
+    if replacement_id is not None:
+        await _check_replacement(session, user, category, replacement_id)
+    if await transactions.category_has_transactions(session, category.id):
+        if replacement_id is None:
+            raise CategoryHasTransactionsError
+        await transactions.move_category_transactions(session, category.id, replacement_id)
     await repository.delete_category(session, category)

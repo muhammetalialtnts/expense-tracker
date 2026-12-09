@@ -6,9 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account, User
 from app.modules.accounts import repository
-from app.modules.accounts.errors import AccountNameTakenError, AccountNotFoundError
+from app.modules.accounts.errors import (
+    AccountHasTransactionsError,
+    AccountNameTakenError,
+    AccountNotFoundError,
+)
 from app.modules.accounts.repository import AccountWithBalance, DuplicateAccountNameError
 from app.modules.accounts.schemas import AccountCreate, AccountUpdate
+from app.modules.transactions import repository as transactions
 
 
 async def _get_or_404(
@@ -63,5 +68,8 @@ async def update_account(
 
 
 async def delete_account(session: AsyncSession, user: User, account_id: uuid.UUID) -> None:
+    """Only accounts without transactions can be deleted, so history is never lost by accident."""
     account = (await _get_or_404(session, user, account_id)).account
+    if await transactions.account_has_transactions(session, account.id):
+        raise AccountHasTransactionsError
     await repository.delete_account(session, account)

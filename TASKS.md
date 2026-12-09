@@ -118,7 +118,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Deleting a category that has transactions requires a replacement category.
   - Acceptance: CRUD tests; defaults exist after register.
 
-- [ ] **T-022 Transactions API**
+- [x] **T-022 Transactions API**
   - Depends on: T-020, T-021
   - account, category, type (`expense` | `income` | `transfer`), amount_minor (>0), currency,
     occurred_on, payee, note, optional `recurring_payment_id`.
@@ -158,6 +158,9 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - name, account, category, type, amount, currency, payee, frequency, interval, start_date, end_date,
     next_due_date, `auto_post` (auto-create transaction vs. remind only), status (`active`/`paused`/`ended`).
   - CRUD, pause/resume, `POST /recurring/{id}/pay` (record the current occurrence manually).
+  - Adds `transactions.recurring_payment_id` (FK) and `occurrence_date` with the unique
+    `(recurring_payment_id, occurrence_date)` constraint (deferred from T-022, which had no
+    `recurring_payments` table to reference).
   - Acceptance: tests incl. pause/resume and next_due_date advancing correctly.
 
 - [ ] **T-032 Recurring job runner**

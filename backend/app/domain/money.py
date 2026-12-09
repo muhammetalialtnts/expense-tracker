@@ -11,6 +11,9 @@ from types import MappingProxyType
 # ISO 4217 minor-unit exponents for the currencies the app supports. Only currencies whose
 # ISO exponent matches what browsers' Intl.NumberFormat uses are listed, so the frontend's
 # formatting always agrees with the backend.
+# Largest amount the API accepts: amounts must stay exact as JavaScript numbers in the frontend.
+MAX_SAFE_AMOUNT_MINOR = 2**53 - 1
+
 CURRENCY_EXPONENTS: Mapping[str, int] = MappingProxyType(
     {
         "AED": 2,

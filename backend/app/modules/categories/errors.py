@@ -26,6 +26,18 @@ class CategoryHasSubcategoriesError(ConflictError):
         super().__init__("Move or delete this category's subcategories first")
 
 
+class CategoryHasTransactionsError(ConflictError):
+    code = "CATEGORY_HAS_TRANSACTIONS"
+
+    def __init__(self) -> None:
+        super().__init__("This category has transactions; choose a replacement_id to move them to")
+
+
+class InvalidReplacementCategoryError(AppError):
+    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "INVALID_REPLACEMENT_CATEGORY"
+
+
 class InvalidParentCategoryError(AppError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "INVALID_PARENT_CATEGORY"

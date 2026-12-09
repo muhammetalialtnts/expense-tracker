@@ -165,7 +165,10 @@ export interface paths {
         get: operations["get_account_api_v1_accounts__account_id__get"];
         put?: never;
         post?: never;
-        /** Delete Account */
+        /**
+         * Delete Account
+         * @description Fails with 409 if the account has transactions; archive it instead.
+         */
         delete: operations["delete_account_api_v1_accounts__account_id__delete"];
         options?: never;
         head?: never;
@@ -207,13 +210,57 @@ export interface paths {
         post?: never;
         /**
          * Delete Category
-         * @description Fails with 409 while the category still has subcategories.
+         * @description Fails with 409 while the category has subcategories, or has transactions and no
+         *     `replacement_id` (a category of the same kind) to move them to.
          */
         delete: operations["delete_category_api_v1_categories__category_id__delete"];
         options?: never;
         head?: never;
         /** Update Category */
         patch: operations["update_category_api_v1_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Transactions
+         * @description Transfers appear once, from the source account's side, with `to_account_id` set.
+         */
+        get: operations["list_transactions_api_v1_transactions_get"];
+        put?: never;
+        /** Create Transaction */
+        post: operations["create_transaction_api_v1_transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Transaction */
+        get: operations["get_transaction_api_v1_transactions__transaction_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Transaction
+         * @description Deleting a transfer removes both sides.
+         */
+        delete: operations["delete_transaction_api_v1_transactions__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Transaction */
+        patch: operations["update_transaction_api_v1_transactions__transaction_id__patch"];
         trace?: never;
     };
 }
@@ -410,6 +457,12 @@ export interface components {
             data: components["schemas"]["CategoryRead"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** Page[TransactionRead] */
+        Page_TransactionRead_: {
+            /** Data */
+            data: components["schemas"]["TransactionRead"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** PasswordChange */
         PasswordChange: {
             /** Current Password */
@@ -428,6 +481,120 @@ export interface components {
             password: string;
             /** Name */
             name: string;
+        };
+        /**
+         * TransactionCreate
+         * @description Transfers need `to_account_id` and no category; expenses and income need a category.
+         */
+        TransactionCreate: {
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** To Account Id */
+            to_account_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Payee */
+            payee?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TransactionRead */
+        TransactionRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["TransactionType"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** To Account Id */
+            to_account_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Payee */
+            payee: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TransactionSort
+         * @description `-` means descending. Ties are broken by newest created first.
+         * @enum {string}
+         */
+        TransactionSort: "-occurred_on" | "occurred_on" | "-amount" | "amount" | "-created_at" | "created_at";
+        /**
+         * TransactionType
+         * @enum {string}
+         */
+        TransactionType: "expense" | "income" | "transfer";
+        /**
+         * TransactionUpdate
+         * @description Only the fields sent are changed; `payee` and `note` may be cleared with `null`.
+         *
+         *     The type is fixed after creation. `to_account_id` applies to transfers only and `category_id`
+         *     to expenses and income only.
+         */
+        TransactionUpdate: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id?: string;
+            /**
+             * To Account Id
+             * Format: uuid
+             */
+            to_account_id?: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id?: string;
+            /** Amount Minor */
+            amount_minor?: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on?: string;
+            /** Payee */
+            payee?: string | null;
+            /** Note */
+            note?: string | null;
         };
         /** UserRead */
         UserRead: {
@@ -998,6 +1165,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1215,7 +1391,10 @@ export interface operations {
     };
     delete_category_api_v1_categories__category_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Required if the category has transactions; they move to it. */
+                replacement_id?: string | null;
+            };
             header?: never;
             path: {
                 category_id: string;
@@ -1258,13 +1437,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1313,6 +1492,248 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_transactions_api_v1_transactions_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                /** @description Matches either side of a transfer. */
+                account_id?: string | null;
+                /** @description Also matches the category's subcategories. */
+                category_id?: string | null;
+                type?: components["schemas"]["TransactionType"] | null;
+                /** @description Case-insensitive search in payee and note. */
+                q?: string | null;
+                sort?: components["schemas"]["TransactionSort"];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TransactionRead_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_transaction_api_v1_transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_transaction_api_v1_transactions__transaction_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_transaction_api_v1_transactions__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_transaction_api_v1_transactions__transaction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
