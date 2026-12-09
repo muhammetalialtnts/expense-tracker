@@ -1,0 +1,52 @@
+"""`CurrentUser` for protected routes, and the login/register rate limit."""
+
+from typing import Annotated
+
+from fastapi import Depends, Request, Response
+
+from app.core.clock import ClockDep
+from app.core.config import SettingsDep
+from app.core.db import DbSession
+from app.core.rate_limit import RateLimiter
+from app.models import User
+from app.modules.auth import service
+from app.modules.auth.cookies import set_session_cookie
+from app.modules.auth.errors import NotAuthenticatedError
+
+UNKNOWN_CLIENT = "unknown"
+
+
+def get_session_token(request: Request, settings: SettingsDep) -> str | None:
+    return request.cookies.get(settings.session_cookie_name) or None
+
+
+SessionToken = Annotated[str | None, Depends(get_session_token)]
+
+
+async def get_current_user(
+    response: Response,
+    session: DbSession,
+    settings: SettingsDep,
+    clock: ClockDep,
+    token: SessionToken,
+) -> User:
+    """The signed-in user, or 401. Refreshes the cookie when the session was renewed."""
+    if token is None:
+        raise NotAuthenticatedError
+    now = clock.now()
+    authenticated = await service.authenticate(session, token, now=now, ttl=settings.session_ttl)
+    if authenticated is None:
+        raise NotAuthenticatedError
+    if authenticated.renewed_until is not None:
+        set_session_cookie(response, settings, token, authenticated.renewed_until, now)
+    return authenticated.user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def limit_auth_attempts(request: Request, clock: ClockDep) -> None:
+    """Count a login/register attempt for the client's IP; 429 once over the limit."""
+    limiter: RateLimiter = request.app.state.auth_rate_limiter
+    client_ip = request.client.host if request.client else UNKNOWN_CLIENT
+    limiter.hit(client_ip, clock.now())

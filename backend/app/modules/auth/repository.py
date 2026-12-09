@@ -38,6 +38,12 @@ async def get_active_session(
     return result.scalar_one_or_none()
 
 
+async def get_session_by_token_hash(session: AsyncSession, token_hash: str) -> UserSession | None:
+    """The session for this token hash, expired or not (e.g. to delete it on logout)."""
+    result = await session.execute(select(UserSession).where(UserSession.token_hash == token_hash))
+    return result.scalar_one_or_none()
+
+
 async def delete_session(session: AsyncSession, session_id: uuid.UUID) -> None:
     await session.execute(delete(UserSession).where(UserSession.id == session_id))
 
