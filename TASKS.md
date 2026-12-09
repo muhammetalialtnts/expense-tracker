@@ -104,7 +104,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 2 — Core domain: accounts, categories, transactions
 
-- [ ] **T-020 Accounts API**
+- [x] **T-020 Accounts API**
   - Depends on: T-011, T-006
   - Accounts: name, type (`cash`, `bank`, `credit_card`, `savings`, `other`), currency,
     opening balance, archived flag. CRUD. Current balance computed in SQL.

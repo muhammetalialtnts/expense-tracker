@@ -10,5 +10,6 @@ OpenApiResponses = dict[int | str, dict[str, Any]]
 
 BAD_REQUEST: OpenApiResponses = {HTTPStatus.BAD_REQUEST: {"model": ErrorResponse}}
 UNAUTHORIZED: OpenApiResponses = {HTTPStatus.UNAUTHORIZED: {"model": ErrorResponse}}
+NOT_FOUND: OpenApiResponses = {HTTPStatus.NOT_FOUND: {"model": ErrorResponse}}
 CONFLICT: OpenApiResponses = {HTTPStatus.CONFLICT: {"model": ErrorResponse}}
 RATE_LIMITED: OpenApiResponses = {HTTPStatus.TOO_MANY_REQUESTS: {"model": ErrorResponse}}

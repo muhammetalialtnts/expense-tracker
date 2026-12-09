@@ -175,6 +175,17 @@ Important constraints:
 - Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
 - Real pages replace nav placeholders through the `builtPages` map in `routes.tsx`.
 
+## Accounts
+
+- `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
+  `?include_archived=true`; active accounts come first, then by name.
+- Names are unique per user (`409 ACCOUNT_NAME_TAKEN`). Another user's account is `404 ACCOUNT_NOT_FOUND`.
+- The currency is fixed after creation (not in `AccountUpdate`), because transactions are in that currency.
+- `current_balance_minor` is a SQL expression in `accounts/repository.py` (`_current_balance`); today it
+  equals the opening balance, and T-022 adds the signed sum of the account's transactions there.
+- Enum-like columns use `sa.Enum(..., native_enum=False, create_constraint=True)`: text plus a CHECK
+  constraint, so adding a value is an ordinary migration.
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.
@@ -183,6 +194,7 @@ Important constraints:
   another user's resource → `404` (never `403`, to avoid leaking existence), conflict → `409`.
 - Error body: `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [...] } }`.
 - List endpoints: `?page=&page_size=` (max 100) and return `{ "data": [...], "meta": { "page", "page_size", "total" } }`.
+  Use `PageParamsDep` and `Page[XRead]` from `app/core/pagination.py` (default page size 50).
 - JSON fields are `snake_case`. Amounts are integers in minor units plus `currency`.
 - Dates: calendar dates as `YYYY-MM-DD`, timestamps as ISO 8601 UTC.
 
