@@ -1,5 +1,7 @@
 """ORM models. Import every model module here so Alembic autogenerate sees all tables."""
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.user import User
+from app.models.user_session import UserSession
 
-__all__ = ["Base", "TimestampMixin", "UUIDPrimaryKeyMixin"]
+__all__ = ["Base", "TimestampMixin", "UUIDPrimaryKeyMixin", "User", "UserSession"]
