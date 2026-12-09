@@ -1,0 +1,85 @@
+import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
+
+import { ApiError, NETWORK_ERROR_CODE } from '@/lib/api-client'
+
+export const AuthErrorCode = {
+  invalidCredentials: 'INVALID_CREDENTIALS',
+  emailAlreadyRegistered: 'EMAIL_ALREADY_REGISTERED',
+  rateLimited: 'RATE_LIMITED',
+  validation: 'VALIDATION_ERROR',
+} as const
+
+const FORM_MESSAGES: Record<string, string> = {
+  [AuthErrorCode.invalidCredentials]: 'Incorrect email or password.',
+  [AuthErrorCode.rateLimited]: 'Too many attempts. Please wait a minute and try again.',
+  [NETWORK_ERROR_CODE]: 'Could not reach the server. Check your connection and try again.',
+}
+
+const FALLBACK_MESSAGE = 'Something went wrong. Please try again.'
+const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists.'
+
+/** Backend validation details name fields like `body.email`. */
+const BODY_FIELD_PREFIX = 'body.'
+
+export interface ServerFormErrors<Field extends string> {
+  fields: Partial<Record<Field, string>>
+  /** Shown above the submit button when the error does not belong to one field. */
+  form: string | null
+}
+
+function readFieldErrors<Field extends string>(
+  error: ApiError,
+  fieldNames: readonly Field[],
+): Partial<Record<Field, string>> {
+  const fields: Partial<Record<Field, string>> = {}
+  for (const detail of error.details ?? []) {
+    const { field, message } = detail
+    if (typeof field !== 'string' || typeof message !== 'string') continue
+    const name = fieldNames.find((candidate) => field === `${BODY_FIELD_PREFIX}${candidate}`)
+    if (name) fields[name] = message
+  }
+  return fields
+}
+
+/** Turn a failed login/register call into messages for the form's fields and the form itself. */
+export function toServerFormErrors<Field extends string>(
+  error: unknown,
+  fieldNames: readonly Field[],
+): ServerFormErrors<Field> {
+  if (!(error instanceof ApiError)) return { fields: {}, form: FALLBACK_MESSAGE }
+
+  if (error.code === AuthErrorCode.emailAlreadyRegistered) {
+    const emailField = fieldNames.find((name) => name === 'email')
+    if (emailField) {
+      const fields: Partial<Record<Field, string>> = {}
+      fields[emailField] = EMAIL_TAKEN_MESSAGE
+      return { fields, form: null }
+    }
+  }
+  if (error.code === AuthErrorCode.validation) {
+    const fields = readFieldErrors(error, fieldNames)
+    if (Object.keys(fields).length > 0) return { fields, form: null }
+  }
+  return { fields: {}, form: FORM_MESSAGES[error.code] ?? FALLBACK_MESSAGE }
+}
+
+/** react-hook-form key for errors that belong to the whole form (`formState.errors.root.server`). */
+export const SERVER_ERROR_KEY = 'root.server' as const
+const SERVER_ERROR_TYPE = 'server'
+
+/** Show a failed submit on the form: field messages (focusing the first) or one form message. */
+export function applyServerErrors<Values extends FieldValues>(
+  setError: UseFormSetError<Values>,
+  error: unknown,
+  fieldNames: readonly Path<Values>[],
+): void {
+  const { fields, form } = toServerFormErrors(error, fieldNames)
+  if (form !== null) setError(SERVER_ERROR_KEY, { type: SERVER_ERROR_TYPE, message: form })
+
+  const firstField = fieldNames.find((name) => fields[name] !== undefined)
+  for (const name of fieldNames) {
+    const message = fields[name]
+    if (message === undefined) continue
+    setError(name, { type: SERVER_ERROR_TYPE, message }, { shouldFocus: name === firstField })
+  }
+}

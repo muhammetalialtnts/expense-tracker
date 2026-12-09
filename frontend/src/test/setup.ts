@@ -12,3 +12,12 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 })
+
+// jsdom has no ResizeObserver; Radix tooltips and menus measure themselves with it.
+class ResizeObserverStub {
+  observe = () => undefined
+  unobserve = () => undefined
+  disconnect = () => undefined
+}
+
+Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeObserverStub })
