@@ -117,6 +117,20 @@ Important constraints:
   transaction that is rolled back, and the app's request transactions become savepoints inside it.
   Fixtures: `db_session`, `app`, `client`, `clock`.
 
+## Authentication
+
+- Endpoints: `POST /auth/register` (201, signs in), `POST /auth/login`, `POST /auth/logout` (204,
+  idempotent), `GET /auth/me`.
+- Passwords: argon2id via `app/core/security.py` (`argon2-cffi` defaults); hashes are upgraded on login
+  when parameters change. Unknown emails still spend a hash check, and both failure cases return the
+  same `401 INVALID_CREDENTIALS`.
+- Sessions: a random 32-byte token in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production);
+  the DB stores only its SHA-256. Lifetime `SESSION_TTL_DAYS`; using a session in the second half of
+  its life renews it (sliding expiry) and re-sends the cookie.
+- Protected routes take `user: CurrentUser` (`app/modules/auth/dependencies.py`) → `401 NOT_AUTHENTICATED`.
+- Login and register share an in-memory per-IP limit (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with
+  `Retry-After`. It is per process; multiple workers would need a shared store.
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.
