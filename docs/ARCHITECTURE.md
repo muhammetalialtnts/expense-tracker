@@ -95,6 +95,19 @@ Important constraints:
 - Transfers: two rows sharing `transfer_group_id`, written in one DB transaction.
 - Only a hash of the session token is stored; the raw token lives only in the cookie.
 
+## Database access
+
+- `app/core/db.py`: one async engine per app (created in `create_app`, disposed on shutdown) and the
+  `DbSession` dependency. Each request runs in a single transaction: commit when the endpoint returns,
+  rollback if it raises. Services use `flush()`, never `commit()`.
+- `app/core/clock.py`: `ClockDep` gives services the current time; tests swap in a `FrozenClock`.
+- Migrations: `uv run alembic revision --autogenerate -m "<what>"` then `uv run alembic upgrade head`.
+  Files are named `YYYY_MM_DD_HHMM-<rev>_<slug>.py` and formatted by ruff automatically. The first
+  revision is an empty `baseline`; there must always be exactly one head (a test enforces this).
+- Tests (`tests/conftest.py`): the test database is migrated once per run; each test runs inside an outer
+  transaction that is rolled back, and the app's request transactions become savepoints inside it.
+  Fixtures: `db_session`, `app`, `client`, `clock`.
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.
