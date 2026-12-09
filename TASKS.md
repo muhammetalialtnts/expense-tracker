@@ -70,7 +70,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 1 — Users & authentication
 
-- [ ] **T-010 Users & sessions models**
+- [x] **T-010 Users & sessions models**
   - Depends on: T-003
   - `users` (email unique case-insensitive, password_hash, name, default_currency, timezone) and
     `sessions` (user_id, token_hash, expires_at). Alembic migration + repository with tests.
