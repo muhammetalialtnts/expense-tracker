@@ -1,0 +1,197 @@
+"""Database access for transactions. Every query is scoped to one user.
+
+A transfer is two rows sharing `transfer_group_id`. Queries return the TRANSFER_OUT row as "the"
+transfer and join its TRANSFER_IN partner to learn the destination account.
+"""
+
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Select,
+    case,
+    cast,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+    update,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import QueryableAttribute, aliased
+
+from app.models import Category, EntryType, Transaction
+from app.models.transaction import INFLOW_TYPES
+from app.modules.transactions.schemas import TransactionFilters, TransactionSort, TransactionType
+
+_partner = aliased(Transaction, name="partner")
+
+_API_TYPE_TO_ENTRY = {
+    TransactionType.EXPENSE: EntryType.EXPENSE,
+    TransactionType.INCOME: EntryType.INCOME,
+    TransactionType.TRANSFER: EntryType.TRANSFER_OUT,
+}
+
+# Any: the sort keys are date, int and datetime columns; ORDER BY doesn't care which.
+_SORT_COLUMNS: dict[TransactionSort, ColumnElement[Any]] = {
+    TransactionSort.OCCURRED_ON_DESC: Transaction.occurred_on.desc(),
+    TransactionSort.OCCURRED_ON: Transaction.occurred_on.asc(),
+    TransactionSort.AMOUNT_DESC: Transaction.amount_minor.desc(),
+    TransactionSort.AMOUNT: Transaction.amount_minor.asc(),
+    TransactionSort.CREATED_AT_DESC: Transaction.created_at.desc(),
+    TransactionSort.CREATED_AT: Transaction.created_at.asc(),
+}
+
+
+@dataclass(frozen=True)
+class TransactionView:
+    entry: Transaction
+    to_account_id: uuid.UUID | None
+
+
+def signed_amount_sum(account_id: QueryableAttribute[uuid.UUID]) -> ColumnElement[int]:
+    """SQL for the net effect of all transactions on an account (inflows minus outflows)."""
+    signed = case(
+        (Transaction.type.in_(INFLOW_TYPES), Transaction.amount_minor),
+        else_=-Transaction.amount_minor,
+    )
+    total = (
+        select(func.coalesce(func.sum(signed), 0))
+        .where(Transaction.account_id == account_id)
+        .scalar_subquery()
+    )
+    # SUM(bigint) is numeric in Postgres; amounts are bounded, so bigint is safe.
+    return cast(total, BigInteger)
+
+
+def _views(user_id: uuid.UUID) -> Select[Transaction, uuid.UUID | None]:
+    """Expenses, income and the outgoing half of transfers, each with the transfer destination."""
+    return (
+        select(Transaction, _partner.account_id)
+        .outerjoin(
+            _partner,
+            (_partner.transfer_group_id == Transaction.transfer_group_id)
+            & (_partner.type == EntryType.TRANSFER_IN),
+        )
+        .where(Transaction.user_id == user_id, Transaction.type != EntryType.TRANSFER_IN)
+    )
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _filter_conditions(filters: TransactionFilters) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if filters.date_from is not None:
+        conditions.append(Transaction.occurred_on >= filters.date_from)
+    if filters.date_to is not None:
+        conditions.append(Transaction.occurred_on <= filters.date_to)
+    if filters.account_id is not None:
+        conditions.append(
+            or_(
+                Transaction.account_id == filters.account_id,
+                _partner.account_id == filters.account_id,
+            )
+        )
+    if filters.category_id is not None:
+        subcategories = select(Category.id).where(Category.parent_id == filters.category_id)
+        conditions.append(
+            or_(
+                Transaction.category_id == filters.category_id,
+                Transaction.category_id.in_(subcategories),
+            )
+        )
+    if filters.type is not None:
+        conditions.append(Transaction.type == _API_TYPE_TO_ENTRY[filters.type])
+    if filters.q:
+        pattern = f"%{_escape_like(filters.q)}%"
+        conditions.append(
+            or_(
+                Transaction.payee.ilike(pattern, escape="\\"),
+                Transaction.note.ilike(pattern, escape="\\"),
+            )
+        )
+    return conditions
+
+
+async def list_transactions(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    filters: TransactionFilters,
+    *,
+    limit: int,
+    offset: int,
+) -> tuple[list[TransactionView], int]:
+    query = _views(user_id).where(*_filter_conditions(filters))
+    total = (await session.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
+    rows = await session.execute(
+        query.order_by(_SORT_COLUMNS[filters.sort], Transaction.created_at.desc(), Transaction.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [TransactionView(entry, to_account_id) for entry, to_account_id in rows], total
+
+
+async def get_transaction(
+    session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID
+) -> TransactionView | None:
+    row = (
+        await session.execute(_views(user_id).where(Transaction.id == transaction_id))
+    ).one_or_none()
+    if row is None:
+        return None
+    entry, to_account_id = row
+    return TransactionView(entry, to_account_id)
+
+
+async def get_transfer_partner(session: AsyncSession, entry: Transaction) -> Transaction:
+    """The TRANSFER_IN row paired with a TRANSFER_OUT row."""
+    return (
+        await session.scalars(
+            select(Transaction).where(
+                Transaction.transfer_group_id == entry.transfer_group_id,
+                Transaction.type == EntryType.TRANSFER_IN,
+            )
+        )
+    ).one()
+
+
+async def add_entries(session: AsyncSession, *entries: Transaction) -> None:
+    session.add_all(entries)
+    await session.flush()
+
+
+async def delete_entry(session: AsyncSession, entry: Transaction) -> None:
+    """Delete a transaction; for a transfer, both rows go together."""
+    if entry.transfer_group_id is None:
+        await session.delete(entry)
+    else:
+        await session.execute(
+            delete(Transaction).where(Transaction.transfer_group_id == entry.transfer_group_id)
+        )
+    await session.flush()
+
+
+async def account_has_transactions(session: AsyncSession, account_id: uuid.UUID) -> bool:
+    statement = select(exists().where(Transaction.account_id == account_id))
+    return bool((await session.execute(statement)).scalar_one())
+
+
+async def category_has_transactions(session: AsyncSession, category_id: uuid.UUID) -> bool:
+    statement = select(exists().where(Transaction.category_id == category_id))
+    return bool((await session.execute(statement)).scalar_one())
+
+
+async def move_category_transactions(
+    session: AsyncSession, from_category_id: uuid.UUID, to_category_id: uuid.UUID
+) -> None:
+    await session.execute(
+        update(Transaction)
+        .where(Transaction.category_id == from_category_id)
+        .values(category_id=to_category_id, updated_at=func.now())
+    )

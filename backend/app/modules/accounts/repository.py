@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Account
+from app.modules.transactions import repository as transactions
 
 NAME_UNIQUE_CONSTRAINT = "uq_accounts_user_id_name"
 
@@ -23,12 +24,10 @@ class AccountWithBalance:
 
 
 def _current_balance() -> ColumnElement[int]:
-    """The balance as a SQL expression, so lists never compute it row by row in Python.
-
-    There are no transactions yet; T-022 adds their signed sum here (via a correlated subquery
-    or a grouped join) without changing any caller.
-    """
-    return Account.opening_balance_minor.label("current_balance_minor")
+    """Opening balance plus the net of the account's transactions, as one SQL expression, so lists
+    never compute balances row by row in Python."""
+    total = Account.opening_balance_minor + transactions.signed_amount_sum(Account.id)
+    return total.label("current_balance_minor")
 
 
 def _with_balance(user_id: uuid.UUID) -> Select[Account, int]:

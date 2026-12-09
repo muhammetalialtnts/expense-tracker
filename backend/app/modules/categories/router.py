@@ -66,8 +66,17 @@ async def update_category(
 @router.delete(
     "/{category_id}",
     status_code=HTTPStatus.NO_CONTENT,
-    responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT},
+    responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT, **UNPROCESSABLE},
 )
-async def delete_category(category_id: uuid.UUID, user: CurrentUser, session: DbSession) -> None:
-    """Fails with 409 while the category still has subcategories."""
-    await service.delete_category(session, user, category_id)
+async def delete_category(
+    category_id: uuid.UUID,
+    user: CurrentUser,
+    session: DbSession,
+    replacement_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Required if the category has transactions; they move to it."),
+    ] = None,
+) -> None:
+    """Fails with 409 while the category has subcategories, or has transactions and no
+    `replacement_id` (a category of the same kind) to move them to."""
+    await service.delete_category(session, user, category_id, replacement_id=replacement_id)
