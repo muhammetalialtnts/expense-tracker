@@ -52,3 +52,23 @@ export function formatMoney(
     minorUnitsToDecimalString(amountMinor, currency) as Intl.StringNumericLiteral,
   )
 }
+
+/** Optional minus, whole part, optional "." or "," and fraction digits. No thousands separators. */
+const AMOUNT_INPUT_PATTERN = /^(-?)(\d+)(?:[.,](\d*))?$/
+
+/**
+ * What a person typed → integer minor units, or `null` if it isn't a valid amount for the currency.
+ * Like the backend's `parse_amount`, extra decimals are rejected rather than rounded
+ * (`"10.005"` USD → `null`). Works on the digit string, so no floating-point error is possible.
+ */
+export function parseAmountInput(input: string, currency: string): number | null {
+  const match = AMOUNT_INPUT_PATTERN.exec(input.trim())
+  if (!match) return null
+  const [, sign = '', whole = '', fraction = ''] = match
+  const exponent = currencyExponent(currency)
+  if (fraction.length > exponent) return null
+
+  const amountMinor = Number(`${whole}${fraction.padEnd(exponent, '0')}`)
+  if (!Number.isSafeInteger(amountMinor)) return null
+  return sign === '-' && amountMinor !== 0 ? -amountMinor : amountMinor
+}

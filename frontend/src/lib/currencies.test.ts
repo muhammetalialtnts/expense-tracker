@@ -1,4 +1,9 @@
-import { getCurrencyName, isSupportedCurrency, SUPPORTED_CURRENCIES } from './currencies'
+import {
+  getCurrencyName,
+  getCurrencyOptions,
+  isSupportedCurrency,
+  SUPPORTED_CURRENCIES,
+} from './currencies'
 
 describe('SUPPORTED_CURRENCIES', () => {
   it('lists 30 unique, sorted codes', () => {
@@ -24,5 +29,11 @@ describe('isSupportedCurrency', () => {
     ['', false],
   ])('%s → %s', (code, expected) => {
     expect(isSupportedCurrency(code)).toBe(expected)
+  })
+})
+
+describe('getCurrencyOptions', () => {
+  it('labels each code with its name', () => {
+    expect(getCurrencyOptions()).toContainEqual({ value: 'TRY', label: 'TRY — Turkish Lira' })
   })
 })
