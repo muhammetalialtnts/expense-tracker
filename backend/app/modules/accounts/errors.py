@@ -1,0 +1,17 @@
+from app.core.errors import ConflictError, NotFoundError
+
+
+class AccountNotFoundError(NotFoundError):
+    """Also raised for another user's account, so its existence is never revealed."""
+
+    code = "ACCOUNT_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("Account not found")
+
+
+class AccountNameTakenError(ConflictError):
+    code = "ACCOUNT_NAME_TAKEN"
+
+    def __init__(self) -> None:
+        super().__init__("You already have an account with this name")
