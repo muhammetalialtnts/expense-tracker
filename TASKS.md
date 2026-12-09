@@ -75,7 +75,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - `users` (email unique case-insensitive, password_hash, name, default_currency, timezone) and
     `sessions` (user_id, token_hash, expires_at). Alembic migration + repository with tests.
 
-- [ ] **T-011 Auth API**
+- [x] **T-011 Auth API**
   - Depends on: T-010
   - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
   - argon2id hashing (`argon2-cffi`). Random session token in an `httpOnly`, `secure` (prod),

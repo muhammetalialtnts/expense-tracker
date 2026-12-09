@@ -11,6 +11,8 @@ from app.core.config import Settings, get_settings
 from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import configure_logging
+from app.core.rate_limit import RateLimiter
+from app.modules.auth.router import router as auth_router
 from app.modules.health.router import router as health_router
 
 API_V1_PREFIX = "/api/v1"
@@ -40,6 +42,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.clock = SystemClock()
+    app.state.auth_rate_limiter = RateLimiter(
+        max_attempts=settings.auth_rate_limit_attempts,
+        window=settings.auth_rate_limit_window,
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -51,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
 
     app.include_router(health_router, prefix=API_V1_PREFIX)
+    app.include_router(auth_router, prefix=API_V1_PREFIX)
     return app
 
 

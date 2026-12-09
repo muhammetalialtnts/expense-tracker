@@ -4,11 +4,13 @@ Invalid or missing values raise a `pydantic.ValidationError` when settings are f
 the app fails fast at startup instead of misbehaving later.
 """
 
+from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AnyHttpUrl, PostgresDsn
+from fastapi import Depends, Request
+from pydantic import AnyHttpUrl, Field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -35,9 +37,24 @@ class Settings(BaseSettings):
     # Only needed to run the test suite.
     test_database_url: PostgresDsn | None = None
 
+    session_cookie_name: str = "expense_session"
+    # Sessions slide: each use within the second half of this period renews them.
+    session_ttl_days: int = Field(default=30, ge=1)
+    # Login/register attempts allowed per client IP within the window.
+    auth_rate_limit_attempts: int = Field(default=10, ge=1)
+    auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
+
     @property
     def is_production(self) -> bool:
         return self.environment is Environment.PRODUCTION
+
+    @property
+    def session_ttl(self) -> timedelta:
+        return timedelta(days=self.session_ttl_days)
+
+    @property
+    def auth_rate_limit_window(self) -> timedelta:
+        return timedelta(seconds=self.auth_rate_limit_window_seconds)
 
     @property
     def cors_origins(self) -> list[str]:
@@ -48,3 +65,12 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def get_app_settings(request: Request) -> Settings:
+    """The settings the running app was created with (tests pass their own)."""
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
