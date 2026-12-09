@@ -1,0 +1,6 @@
+dist
+coverage
+pnpm-lock.yaml
+src/components/ui
+src/hooks/use-mobile.ts
+src/lib/api-types.ts

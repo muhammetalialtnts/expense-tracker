@@ -43,7 +43,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     transaction that rolls back, provides an `AsyncClient` fixture and an injectable frozen clock.
   - Acceptance: `uv run alembic upgrade head` works on an empty DB; health test uses the real DB.
 
-- [ ] **T-004 Frontend scaffold (Vite + React + shadcn/ui)**
+- [x] **T-004 Frontend scaffold (Vite + React + shadcn/ui)**
   - Depends on: —
   - `frontend/`: Vite + React + TypeScript (strict), pnpm, ESLint (flat config) + Prettier,
     Tailwind CSS, shadcn/ui initialised (`components.json`), React Router, TanStack Query, Vitest.

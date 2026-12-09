@@ -182,7 +182,9 @@ gh pr checks --watch   # make sure CI is green
 - API types come from the generated `src/lib/api-types.ts` — do not hand-write response types.
 - Use shadcn/ui components (`pnpm dlx shadcn@latest add <component>`) before writing custom ones.
   Do not hand-edit `components/ui`; wrap them instead.
-- All server data via TanStack Query hooks in `features/<feature>/api.ts`. No `fetch` in components.
+- All server data via TanStack Query hooks in `features/<feature>/api.ts`, calling the typed
+  `apiClient` and `unwrap()` from `lib/api-client.ts` (failures become `ApiError` with the backend's
+  error `code`). No `fetch` in components.
 - Forms: react-hook-form + Zod. Components presentational where possible; logic in hooks.
 - Every page handles loading, empty and error states. Accessible by default (labels, focus, contrast).
 
