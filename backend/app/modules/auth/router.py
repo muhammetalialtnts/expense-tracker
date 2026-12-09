@@ -1,12 +1,11 @@
 from http import HTTPStatus
-from typing import Any
 
 from fastapi import APIRouter, Depends, Response
 
 from app.core.clock import ClockDep
 from app.core.config import SettingsDep
 from app.core.db import DbSession
-from app.core.errors import ErrorResponse
+from app.core.openapi import CONFLICT, RATE_LIMITED, UNAUTHORIZED
 from app.modules.auth import service
 from app.modules.auth.cookies import clear_session_cookie, set_session_cookie
 from app.modules.auth.dependencies import CurrentUser, SessionToken, limit_auth_attempts
@@ -14,12 +13,6 @@ from app.modules.auth.schemas import LoginRequest, RegisterRequest
 from app.modules.users.schemas import UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-# FastAPI types `responses` loosely, as dict[int | str, dict[str, Any]].
-OpenApiResponses = dict[int | str, dict[str, Any]]
-RATE_LIMITED: OpenApiResponses = {HTTPStatus.TOO_MANY_REQUESTS: {"model": ErrorResponse}}
-UNAUTHORIZED: OpenApiResponses = {HTTPStatus.UNAUTHORIZED: {"model": ErrorResponse}}
-CONFLICT: OpenApiResponses = {HTTPStatus.CONFLICT: {"model": ErrorResponse}}
 
 
 @router.post(

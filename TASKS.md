@@ -84,7 +84,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - `CurrentUser` FastAPI dependency used by every protected route.
   - Acceptance: integration tests incl. duplicate email, wrong password, expired session, logout.
 
-- [ ] **T-012 Profile & account settings API**
+- [x] **T-012 Profile & account settings API**
   - Depends on: T-011
   - `PATCH /me` (name, default currency, timezone validated against `zoneinfo`),
     `POST /me/password` (requires current password, invalidates other sessions),

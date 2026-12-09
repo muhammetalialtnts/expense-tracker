@@ -129,8 +129,21 @@ Important constraints:
   the DB stores only its SHA-256. Lifetime `SESSION_TTL_DAYS`; using a session in the second half of
   its life renews it (sliding expiry) and re-sends the cookie.
 - Protected routes take `user: CurrentUser` (`app/modules/auth/dependencies.py`) → `401 NOT_AUTHENTICATED`.
-- Login and register share an in-memory per-IP limit (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with
-  `Retry-After`. It is per process; multiple workers would need a shared store.
+- Login, register, `POST /me/password` and `DELETE /me` share an in-memory per-IP limit
+  (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with `Retry-After`. It is per process; multiple workers
+  would need a shared store.
+
+## Profile and account settings (`/me`)
+
+- `PATCH /me` → `UserRead`. Only the fields sent change (`name`, `default_currency`, `timezone`);
+  `null` and unknown fields (e.g. `email`) are rejected. Currencies go through `normalize_currency`,
+  timezones through `parse_timezone` (exact IANA names) → `422 VALIDATION_ERROR` when invalid.
+- `POST /me/password` `{current_password, new_password}` → `204`. Keeps the current session and deletes
+  all of the user's other sessions.
+- `DELETE /me` `{password}` (JSON body) → `204` and clears the cookie. Deletes the `users` row; every
+  table holding user data must reference `users.id` with `ON DELETE CASCADE` so it goes too.
+- A wrong confirming password is `400 INVALID_PASSWORD` (not `401`, which clients treat as signed out).
+- OpenAPI error responses for routes are shared from `app/core/openapi.py`.
 
 ### Authentication in the frontend (`src/features/auth/`)
 

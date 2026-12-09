@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,3 +48,8 @@ async def get_user_by_id(session: AsyncSession, user_id: uuid.UUID) -> User | No
 async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
     result = await session.execute(select(User).where(User.email == normalize_email(email)))
     return result.scalar_one_or_none()
+
+
+async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Delete the user; foreign keys with ON DELETE CASCADE remove everything they own."""
+    await session.execute(delete(User).where(User.id == user_id))
