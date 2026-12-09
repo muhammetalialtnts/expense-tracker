@@ -1,0 +1,120 @@
+# Architecture
+
+Keep this file up to date. If your PR changes the stack, folder layout, data model or API conventions,
+update this file in the same PR.
+
+## Stack
+
+| Area              | Choice                                                                    |
+|-------------------|---------------------------------------------------------------------------|
+| Backend language  | **Python 3.12**, fully type-hinted                                        |
+| Backend tooling   | uv (deps + venv), Ruff (lint + format), mypy (`strict = true`)            |
+| API framework     | FastAPI + Pydantic v2, pydantic-settings for config                       |
+| Database          | PostgreSQL 16 (Docker Compose locally)                                    |
+| ORM / migrations  | SQLAlchemy 2.0 (async, `asyncpg` driver) + Alembic                        |
+| Auth              | Session cookie (httpOnly) + `sessions` table, argon2id (`argon2-cffi`)    |
+| Background jobs   | APScheduler (in the API process, single-runner via Postgres advisory lock)|
+| Backend tests     | pytest + pytest-asyncio + httpx `AsyncClient` against a real test Postgres|
+| Frontend          | Vite + React + TypeScript (strict), pnpm                                  |
+| UI                | shadcn/ui + Tailwind CSS, lucide-react icons, Sonner toasts               |
+| Charts            | shadcn/ui Charts (built on Recharts) — see note below                     |
+| Data fetching     | TanStack Query; TanStack Table for data tables                            |
+| API types in web  | Generated from FastAPI's OpenAPI schema with `openapi-typescript`         |
+| Routing / forms   | React Router; react-hook-form + Zod                                       |
+| Frontend tests    | Vitest + Testing Library; Playwright for e2e                              |
+| CI                | GitHub Actions                                                            |
+
+> **Chart library note:** shadcn/ui's chart components are built on Recharts and match the shadcn theme
+> out of the box, so they are the default. If the owner decides on a different library
+> (e.g. TanStack `react-charts`), update this row and T-051 before T-051 starts.
+
+## Folder layout
+
+```
+.
+├── backend/
+│   ├── pyproject.toml            # deps, ruff, mypy, pytest config
+│   ├── uv.lock
+│   ├── alembic.ini
+│   ├── alembic/versions/         # migrations (never edit a merged one)
+│   ├── app/
+│   │   ├── main.py               # create_app() factory — used by server and tests
+│   │   ├── core/                 # config.py (Settings), db.py (engine/session), security.py,
+│   │   │                         # errors.py (exception handlers), clock.py, logging.py
+│   │   ├── models/               # SQLAlchemy ORM models (one file per aggregate)
+│   │   ├── jobs/                 # scheduler + recurring payments job
+│   │   ├── domain/               # pure logic: money.py, schedule.py, dates.py (no I/O)
+│   │   └── modules/
+│   │       └── <feature>/        # auth, users, accounts, categories, transactions,
+│   │           ├── router.py     #   recurring, budgets, stats
+│   │           ├── schemas.py    # Pydantic request/response models
+│   │           ├── service.py    # business logic
+│   │           └── repository.py # DB queries
+│   ├── scripts/seed.py
+│   └── tests/
+│       ├── conftest.py           # test DB, client, user factories, frozen clock
+│       ├── unit/
+│       └── integration/<feature>/
+├── frontend/
+│   ├── package.json
+│   ├── components.json           # shadcn config
+│   └── src/
+│       ├── components/
+│       │   ├── ui/               # shadcn generated components (do not hand-edit)
+│       │   ├── charts/           # reusable chart components
+│       │   └── layout/           # app shell, sidebar, header
+│       ├── features/<feature>/   # api.ts (query hooks), components/, pages/, hooks/
+│       ├── lib/                  # api-client.ts, api-types.ts (generated), money.ts, utils.ts
+│       ├── routes.tsx
+│       └── main.tsx
+├── docs/
+├── docker-compose.yml
+├── .github/
+└── AGENTS.md  CLAUDE.md  GEMINI.md  TASKS.md  README.md
+```
+
+## Data model (initial)
+
+All tables have `id uuid primary key default gen_random_uuid()`, `created_at timestamptz`,
+`updated_at timestamptz`. All user-owned tables have `user_id uuid not null references users on delete cascade`
+and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
+
+| Table                | Key columns                                                                                   |
+|----------------------|-----------------------------------------------------------------------------------------------|
+| `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone                  |
+| `sessions`           | user_id, token_hash, expires_at                                                                |
+| `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
+| `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
+| `transactions`       | user_id, account_id, category_id, type, amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id, occurrence_date |
+| `recurring_payments` | user_id, account_id, category_id, type, name, amount_minor, currency, payee, frequency, interval, start_date, end_date, next_due_date, auto_post, status |
+| `budgets`            | user_id, category_id, month (date, first day), amount_minor, currency, rollover; unique (user_id, category_id, month) |
+
+Important constraints:
+
+- `transactions`: unique `(recurring_payment_id, occurrence_date)` — makes the recurring job idempotent.
+- `check (amount_minor > 0)`; the sign comes from `type`.
+- Transfers: two rows sharing `transfer_group_id`, written in one DB transaction.
+- Only a hash of the session token is stored; the raw token lives only in the cookie.
+
+## API conventions
+
+- Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.
+- Every endpoint declares `response_model` so the OpenAPI schema (and generated frontend types) is accurate.
+- Validation errors → `422` (FastAPI default, reshaped by our handler), unauthenticated → `401`,
+  another user's resource → `404` (never `403`, to avoid leaking existence), conflict → `409`.
+- Error body: `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [...] } }`.
+- List endpoints: `?page=&page_size=` (max 100) and return `{ "data": [...], "meta": { "page", "page_size", "total" } }`.
+- JSON fields are `snake_case`. Amounts are integers in minor units plus `currency`.
+- Dates: calendar dates as `YYYY-MM-DD`, timestamps as ISO 8601 UTC.
+
+## Frontend ↔ backend contract
+
+- The backend is the source of truth. After changing an endpoint, regenerate types:
+  `pnpm --dir frontend gen:api` (reads `http://localhost:8000/openapi.json` into `src/lib/api-types.ts`)
+  and commit the result in the same PR.
+- CI fails if the committed `api-types.ts` is out of date with the backend's OpenAPI schema.
+
+## Environment variables
+
+Documented in `.env.example` (created in T-002). Every backend variable is read through
+`app/core/config.py` (`Settings`) and validated at startup. Frontend variables must start with `VITE_`.

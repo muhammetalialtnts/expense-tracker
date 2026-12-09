@@ -1,0 +1,254 @@
+# TASKS.md — Expense Tracker task board
+
+> **Agents:** read `AGENTS.md` first. Sync with GitHub (`git pull`, `gh pr list`) before picking a task.
+> A task is **claimed** when an open PR has its ID in the title. A task is **done** when its box is
+> checked on `main` (you check it in the same PR that completes it).
+>
+> Pick the lowest-numbered unchecked task whose dependencies are all done and that has no open PR.
+
+Legend: `- [ ]` todo · `- [x]` done · **Depends on** = tasks that must be merged first.
+Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend/`.
+
+---
+
+## Phase 0 — Foundation
+
+- [ ] **T-001 Backend scaffold (Python / FastAPI)**
+  - Depends on: —
+  - `backend/` managed with uv; `pyproject.toml` with FastAPI, uvicorn, pydantic-settings,
+    and dev deps ruff, mypy, pytest, pytest-asyncio, httpx.
+  - Ruff configured (lint rules incl. `E,F,I,B,UP,N,SIM,RUF` + formatter), mypy `strict = true`.
+  - `app/main.py` with `create_app()`, `app/core/config.py` (`Settings`, fail fast on bad env),
+    structured logging, central exception handlers (`{ "error": { code, message } }`), CORS for the
+    frontend origin, `/api/v1` prefix.
+  - `GET /api/v1/health` returns `{ "status": "ok" }`.
+  - Acceptance: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy app`, `uv run pytest`
+    all pass; `uv run uvicorn app.main:app --reload` serves `/docs`.
+
+- [ ] **T-002 Local Postgres with Docker Compose**
+  - Depends on: —
+  - `docker-compose.yml` with Postgres 16: `expense_dev` and `expense_test` databases (init script),
+    named volume, healthcheck.
+  - `.env.example` with `DATABASE_URL`, `TEST_DATABASE_URL`, `SECRET_KEY`, `FRONTEND_ORIGIN`, and every
+    other var documented.
+  - Acceptance: `docker compose up -d` gives a healthy DB reachable with the example URLs.
+
+- [ ] **T-003 Database layer (SQLAlchemy 2.0 + Alembic)**
+  - Depends on: T-001, T-002
+  - Async engine + session dependency (`get_db`), declarative `Base` with id/created_at/updated_at mixin,
+    Alembic configured for async with autogenerate, naming convention for constraints.
+  - Health endpoint also checks DB connectivity.
+  - `tests/conftest.py`: migrates `TEST_DATABASE_URL` once per session, wraps each test in a
+    transaction that rolls back, provides an `AsyncClient` fixture and an injectable frozen clock.
+  - Acceptance: `uv run alembic upgrade head` works on an empty DB; health test uses the real DB.
+
+- [ ] **T-004 Frontend scaffold (Vite + React + shadcn/ui)**
+  - Depends on: —
+  - `frontend/`: Vite + React + TypeScript (strict), pnpm, ESLint (flat config) + Prettier,
+    Tailwind CSS, shadcn/ui initialised (`components.json`), React Router, TanStack Query, Vitest.
+  - Typed API client (`lib/api-client.ts`) with base URL from `VITE_API_URL`, `credentials: "include"`.
+  - `gen:api` script using `openapi-typescript` → `src/lib/api-types.ts`.
+  - App shell: sidebar (Dashboard, Transactions, Recurring, Budgets, Accounts, Categories, Reports,
+    Settings), header with user menu, placeholder pages, 404 page.
+  - Acceptance: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass in `frontend/`.
+
+- [ ] **T-005 CI pipeline (GitHub Actions)**
+  - Depends on: T-001, T-003, T-004
+  - Backend job: uv sync, ruff check, ruff format --check, mypy, pytest with a Postgres service container.
+  - Frontend job: pnpm install (cached), lint, typecheck, test, build.
+  - Contract job: start the API, run `gen:api`, fail if `api-types.ts` differs from the committed file.
+  - Acceptance: CI runs green on the PR that adds it.
+
+- [ ] **T-006 Money & date domain helpers**
+  - Depends on: T-001
+  - `app/domain/money.py`: amounts as `int` minor units; parse/format with `Decimal` (never `float`);
+    currency exponent table (e.g. JPY = 0, USD/EUR/TRY = 2).
+  - `app/domain/dates.py`: month start/end and "today" in a given IANA timezone (`zoneinfo`).
+  - `frontend/src/lib/money.ts`: `formatMoney(amountMinor, currency, locale)` via `Intl.NumberFormat`.
+  - Acceptance: unit tests covering rounding, negatives, zero-decimal currencies, DST month boundaries.
+
+## Phase 1 — Users & authentication
+
+- [ ] **T-010 Users & sessions models**
+  - Depends on: T-003
+  - `users` (email unique case-insensitive, password_hash, name, default_currency, timezone) and
+    `sessions` (user_id, token_hash, expires_at). Alembic migration + repository with tests.
+
+- [ ] **T-011 Auth API**
+  - Depends on: T-010
+  - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
+  - argon2id hashing (`argon2-cffi`). Random session token in an `httpOnly`, `secure` (prod),
+    `samesite=lax` cookie; only its SHA-256 hash stored. Sliding expiry.
+  - Rate limiting on login/register (e.g. `slowapi`). Generic error on bad credentials.
+  - `CurrentUser` FastAPI dependency used by every protected route.
+  - Acceptance: integration tests incl. duplicate email, wrong password, expired session, logout.
+
+- [ ] **T-012 Profile & account settings API**
+  - Depends on: T-011
+  - `PATCH /me` (name, default currency, timezone validated against `zoneinfo`),
+    `POST /me/password` (requires current password, invalidates other sessions),
+    `DELETE /me` (requires password, cascades all user data).
+  - Acceptance: integration tests, including that deleting a user removes all their data.
+
+- [ ] **T-013 Frontend: auth pages & protected routes**
+  - Depends on: T-004, T-011
+  - Login and Register pages (shadcn Form, Input, Button, Card), `useAuth` hook backed by `GET /auth/me`,
+    protected route wrapper redirecting to `/login`, logout in user menu.
+  - Acceptance: register, log in, refresh and stay logged in, log out.
+
+- [ ] **T-014 Frontend: settings page**
+  - Depends on: T-012, T-013
+  - Profile form, currency & timezone selects, change-password form, delete-account dialog.
+  - Acceptance: changes persist with toast feedback (Sonner).
+
+## Phase 2 — Core domain: accounts, categories, transactions
+
+- [ ] **T-020 Accounts API**
+  - Depends on: T-011, T-006
+  - Accounts: name, type (`cash`, `bank`, `credit_card`, `savings`, `other`), currency,
+    opening balance, archived flag. CRUD. Current balance computed in SQL.
+  - Acceptance: CRUD + balance tests; another user's account returns 404.
+
+- [ ] **T-021 Categories API**
+  - Depends on: T-011
+  - name, kind (`expense` | `income`), color, icon, optional parent (one level).
+    Default categories created on registration (Food, Transport, Rent, Utilities, Subscriptions,
+    Entertainment, Health, Shopping, Salary, Other…).
+  - Deleting a category that has transactions requires a replacement category.
+  - Acceptance: CRUD tests; defaults exist after register.
+
+- [ ] **T-022 Transactions API**
+  - Depends on: T-020, T-021
+  - account, category, type (`expense` | `income` | `transfer`), amount_minor (>0), currency,
+    occurred_on, payee, note, optional `recurring_payment_id`.
+  - Transfers stored as a linked pair, created/updated/deleted atomically.
+  - `GET /transactions`: filters (date range, account, category, type, text search on payee/note),
+    sorting, pagination.
+  - Acceptance: tests for filters, pagination, transfer atomicity, user isolation.
+
+- [ ] **T-023 Frontend: accounts page**
+  - Depends on: T-013, T-020
+  - Account cards with current balance, create/edit dialog, archive action.
+
+- [ ] **T-024 Frontend: categories page**
+  - Depends on: T-013, T-021
+  - Grouped by kind, color + icon picker, create/edit/delete (with replacement selection).
+
+- [ ] **T-025 Frontend: transactions page**
+  - Depends on: T-013, T-022
+  - shadcn Data Table (TanStack Table): sorting, filter bar (date range picker, account, category, type,
+    search), pagination, add/edit dialog, delete with confirmation. Filters synced to the URL query.
+
+## Phase 3 — Recurring (continuous) payments
+
+- [ ] **T-030 Schedule calculation (pure Python)**
+  - Depends on: T-006
+  - `app/domain/schedule.py`: frequency (`daily` | `weekly` | `monthly` | `yearly`), interval (every N),
+    start date, optional end date → next due date and occurrences in a range.
+  - Edge cases: 29th/30th/31st → last day of shorter months (and back to 31st later), leap years,
+    end date reached, user timezone for "today".
+  - Acceptance: exhaustive unit tests (parametrized pytest) for all edge cases.
+
+- [ ] **T-031 Recurring payments API**
+  - Depends on: T-022, T-030
+  - name, account, category, type, amount, currency, payee, frequency, interval, start_date, end_date,
+    next_due_date, `auto_post` (auto-create transaction vs. remind only), status (`active`/`paused`/`ended`).
+  - CRUD, pause/resume, `POST /recurring/{id}/pay` (record the current occurrence manually).
+  - Acceptance: tests incl. pause/resume and next_due_date advancing correctly.
+
+- [ ] **T-032 Recurring job runner**
+  - Depends on: T-031
+  - APScheduler job (interval from env) guarded by a Postgres advisory lock so only one process runs it.
+    Posts transactions for `auto_post` payments with `next_due_date <= today` (user timezone).
+  - Idempotent via unique `(recurring_payment_id, occurrence_date)`; catches up missed occurrences.
+  - Job logic in a plain function `post_due_payments(session, clock)` so it is testable without the scheduler.
+  - Acceptance: tests with a frozen clock covering catch-up, idempotency, paused/ended payments.
+
+- [ ] **T-033 Upcoming payments API**
+  - Depends on: T-031
+  - `GET /recurring/upcoming?days=30`: occurrences due in the window with totals.
+
+- [ ] **T-034 Frontend: recurring payments page**
+  - Depends on: T-025, T-031, T-033
+  - List with next due date, frequency label ("Every 2 weeks"), status badge; create/edit dialog;
+    pause/resume; "Mark as paid"; upcoming 30-day view.
+
+## Phase 4 — Budgets
+
+- [ ] **T-040 Budgets API**
+  - Depends on: T-022
+  - Monthly budget per category (amount, currency, optional rollover). `GET /budgets?month=YYYY-MM`
+    returns `spent`, `remaining`, `percent_used` per budget (user timezone month boundaries).
+  - Acceptance: tests for month boundaries and categories with no transactions.
+
+- [ ] **T-041 Frontend: budgets page**
+  - Depends on: T-025, T-040
+  - Month switcher, progress bars (warning ≥ 80%, danger > 100%), create/edit budgets.
+
+## Phase 5 — Dashboard, charts & reports
+
+- [ ] **T-050 Statistics API**
+  - Depends on: T-022
+  - `GET /stats/summary` (income, expense, net, change vs previous period), `GET /stats/by-category`,
+    `GET /stats/timeseries?interval=day|week|month`, `GET /stats/balance-history`.
+  - Aggregations in SQL (`GROUP BY`, `date_trunc` with timezone), not Python loops.
+  - Acceptance: tests with fixed seed data asserting exact numbers.
+
+- [ ] **T-051 Frontend: chart components**
+  - Depends on: T-004
+  - Reusable charts (library per `docs/ARCHITECTURE.md`): donut (spending by category),
+    bar (income vs expense over time), area/line (balance trend). Theme-aware, responsive,
+    accessible tooltips, empty states.
+
+- [ ] **T-052 Frontend: dashboard**
+  - Depends on: T-050, T-051, T-033, T-040
+  - KPI cards (income/expense/net with % change), spending by category, income vs expense (6 months),
+    balance trend, upcoming payments (7 days), budget status, recent transactions; period selector.
+
+- [ ] **T-053 Reports page + CSV export**
+  - Depends on: T-050, T-051
+  - Date range + filters, category breakdown table and chart; `GET /transactions/export.csv`
+    (streaming response).
+
+- [ ] **T-054 CSV import**
+  - Depends on: T-022, T-025
+  - Upload CSV, map columns, preview, import with per-row validation errors, duplicate detection
+    (same date + amount + payee).
+
+## Phase 6 — Quality, polish, deployment
+
+- [ ] **T-060 Dark mode & responsive layout**
+  - Depends on: T-004
+  - Theme toggle (light/dark/system) persisted; sidebar becomes a sheet on mobile.
+
+- [ ] **T-061 End-to-end tests (Playwright)**
+  - Depends on: T-025, T-034, T-052
+  - register → create account → add expense → see it on dashboard; recurring payment posted by job;
+    budget warning appears. Runs in CI.
+
+- [ ] **T-062 Accessibility & UX pass**
+  - Depends on: T-052
+  - Keyboard navigation, focus states, aria labels, form errors, loading skeletons.
+
+- [ ] **T-063 Production build & deployment files**
+  - Depends on: T-032, T-052
+  - Backend Dockerfile (uv, slim image, non-root, gunicorn + uvicorn workers, `alembic upgrade head`
+    on start), frontend Dockerfile (build → nginx), `docker-compose.prod.yml`, security headers.
+
+- [ ] **T-064 Documentation**
+  - Depends on: T-063
+  - README: setup, commands, env vars, architecture overview, screenshots.
+
+---
+
+## Backlog (not scheduled — the human promotes these into a phase)
+
+- Shared households / split expenses between users
+- Multi-currency with exchange rates and a base-currency view
+- Receipt attachments (file upload)
+- Email reminders for upcoming payments
+- Savings goals
+- Tags on transactions
+- Localisation (EN / TR)
+
+<!-- Agents: add newly discovered work here as "- T-1XX Title — one-line reason (found in T-0YY)". -->
