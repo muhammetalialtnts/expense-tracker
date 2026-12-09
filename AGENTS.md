@@ -87,7 +87,7 @@ Run the checks for every part you touched (all commands must pass):
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy app
+uv run mypy app scripts
 uv run pytest
 uv run alembic upgrade head      # if you added a migration; also check it downgrades
 ```
