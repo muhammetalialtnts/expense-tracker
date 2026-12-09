@@ -25,7 +25,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Acceptance: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy app`, `uv run pytest`
     all pass; `uv run uvicorn app.main:app --reload` serves `/docs`.
 
-- [ ] **T-002 Local Postgres setup (no Docker)**
+- [x] **T-002 Local Postgres setup (no Docker)**
   - Depends on: —
   - Postgres runs natively on the developer machine (no Docker). Add `backend/scripts/create_dbs.py`
     (run with `uv run`) that creates the `expense_dev` and `expense_test` databases if they don't exist,
