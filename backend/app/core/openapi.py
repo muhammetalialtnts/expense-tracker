@@ -12,4 +12,6 @@ BAD_REQUEST: OpenApiResponses = {HTTPStatus.BAD_REQUEST: {"model": ErrorResponse
 UNAUTHORIZED: OpenApiResponses = {HTTPStatus.UNAUTHORIZED: {"model": ErrorResponse}}
 NOT_FOUND: OpenApiResponses = {HTTPStatus.NOT_FOUND: {"model": ErrorResponse}}
 CONFLICT: OpenApiResponses = {HTTPStatus.CONFLICT: {"model": ErrorResponse}}
+# Documents our error body for 422s raised by services (FastAPI already documents its own).
+UNPROCESSABLE: OpenApiResponses = {HTTPStatus.UNPROCESSABLE_ENTITY: {"model": ErrorResponse}}
 RATE_LIMITED: OpenApiResponses = {HTTPStatus.TOO_MANY_REQUESTS: {"model": ErrorResponse}}

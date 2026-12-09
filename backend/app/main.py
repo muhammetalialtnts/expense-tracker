@@ -14,6 +14,7 @@ from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimiter
 from app.modules.accounts.router import router as accounts_router
 from app.modules.auth.router import router as auth_router
+from app.modules.categories.router import router as categories_router
 from app.modules.health.router import router as health_router
 from app.modules.users.router import router as users_router
 
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, prefix=API_V1_PREFIX)
     app.include_router(users_router, prefix=API_V1_PREFIX)
     app.include_router(accounts_router, prefix=API_V1_PREFIX)
+    app.include_router(categories_router, prefix=API_V1_PREFIX)
     return app
 
 
