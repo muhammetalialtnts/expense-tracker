@@ -36,13 +36,13 @@ In this folder run `claude` or `gemini` and say:
 
 ## Development (available after Phase 0)
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22, pnpm, Docker.
+Requirements: [uv](https://docs.astral.sh/uv/) (installs Python 3.12 itself), Node.js 22+, pnpm,
+and a locally running PostgreSQL server.
 
 ```bash
-docker compose up -d
-
 cd backend
 uv sync
+uv run python scripts/create_dbs.py       # creates expense_dev / expense_test (once)
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload      # http://localhost:8000/docs
 

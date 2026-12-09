@@ -25,13 +25,14 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Acceptance: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy app`, `uv run pytest`
     all pass; `uv run uvicorn app.main:app --reload` serves `/docs`.
 
-- [ ] **T-002 Local Postgres with Docker Compose**
+- [ ] **T-002 Local Postgres setup (no Docker)**
   - Depends on: —
-  - `docker-compose.yml` with Postgres 16: `expense_dev` and `expense_test` databases (init script),
-    named volume, healthcheck.
+  - Postgres runs natively on the developer machine (no Docker). Add `backend/scripts/create_dbs.py`
+    (run with `uv run`) that creates the `expense_dev` and `expense_test` databases if they don't exist,
+    using an admin connection URL from env.
   - `.env.example` with `DATABASE_URL`, `TEST_DATABASE_URL`, `SECRET_KEY`, `FRONTEND_ORIGIN`, and every
     other var documented.
-  - Acceptance: `docker compose up -d` gives a healthy DB reachable with the example URLs.
+  - Acceptance: running the script twice is safe; both DBs are reachable with the example URLs.
 
 - [ ] **T-003 Database layer (SQLAlchemy 2.0 + Alembic)**
   - Depends on: T-001, T-002

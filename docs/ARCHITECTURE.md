@@ -10,7 +10,7 @@ update this file in the same PR.
 | Backend language  | **Python 3.12**, fully type-hinted                                        |
 | Backend tooling   | uv (deps + venv), Ruff (lint + format), mypy (`strict = true`)            |
 | API framework     | FastAPI + Pydantic v2, pydantic-settings for config                       |
-| Database          | PostgreSQL 16 (Docker Compose locally)                                    |
+| Database          | PostgreSQL (installed natively, no Docker; CI uses a service container)   |
 | ORM / migrations  | SQLAlchemy 2.0 (async, `asyncpg` driver) + Alembic                        |
 | Auth              | Session cookie (httpOnly) + `sessions` table, argon2id (`argon2-cffi`)    |
 | Background jobs   | APScheduler (in the API process, single-runner via Postgres advisory lock)|
@@ -68,7 +68,6 @@ update this file in the same PR.
 │       ├── routes.tsx
 │       └── main.tsx
 ├── docs/
-├── docker-compose.yml
 ├── .github/
 └── AGENTS.md  CLAUDE.md  GEMINI.md  TASKS.md  README.md
 ```
