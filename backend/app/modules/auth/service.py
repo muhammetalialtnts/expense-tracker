@@ -17,6 +17,7 @@ from app.models import User
 from app.modules.auth import repository as sessions
 from app.modules.auth.errors import InvalidCredentialsError
 from app.modules.auth.schemas import LoginRequest, RegisterRequest
+from app.modules.categories import repository as categories
 from app.modules.users import repository as users
 
 
@@ -41,13 +42,14 @@ async def _start_session(
 async def register(
     session: AsyncSession, data: RegisterRequest, *, now: datetime, ttl: timedelta
 ) -> SignedIn:
-    """Create the account and sign the new user in."""
+    """Create the account with the default categories and sign the new user in."""
     user = await users.create_user(
         session,
         email=data.email,
         password_hash=hash_password(data.password),
         name=data.name,
     )
+    await categories.create_default_categories(session, user.id)
     return await _start_session(session, user, now, ttl)
 
 

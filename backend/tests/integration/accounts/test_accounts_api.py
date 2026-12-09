@@ -1,41 +1,18 @@
 import uuid
-from collections.abc import AsyncIterator
 from http import HTTPStatus
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pagination import MAX_PAGE_SIZE
 from app.models import Account
-from tests.conftest import make_client
+from tests.support.users import PASSWORD
 
-PASSWORD = "correct horse battery"
 ACCOUNTS = "/api/v1/accounts"
 WALLET = {"name": "Wallet", "type": "cash", "currency": "USD"}
-
-
-async def _sign_up(client: AsyncClient, email: str) -> None:
-    response = await client.post(
-        "/api/v1/auth/register", json={"email": email, "password": PASSWORD, "name": "Test"}
-    )
-    assert response.status_code == HTTPStatus.CREATED
-
-
-@pytest.fixture
-async def ada(client: AsyncClient) -> AsyncClient:
-    await _sign_up(client, "ada@example.com")
-    return client
-
-
-@pytest.fixture
-async def bob(app: FastAPI) -> AsyncIterator[AsyncClient]:
-    async with await make_client(app) as other:
-        await _sign_up(other, "bob@example.com")
-        yield other
 
 
 async def _create(client: AsyncClient, **fields: Any) -> dict[str, Any]:

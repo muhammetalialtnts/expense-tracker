@@ -186,6 +186,20 @@ Important constraints:
 - Enum-like columns use `sa.Enum(..., native_enum=False, create_constraint=True)`: text plus a CHECK
   constraint, so adding a value is an ordinary migration.
 
+## Categories
+
+- `GET/POST /categories` (`?kind=expense|income`), `GET/PATCH/DELETE /categories/{id}`.
+  The list is flat: expense categories first, then income, by name; group by `parent_id`.
+- Registration creates the defaults in `app/modules/categories/defaults.py` for the new user.
+- One level of nesting: a parent must be the user's own **top-level** category of the **same kind**
+  (`422 INVALID_PARENT_CATEGORY`). `PATCH {"parent_id": null}` moves a category to the top level.
+- Names are unique per user, kind and parent (`409 CATEGORY_NAME_TAKEN`), so "Other" can exist for both
+  kinds and under several parents. The kind is fixed after creation.
+- A parent with subcategories can't be deleted (`409 CATEGORY_HAS_SUBCATEGORIES`). The `parent_id` FK
+  uses the default `NO ACTION` (checked at end of statement), not `RESTRICT`, so deleting a user still
+  cascades through nested categories.
+- `color` is `#rrggbb` (stored lower-case); `icon` is a kebab-case lucide icon name (e.g. `shopping-bag`).
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.
