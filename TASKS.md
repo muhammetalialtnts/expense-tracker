@@ -110,7 +110,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     opening balance, archived flag. CRUD. Current balance computed in SQL.
   - Acceptance: CRUD + balance tests; another user's account returns 404.
 
-- [ ] **T-021 Categories API**
+- [x] **T-021 Categories API**
   - Depends on: T-011
   - name, kind (`expense` | `income`), color, icon, optional parent (one level).
     Default categories created on registration (Food, Transport, Rent, Utilities, Subscriptions,
@@ -125,6 +125,9 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Transfers stored as a linked pair, created/updated/deleted atomically.
   - `GET /transactions`: filters (date range, account, category, type, text search on payee/note),
     sorting, pagination.
+  - Deleting a category or account that has transactions: categories take a `replacement_id` (same
+    user, same kind) and their transactions move to it; accounts are refused (archive instead).
+    (Carried over from T-020/T-021, which had no transactions to check yet.)
   - Acceptance: tests for filters, pagination, transfer atomicity, user isolation.
 
 - [ ] **T-023 Frontend: accounts page**
