@@ -8,7 +8,7 @@ export interface MockResult {
   response: Response
 }
 
-type MockHandler = MockResult | ((init: unknown) => MockResult)
+type MockHandler = MockResult | ((init: unknown) => MockResult | Promise<MockResult>)
 type MockRoutes = Partial<Record<string, MockHandler>>
 
 const OK_STATUS = 200
@@ -44,10 +44,12 @@ export const notAuthenticated = () => errorResult(401, 'NOT_AUTHENTICATED', 'Not
 export const healthy = () => okResult({ status: 'ok', database: 'ok' })
 
 function respondWith(routes: MockRoutes) {
-  return (path: string, init?: unknown): Promise<MockResult> => {
+  // Async so a handler that throws behaves like fetch failing (a rejected promise).
+  return async (path: string, init?: unknown): Promise<MockResult> => {
+    await Promise.resolve()
     const handler = routes[path]
-    if (handler === undefined) return Promise.reject(new Error(`No mock for ${path}`))
-    return Promise.resolve(typeof handler === 'function' ? handler(init) : handler)
+    if (handler === undefined) throw new TypeError(`No mock for ${path}`)
+    return typeof handler === 'function' ? handler(init) : handler
   }
 }
 
@@ -56,13 +58,8 @@ function respondWith(routes: MockRoutes) {
  * reject, which `unwrap()` reports as a network error. Restore with `vi.restoreAllMocks()`.
  */
 export function mockApi({ get = {}, post = {} }: { get?: MockRoutes; post?: MockRoutes }) {
-  // The client's generic signatures can't be satisfied by a test double; the cast is test-only.
-  const getSpy = vi
-    .spyOn(apiClient, 'GET')
-    .mockImplementation(respondWith(get) as unknown as typeof apiClient.GET)
-  const postSpy = vi
-    .spyOn(apiClient, 'POST')
-    .mockImplementation(respondWith(post) as unknown as typeof apiClient.POST)
+  const getSpy = vi.spyOn(apiClient, 'GET').mockImplementation(respondWith(get))
+  const postSpy = vi.spyOn(apiClient, 'POST').mockImplementation(respondWith(post))
   return { getSpy, postSpy }
 }
 

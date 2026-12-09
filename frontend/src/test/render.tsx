@@ -14,10 +14,11 @@ export function createTestQueryClient(): QueryClient {
 /** Render the whole app (layout + routes) at the given URL. */
 export function renderApp(initialPath = '/') {
   const router = createMemoryRouter(routes, { initialEntries: [initialPath] })
+  const queryClient = createTestQueryClient()
   const result = render(
-    <AppProviders queryClient={createTestQueryClient()}>
+    <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />
     </AppProviders>,
   )
-  return { ...result, router }
+  return { ...result, router, queryClient }
 }

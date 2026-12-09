@@ -41,8 +41,8 @@ describe('app shell', () => {
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     await user.click(within(nav).getByRole('link', { name: 'Budgets' }))
 
+    expect(await screen.findByRole('heading', { level: 1, name: 'Budgets' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/budgets')
-    expect(screen.getByRole('heading', { level: 1, name: 'Budgets' })).toBeInTheDocument()
     expect(screen.getByText('This page is built in task T-041.')).toBeInTheDocument()
   })
 
