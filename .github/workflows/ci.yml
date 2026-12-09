@@ -62,6 +62,10 @@ jobs:
       - name: Test
         run: uv run pytest
 
+      # Fails if a model changed without a matching Alembic migration.
+      - name: Check migrations match models
+        run: uv run alembic check
+
   frontend:
     name: Frontend (lint, typecheck, test, build)
     runs-on: ubuntu-latest

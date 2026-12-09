@@ -90,6 +90,7 @@ uv run ruff format --check .
 uv run mypy app scripts
 uv run pytest
 uv run alembic upgrade head      # if you added a migration; also check it downgrades
+uv run alembic check             # models and migrations agree (CI runs this too)
 ```
 
 **Frontend** (`cd frontend`)
