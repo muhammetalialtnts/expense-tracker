@@ -15,14 +15,17 @@ update this file in the same PR.
 | Auth              | Session cookie (httpOnly) + `sessions` table, argon2id (`argon2-cffi`)    |
 | Background jobs   | APScheduler (in the API process, single-runner via Postgres advisory lock)|
 | Backend tests     | pytest + pytest-asyncio + httpx `AsyncClient` against a real test Postgres|
-| Frontend          | Vite + React + TypeScript (strict), pnpm                                  |
+| Frontend          | Vite + React + TypeScript 6.0 (strict), pnpm, ESLint + Prettier           |
 | UI                | shadcn/ui + Tailwind CSS, lucide-react icons, Sonner toasts               |
 | Charts            | shadcn/ui Charts (built on Recharts) — see note below                     |
 | Data fetching     | TanStack Query; TanStack Table for data tables                            |
-| API types in web  | Generated from FastAPI's OpenAPI schema with `openapi-typescript`         |
+| API types in web  | `openapi-typescript` types + `openapi-fetch` client (`lib/api-client.ts`) |
 | Routing / forms   | React Router; react-hook-form + Zod                                       |
 | Frontend tests    | Vitest + Testing Library; Playwright for e2e                              |
 | CI                | GitHub Actions                                                            |
+
+> **TypeScript note:** pinned to 6.0 because typescript-eslint does not support TypeScript 7 yet
+> (it requires `<6.1`). Move to 7 once typescript-eslint does.
 
 > **Chart library note:** shadcn/ui's chart components are built on Recharts and match the shadcn theme
 > out of the box, so they are the default. If the owner decides on a different library
@@ -63,9 +66,15 @@ update this file in the same PR.
 │       │   ├── ui/               # shadcn generated components (do not hand-edit)
 │       │   ├── charts/           # reusable chart components
 │       │   └── layout/           # app shell, sidebar, header
+│       ├── config/               # navigation.ts (sidebar items + their placeholder tasks)
 │       ├── features/<feature>/   # api.ts (query hooks), components/, pages/, hooks/
-│       ├── lib/                  # api-client.ts, api-types.ts (generated), money.ts, utils.ts
-│       ├── routes.tsx
+│       ├── hooks/                # shadcn generated hooks (use-mobile.ts)
+│       ├── lib/                  # api-client.ts, api-types.ts (generated), env.ts, query-client.ts,
+│       │                         # money.ts, utils.ts
+│       ├── pages/                # app-level pages: not-found, placeholder
+│       ├── test/                 # setup.ts, render.tsx (renderApp helper)
+│       ├── app-providers.tsx     # QueryClient, tooltips, toasts
+│       ├── routes.tsx            # route table; tasks swap placeholders for real pages here
 │       └── main.tsx
 ├── docs/
 ├── .github/
