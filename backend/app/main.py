@@ -1,0 +1,40 @@
+"""Application factory. `create_app()` is used by the server and by tests."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging_config import configure_logging
+from app.modules.health.router import router as health_router
+
+API_V1_PREFIX = "/api/v1"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, json_output=settings.is_production)
+
+    app = FastAPI(
+        title="Expense Tracker API",
+        version="0.1.0",
+        docs_url=None if settings.is_production else "/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/openapi.json",
+    )
+    app.state.settings = settings
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_exception_handlers(app)
+
+    app.include_router(health_router, prefix=API_V1_PREFIX)
+    return app
+
+
+app = create_app()
