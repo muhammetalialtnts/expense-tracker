@@ -53,21 +53,40 @@ function respondWith(routes: MockRoutes) {
   }
 }
 
+interface MockApiRoutes {
+  get?: MockRoutes
+  post?: MockRoutes
+  patch?: MockRoutes
+  delete?: MockRoutes
+}
+
 /**
- * Replace `apiClient.GET` / `apiClient.POST` with canned responses keyed by path. Unmocked paths
- * reject, which `unwrap()` reports as a network error. Restore with `vi.restoreAllMocks()`.
+ * Replace the `apiClient` methods with canned responses keyed by path. Unmocked paths reject,
+ * which `unwrap()` reports as a network error. Restore with `vi.restoreAllMocks()`.
  */
-export function mockApi({ get = {}, post = {} }: { get?: MockRoutes; post?: MockRoutes }) {
+export function mockApi({ get = {}, post = {}, patch = {}, delete: del = {} }: MockApiRoutes) {
   const getSpy = vi.spyOn(apiClient, 'GET').mockImplementation(respondWith(get))
   const postSpy = vi.spyOn(apiClient, 'POST').mockImplementation(respondWith(post))
-  return { getSpy, postSpy }
+  // PATCH and DELETE each have a single path, so their typed response is too narrow for `unknown`
+  // mock data; the cast keeps one generic responder for every method.
+  const patchSpy = vi
+    .spyOn(apiClient, 'PATCH')
+    .mockImplementation(respondWith(patch) as typeof apiClient.PATCH)
+  const deleteSpy = vi
+    .spyOn(apiClient, 'DELETE')
+    .mockImplementation(respondWith(del) as typeof apiClient.DELETE)
+  return { getSpy, postSpy, patchSpy, deleteSpy }
 }
 
 /** A signed-in session as `testUser`, with a healthy API. */
-export function mockSignedIn(post: MockRoutes = {}) {
+export function mockSignedIn(
+  post: MockRoutes = {},
+  other: Omit<MockApiRoutes, 'get' | 'post'> = {},
+) {
   return mockApi({
     get: { '/api/v1/auth/me': okResult(testUser), '/api/v1/health': healthy() },
     post,
+    ...other,
   })
 }
 

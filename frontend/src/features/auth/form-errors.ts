@@ -5,12 +5,14 @@ import { ApiError, NETWORK_ERROR_CODE } from '@/lib/api-client'
 export const AuthErrorCode = {
   invalidCredentials: 'INVALID_CREDENTIALS',
   emailAlreadyRegistered: 'EMAIL_ALREADY_REGISTERED',
+  invalidPassword: 'INVALID_PASSWORD',
   rateLimited: 'RATE_LIMITED',
   validation: 'VALIDATION_ERROR',
 } as const
 
 const FORM_MESSAGES: Record<string, string> = {
   [AuthErrorCode.invalidCredentials]: 'Incorrect email or password.',
+  [AuthErrorCode.invalidPassword]: 'Incorrect password.',
   [AuthErrorCode.rateLimited]: 'Too many attempts. Please wait a minute and try again.',
   [NETWORK_ERROR_CODE]: 'Could not reach the server. Check your connection and try again.',
 }
@@ -20,6 +22,11 @@ const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists.'
 
 /** Backend validation details name fields like `body.email`. */
 const BODY_FIELD_PREFIX = 'body.'
+
+/** Put an error code on one field instead of the form, e.g. `INVALID_PASSWORD` → `current_password`. */
+export type CodeFieldErrors<Field extends string> = Partial<
+  Record<string, { field: Field; message: string }>
+>
 
 export interface ServerFormErrors<Field extends string> {
   fields: Partial<Record<Field, string>>
@@ -41,12 +48,20 @@ function readFieldErrors<Field extends string>(
   return fields
 }
 
-/** Turn a failed login/register call into messages for the form's fields and the form itself. */
+/** Turn a failed API call into messages for the form's fields and the form itself. */
 export function toServerFormErrors<Field extends string>(
   error: unknown,
   fieldNames: readonly Field[],
+  codeFields: CodeFieldErrors<Field> = {},
 ): ServerFormErrors<Field> {
   if (!(error instanceof ApiError)) return { fields: {}, form: FALLBACK_MESSAGE }
+
+  const codeField = codeFields[error.code]
+  if (codeField && fieldNames.includes(codeField.field)) {
+    const fields: Partial<Record<Field, string>> = {}
+    fields[codeField.field] = codeField.message
+    return { fields, form: null }
+  }
 
   if (error.code === AuthErrorCode.emailAlreadyRegistered) {
     const emailField = fieldNames.find((name) => name === 'email')
@@ -72,8 +87,9 @@ export function applyServerErrors<Values extends FieldValues>(
   setError: UseFormSetError<Values>,
   error: unknown,
   fieldNames: readonly Path<Values>[],
+  codeFields: CodeFieldErrors<Path<Values>> = {},
 ): void {
-  const { fields, form } = toServerFormErrors(error, fieldNames)
+  const { fields, form } = toServerFormErrors(error, fieldNames, codeFields)
   if (form !== null) setError(SERVER_ERROR_KEY, { type: SERVER_ERROR_TYPE, message: form })
 
   const firstField = fieldNames.find((name) => fields[name] !== undefined)

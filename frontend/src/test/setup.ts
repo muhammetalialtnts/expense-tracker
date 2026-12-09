@@ -21,3 +21,6 @@ class ResizeObserverStub {
 }
 
 Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeObserverStub })
+
+// jsdom has no scrollIntoView; cmdk scrolls the highlighted option into view with it.
+Element.prototype.scrollIntoView = () => undefined
