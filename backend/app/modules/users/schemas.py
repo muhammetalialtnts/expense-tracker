@@ -33,11 +33,12 @@ CurrentPassword = Annotated[str, StringConstraints(min_length=1, max_length=PASS
 
 
 class UserUpdate(BaseModel):
-    """PATCH semantics: only the fields sent are changed. `null` is rejected, since none of these
-    can be cleared; `SkipJsonSchema` keeps `null` out of the OpenAPI schema as well."""
+    """Only the fields sent are changed. Fields cannot be cleared, so `null` is rejected."""
 
     model_config = ConfigDict(extra="forbid")
 
+    # `| SkipJsonSchema[None]` lets "not sent" default to None without advertising `null` as a
+    # valid value in the OpenAPI schema; `_reject_null` refuses it when actually sent.
     name: DisplayName | SkipJsonSchema[None] = None
     default_currency: CurrencyCode | SkipJsonSchema[None] = None
     timezone: TimezoneName | SkipJsonSchema[None] = None
