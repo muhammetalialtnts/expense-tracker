@@ -45,7 +45,6 @@ export function ComboboxField<Values extends FieldValues>({
   const id = useId()
   const descriptionId = `${id}-description`
   const errorId = `${id}-error`
-  const listId = `${id}-list`
 
   return (
     <Controller
@@ -72,7 +71,6 @@ export function ComboboxField<Values extends FieldValues>({
                   variant="outline"
                   role="combobox"
                   aria-expanded={isOpen}
-                  aria-controls={listId}
                   aria-invalid={fieldState.invalid}
                   aria-describedby={describedBy || undefined}
                   onBlur={field.onBlur}
@@ -83,9 +81,10 @@ export function ComboboxField<Values extends FieldValues>({
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-                <Command>
-                  <CommandInput placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
-                  <CommandList id={listId}>
+                {/* cmdk labels its search input with `label`. */}
+                <Command label={searchPlaceholder}>
+                  <CommandInput placeholder={searchPlaceholder} />
+                  <CommandList>
                     <CommandEmpty>{emptyMessage}</CommandEmpty>
                     <CommandGroup>
                       {options.map((option) => (

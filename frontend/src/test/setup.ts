@@ -1,5 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 
+import { toast } from 'sonner'
+
+// Sonner keeps toasts in a module-level store; without this a toast from one test shows up in the next.
+afterEach(() => {
+  toast.dismiss()
+})
+
 // jsdom does not implement matchMedia; the sidebar's useIsMobile hook needs it.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
