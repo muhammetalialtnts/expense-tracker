@@ -149,6 +149,13 @@ gh pr checks --watch   # make sure CI is green
   Use the user's timezone (`zoneinfo`) for "today" and month boundaries.
 - Never call `datetime.now()` / `date.today()` directly in business logic — use the injected `Clock`
   from `app/core/clock.py` so tests are deterministic.
+- Which helper to use:
+  - Currency codes from users → `normalize_currency()` (only currencies in `CURRENCY_EXPONENTS`).
+  - Amounts typed by users → `parse_amount()` (rejects extra decimals). Computed amounts (splits,
+    percentages) → `to_minor_units()` (rounds half away from zero).
+  - User timezone names → `parse_timezone()`. "Today" → `today_in(tz, clock.now())`.
+    Filtering a month of `timestamptz` rows → `month_bounds_utc(year, month, tz)` (end is exclusive).
+  - Frontend display → `formatMoney(amountMinor, currency)`.
 
 ### Backend (Python / FastAPI, `backend/`)
 - **Full type hints, `mypy --strict` clean.** No bare `Any` without a comment explaining why; no
