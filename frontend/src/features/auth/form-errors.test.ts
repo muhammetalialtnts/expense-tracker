@@ -38,6 +38,22 @@ describe('toServerFormErrors', () => {
     expect(toServerFormErrors(error, FIELDS)).toEqual({ fields: {}, form: message })
   })
 
+  it('puts a code on the field the caller names', () => {
+    const error = new ApiError(400, 'INVALID_PASSWORD', 'wrong')
+    const codeFields = { INVALID_PASSWORD: { field: 'password', message: 'Wrong.' } } as const
+
+    expect(toServerFormErrors(error, FIELDS, codeFields)).toEqual({
+      fields: { password: 'Wrong.' },
+      form: null,
+    })
+  })
+
+  it('shows INVALID_PASSWORD as a form message when no field is named for it', () => {
+    const error = new ApiError(400, 'INVALID_PASSWORD', 'wrong')
+
+    expect(toServerFormErrors(error, FIELDS)).toEqual({ fields: {}, form: 'Incorrect password.' })
+  })
+
   it('falls back to a generic message for unexpected errors', () => {
     expect(toServerFormErrors(new Error('boom'), FIELDS).form).toBe(
       'Something went wrong. Please try again.',

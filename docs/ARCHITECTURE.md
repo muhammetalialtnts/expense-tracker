@@ -163,6 +163,18 @@ Important constraints:
   everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
 - The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
 
+### Settings in the frontend (`src/features/settings/`)
+
+- `/settings` has three forms: profile (`PATCH /me`, sends only changed fields and writes the returned
+  user into the `me` cache), change password, and a delete-account `AlertDialog` that asks for the
+  password, then calls `forgetSignedInUser()` (shared with logout) and goes to `/login`.
+- `applyServerErrors(setError, error, fields, codeFields)` can put an error code on a field, e.g.
+  `INVALID_PASSWORD` → `current_password`.
+- Supported currencies are mirrored in `lib/currencies.ts` (keep in sync with `CURRENCY_EXPONENTS`);
+  time zones come from `Intl.supportedValuesOf('timeZone')` via `lib/timezones.ts`.
+- Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
+- Real pages replace nav placeholders through the `builtPages` map in `routes.tsx`.
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.

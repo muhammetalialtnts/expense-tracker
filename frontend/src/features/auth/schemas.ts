@@ -11,34 +11,33 @@ const emailField = z
   .min(1, 'Enter your email address.')
   .pipe(z.email('Enter a valid email address.'))
 
+export const nameField = z
+  .string()
+  .trim()
+  .min(1, 'Enter your name.')
+  .max(NAME_MAX_LENGTH, `Name must be at most ${String(NAME_MAX_LENGTH)} characters.`)
+
+/** A password being chosen (register, change password); limits match the backend. */
+export const newPasswordField = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${String(PASSWORD_MIN_LENGTH)} characters.`)
+  .max(PASSWORD_MAX_LENGTH, `Password must be at most ${String(PASSWORD_MAX_LENGTH)} characters.`)
+
+/** A password being checked (login, confirming a sensitive change). */
+export const existingPasswordField = z
+  .string()
+  .min(1, 'Enter your password.')
+  .max(PASSWORD_MAX_LENGTH, `Password must be at most ${String(PASSWORD_MAX_LENGTH)} characters.`)
+
 export const loginSchema = z.object({
   email: emailField,
-  password: z
-    .string()
-    .min(1, 'Enter your password.')
-    .max(
-      PASSWORD_MAX_LENGTH,
-      `Password must be at most ${String(PASSWORD_MAX_LENGTH)} characters.`,
-    ),
+  password: existingPasswordField,
 })
 
 export const registerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter your name.')
-    .max(NAME_MAX_LENGTH, `Name must be at most ${String(NAME_MAX_LENGTH)} characters.`),
+  name: nameField,
   email: emailField,
-  password: z
-    .string()
-    .min(
-      PASSWORD_MIN_LENGTH,
-      `Password must be at least ${String(PASSWORD_MIN_LENGTH)} characters.`,
-    )
-    .max(
-      PASSWORD_MAX_LENGTH,
-      `Password must be at most ${String(PASSWORD_MAX_LENGTH)} characters.`,
-    ),
+  password: newPasswordField,
 })
 
 export type LoginFormValues = z.infer<typeof loginSchema>

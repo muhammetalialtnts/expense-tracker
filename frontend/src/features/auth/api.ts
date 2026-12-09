@@ -1,4 +1,10 @@
-import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  hashKey,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { ApiError, apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
@@ -57,11 +63,16 @@ export function useLogoutMutation() {
   return useMutation({
     mutationFn: () => unwrap(apiClient.POST('/api/v1/auth/logout')),
     onSuccess: () => {
-      queryClient.setQueryData(meQueryKey, null)
-      // Drop every other cached response so the next user never sees the previous user's data.
-      // The `me` query is kept (not removed) so mounted observers see the change to `null`.
-      const meQueryHash = hashKey(meQueryKey)
-      queryClient.removeQueries({ predicate: (query) => query.queryHash !== meQueryHash })
+      forgetSignedInUser(queryClient)
     },
   })
+}
+
+/** Mark the session as ended (logout, deleted account) and drop the user's cached data. */
+export function forgetSignedInUser(queryClient: QueryClient): void {
+  queryClient.setQueryData(meQueryKey, null)
+  // Drop every other cached response so the next user never sees the previous user's data.
+  // The `me` query is kept (not removed) so mounted observers see the change to `null`.
+  const meQueryHash = hashKey(meQueryKey)
+  queryClient.removeQueries({ predicate: (query) => query.queryHash !== meQueryHash })
 }

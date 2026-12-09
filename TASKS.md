@@ -97,7 +97,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     protected route wrapper redirecting to `/login`, logout in user menu.
   - Acceptance: register, log in, refresh and stay logged in, log out.
 
-- [ ] **T-014 Frontend: settings page**
+- [x] **T-014 Frontend: settings page**
   - Depends on: T-012, T-013
   - Profile form, currency & timezone selects, change-password form, delete-account dialog.
   - Acceptance: changes persist with toast feedback (Sonner).
