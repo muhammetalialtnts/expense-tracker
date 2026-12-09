@@ -34,7 +34,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     other var documented.
   - Acceptance: running the script twice is safe; both DBs are reachable with the example URLs.
 
-- [ ] **T-003 Database layer (SQLAlchemy 2.0 + Alembic)**
+- [x] **T-003 Database layer (SQLAlchemy 2.0 + Alembic)**
   - Depends on: T-001, T-002
   - Async engine + session dependency (`get_db`), declarative `Base` with id/created_at/updated_at mixin,
     Alembic configured for async with autogenerate, naming convention for constraints.

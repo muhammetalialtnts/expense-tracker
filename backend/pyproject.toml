@@ -4,9 +4,11 @@ version = "0.1.0"
 description = "Expense tracker REST API (FastAPI + PostgreSQL)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.166.0",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.56.0",
 ]
 
@@ -41,6 +43,10 @@ select = [
     "PT",  # flake8-pytest-style
     "RUF", # ruff-specific
 ]
+
+[tool.ruff.lint.isort]
+# backend/alembic/ holds our migrations; `alembic` imports mean the installed package.
+known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.12"

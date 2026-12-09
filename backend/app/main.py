@@ -1,14 +1,25 @@
 """Application factory. `create_app()` is used by the server and by tests."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
+from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import configure_logging
 from app.modules.health.router import router as health_router
 
 API_V1_PREFIX = "/api/v1"
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await app.state.engine.dispose()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -21,8 +32,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None if settings.is_production else "/docs",
         redoc_url=None,
         openapi_url=None if settings.is_production else "/openapi.json",
+        lifespan=_lifespan,
     )
+    # The engine connects lazily, so creating it here does not touch the database.
+    engine = create_engine(str(settings.database_url))
     app.state.settings = settings
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    app.state.clock = SystemClock()
 
     app.add_middleware(
         CORSMiddleware,
