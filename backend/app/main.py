@@ -12,6 +12,7 @@ from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimiter
+from app.jobs.scheduler import create_scheduler
 from app.modules.accounts.router import router as accounts_router
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
@@ -25,7 +26,18 @@ API_V1_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = app.state.settings
+    scheduler = None
+    if settings.recurring_job_enabled:
+        scheduler = create_scheduler(
+            interval=settings.recurring_job_interval,
+            session_factory=app.state.session_factory,
+            clock=app.state.clock,
+        )
+        scheduler.start()
     yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
     await app.state.engine.dispose()
 
 

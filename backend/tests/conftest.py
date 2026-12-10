@@ -89,7 +89,11 @@ def clock() -> FrozenClock:
 
 @pytest.fixture
 def settings(test_database_url: str) -> Settings:
-    return Settings(environment=Environment.TEST, database_url=test_database_url)  # type: ignore[arg-type]
+    return Settings(
+        environment=Environment.TEST,
+        database_url=test_database_url,  # type: ignore[arg-type]
+        recurring_job_enabled=False,
+    )
 
 
 @pytest.fixture

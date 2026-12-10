@@ -45,7 +45,7 @@ update this file in the same PR.
 │   │   ├── core/                 # config.py (Settings), db.py (engine/session), security.py,
 │   │   │                         # errors.py (exception handlers), clock.py, logging_config.py
 │   │   ├── models/               # SQLAlchemy ORM models (one file per aggregate)
-│   │   ├── jobs/                 # scheduler + recurring payments job
+│   │   ├── jobs/                 # scheduler.py (APScheduler), recurring.py (post_due_payments)
 │   │   ├── domain/               # pure logic: money.py, schedule.py, dates.py (no I/O)
 │   │   └── modules/
 │   │       └── <feature>/        # auth, users, accounts, categories, transactions,
@@ -284,6 +284,27 @@ Important constraints:
 - Deleting a recurring payment keeps its transactions (the link is cleared, `occurrence_date` stays).
 - Unusable references or an impossible schedule → `422 INVALID_RECURRING_PAYMENT`; another user's
   payment → `404 RECURRING_PAYMENT_NOT_FOUND`.
+
+## Recurring job (`app/jobs/`)
+
+- `post_due_payments(session, clock)` (`jobs/recurring.py`) posts every occurrence of active
+  `auto_post` payments due on or before **today in the owner's timezone**, catching up all missed
+  ones (each transaction is dated on its own occurrence date). Paused, ended and remind-only payments
+  are left alone. Returns a `JobSummary(posted, already_posted, failed_payments)`.
+- One SQL query loads the candidates with their owner's timezone (`list_due_auto_post_payments`, the
+  only cross-user query; it pre-filters by UTC date + 14 h, the furthest-ahead offset), then each
+  payment's "today" is computed in Python with `today_in`.
+- An occurrence that already has a transaction (unique `(recurring_payment_id, occurrence_date)`)
+  counts as done: the payment just moves on (`recurring.service.skip_posted_occurrence`).
+- Each payment runs in its own savepoint: an error rolls back that payment's catch-up, is logged
+  with its traceback and counted in `failed_payments`; the other payments still post.
+- `run_recurring_job(session_factory, clock)` is one scheduler tick: its own session and transaction,
+  guarded by `pg_try_advisory_xact_lock(RECURRING_JOB_LOCK_KEY)`. If another process holds the lock
+  the tick is skipped (returns `None`); the lock is released when the transaction ends.
+- `jobs/scheduler.py` builds an APScheduler `AsyncIOScheduler` that runs the tick every
+  `RECURRING_JOB_INTERVAL_SECONDS` (first right after startup; no overlapping runs). The app lifespan
+  starts it only when `RECURRING_JOB_ENABLED=true` (default off, so tests and CI never run it) and
+  shuts it down on exit.
 
 ## Recurring schedules (`app/domain/schedule.py`)
 

@@ -163,7 +163,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     `recurring_payments` table to reference).
   - Acceptance: tests incl. pause/resume and next_due_date advancing correctly.
 
-- [ ] **T-032 Recurring job runner**
+- [x] **T-032 Recurring job runner**
   - Depends on: T-031
   - APScheduler job (interval from env) guarded by a Postgres advisory lock so only one process runs it.
     Posts transactions for `auto_post` payments with `next_due_date <= today` (user timezone).

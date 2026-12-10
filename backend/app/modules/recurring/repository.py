@@ -1,11 +1,13 @@
-"""Database access for recurring payments. Every query is scoped to one user."""
+"""Database access for recurring payments. Every query is scoped to one user, except the
+recurring job's `list_due_auto_post_payments`."""
 
 import uuid
+from datetime import date
 
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RecurringPayment, RecurringStatus
+from app.models import RecurringPayment, RecurringStatus, User
 
 
 async def get_payment(
@@ -45,6 +47,25 @@ async def list_payments(
     )
     payments = list((await session.execute(statement)).scalars())
     return payments, total
+
+
+async def list_due_auto_post_payments(
+    session: AsyncSession, *, due_on_or_before: date
+) -> list[tuple[RecurringPayment, str]]:
+    """Active `auto_post` payments of **every** user due by the date, with the owner's timezone.
+
+    The only cross-user query: the recurring job posts for all users. Soonest due first."""
+    statement = (
+        select(RecurringPayment, User.timezone)
+        .join(User, User.id == RecurringPayment.user_id)
+        .where(
+            RecurringPayment.status == RecurringStatus.ACTIVE,
+            RecurringPayment.auto_post.is_(True),
+            RecurringPayment.next_due_date <= due_on_or_before,
+        )
+        .order_by(RecurringPayment.next_due_date, RecurringPayment.id)
+    )
+    return [(payment, timezone) for payment, timezone in (await session.execute(statement)).all()]
 
 
 async def add_payment(session: AsyncSession, payment: RecurringPayment) -> None:
