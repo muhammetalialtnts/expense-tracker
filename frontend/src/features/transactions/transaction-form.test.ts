@@ -44,6 +44,8 @@ const expense: Transaction = {
   occurred_on: '2026-03-01',
   payee: 'Bakery',
   note: null,
+  recurring_payment_id: null,
+  occurrence_date: null,
   created_at: '2026-03-01T10:00:00Z',
   updated_at: '2026-03-01T10:00:00Z',
 }

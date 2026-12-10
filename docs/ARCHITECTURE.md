@@ -94,8 +94,8 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
-| `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id (recurring_payment_id, occurrence_date: added in T-031) |
-| `recurring_payments` | user_id, account_id, category_id, type, name, amount_minor, currency, payee, frequency, interval, start_date, end_date, next_due_date, auto_post, status |
+| `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
+| `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`) |
 | `budgets`            | user_id, category_id, month (date, first day), amount_minor, currency, rollover; unique (user_id, category_id, month) |
 
 Important constraints:
@@ -229,6 +229,7 @@ Important constraints:
 - `current_balance_minor` = opening balance + `signed_amount_sum` (transactions repository), one SQL
   expression selected with the rows (`_current_balance` in `accounts/repository.py`).
 - An account with transactions can't be deleted (`409 ACCOUNT_HAS_TRANSACTIONS`); archive it instead.
+  One used by a recurring payment can't either (`409 ACCOUNT_HAS_RECURRING_PAYMENTS`).
 - Enum-like columns use `sa.Enum(..., native_enum=False, create_constraint=True)`: text plus a CHECK
   constraint, so adding a value is an ordinary migration.
 
@@ -244,8 +245,8 @@ Important constraints:
 - A parent with subcategories can't be deleted (`409 CATEGORY_HAS_SUBCATEGORIES`). The `parent_id` FK
   uses the default `NO ACTION` (checked at end of statement), not `RESTRICT`, so deleting a user still
   cascades through nested categories.
-- A category with transactions is deleted with `?replacement_id=` (same user and kind); its transactions
-  move there first. Without one: `409 CATEGORY_HAS_TRANSACTIONS`; a bad one: `422 INVALID_REPLACEMENT_CATEGORY`.
+- A category with transactions or recurring payments is deleted with `?replacement_id=` (same user and
+  kind); both move there first. Without one: `409 CATEGORY_HAS_TRANSACTIONS`; a bad one: `422 INVALID_REPLACEMENT_CATEGORY`.
 - `color` is `#rrggbb` (stored lower-case); `icon` is a kebab-case lucide icon name (e.g. `shopping-bag`).
 
 ## Transactions
@@ -262,6 +263,27 @@ Important constraints:
   `occurred_on`, `±amount`, `±created_at`; ties newest-created first), plus `page`/`page_size`.
 - Unusable references (missing or another user's account/category, wrong kind, same-account or
   cross-currency transfer) → `422 INVALID_TRANSACTION`.
+
+## Recurring payments
+
+- `GET/POST /recurring` (`?status=active|paused|ended`; soonest due first, ended last),
+  `GET/PATCH/DELETE /recurring/{id}`, `POST /recurring/{id}/pause`, `/resume` and `/pay`.
+- `next_due_date` is the occurrence that is due next. On create it is the first occurrence on or after
+  the later of `start_date` and today (user timezone): past occurrences are never posted.
+- `POST /pay` (optional `amount_minor`, `occurred_on`; defaults: the payment's amount and today) posts
+  the occurrence at `next_due_date` as a transaction with `recurring_payment_id` and `occurrence_date`,
+  then moves to the next occurrence, or to `ended` when there is none. Returns
+  `{recurring_payment, transaction}`. `recurring.service.record_occurrence` is shared with the job (T-032).
+- The unique `(recurring_payment_id, occurrence_date)` makes posting idempotent: a duplicate is
+  `409 OCCURRENCE_ALREADY_POSTED`.
+- Pause keeps `next_due_date`; resume moves it to the first occurrence on or after today, so dates that
+  fell due while paused are skipped. Wrong status: `409 RECURRING_PAYMENT_NOT_ACTIVE` / `_NOT_PAUSED`.
+- `PATCH` changing `frequency`, `interval`, `start_date` or `end_date` recalculates `next_due_date` from
+  the current one (an unpaid occurrence stays due); moving `end_date` later revives an ended payment.
+  The type and currency follow the same rules as transactions (fixed type; currency from the account).
+- Deleting a recurring payment keeps its transactions (the link is cleared, `occurrence_date` stays).
+- Unusable references or an impossible schedule → `422 INVALID_RECURRING_PAYMENT`; another user's
+  payment → `404 RECURRING_PAYMENT_NOT_FOUND`.
 
 ## Recurring schedules (`app/domain/schedule.py`)
 

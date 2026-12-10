@@ -11,7 +11,8 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Transaction
-from tests.integration.transactions.conftest import TRANSACTIONS, Book, post_json
+from tests.integration.conftest import Book, post_json
+from tests.integration.transactions.conftest import TRANSACTIONS
 
 
 @pytest.fixture

@@ -5,15 +5,20 @@ transfer are saved together or not at all.
 """
 
 import uuid
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Account, Category, EntryType, Transaction, User
+from app.models import Account, Category, EntryType, RecurringPayment, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
 from app.modules.transactions import repository
-from app.modules.transactions.errors import InvalidTransactionError, TransactionNotFoundError
-from app.modules.transactions.repository import TransactionView
+from app.modules.transactions.errors import (
+    InvalidTransactionError,
+    OccurrenceAlreadyPostedError,
+    TransactionNotFoundError,
+)
+from app.modules.transactions.repository import DuplicateOccurrenceError, TransactionView
 from app.modules.transactions.schemas import (
     TransactionCreate,
     TransactionFilters,
@@ -179,3 +184,37 @@ async def _update_transfer(
 async def delete_transaction(session: AsyncSession, user: User, transaction_id: uuid.UUID) -> None:
     entry = (await _get_or_404(session, user, transaction_id)).entry
     await repository.delete_entry(session, entry)
+
+
+async def post_occurrence(
+    session: AsyncSession,
+    payment: RecurringPayment,
+    *,
+    occurrence_date: date,
+    occurred_on: date,
+    amount_minor: int,
+) -> TransactionView:
+    """Record one occurrence of a recurring payment as a transaction.
+
+    The payment's account and category belong to its user (checked when it was saved), so no
+    ownership check is repeated here. Raises `OccurrenceAlreadyPostedError` for a duplicate."""
+    entry = Transaction(
+        user_id=payment.user_id,
+        account_id=payment.account_id,
+        category_id=payment.category_id,
+        type=_CATEGORY_ENTRY_TYPES[TransactionType(payment.type.value)],
+        amount_minor=amount_minor,
+        currency=payment.currency,
+        occurred_on=occurred_on,
+        payee=payment.payee,
+        note=None,
+        recurring_payment_id=payment.id,
+        occurrence_date=occurrence_date,
+    )
+    try:
+        await repository.add_occurrence_entry(session, entry)
+    except DuplicateOccurrenceError as exc:
+        raise OccurrenceAlreadyPostedError from exc
+    view = await repository.get_transaction(session, payment.user_id, entry.id)
+    assert view is not None  # just inserted in this transaction
+    return view
