@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { navItems } from '@/config/navigation'
 import { AccountsPage } from '@/features/accounts/pages/accounts-page'
+import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
@@ -15,6 +16,7 @@ import { PlaceholderPage } from '@/pages/placeholder-page'
 // Each feature task swaps its placeholder for the real page here, keyed by the nav item's path.
 const builtPages: Partial<Record<string, ReactNode>> = {
   '/accounts': <AccountsPage />,
+  '/categories': <CategoriesPage />,
   '/settings': <SettingsPage />,
 }
 

@@ -134,7 +134,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-013, T-020
   - Account cards with current balance, create/edit dialog, archive action.
 
-- [ ] **T-024 Frontend: categories page**
+- [x] **T-024 Frontend: categories page**
   - Depends on: T-013, T-021
   - Grouped by kind, color + icon picker, create/edit/delete (with replacement selection).
 

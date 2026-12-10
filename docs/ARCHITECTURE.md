@@ -188,6 +188,21 @@ Important constraints:
 - Short option lists use `components/form/SelectField` (shadcn Select); `getCurrencyOptions()` lives
   in `lib/currencies.ts` for every currency picker.
 
+### Categories in the frontend (`src/features/categories/`)
+
+- `/categories` lists expense and income categories in two cards, subcategories indented under their
+  parent (`groupCategories`). `useCategories()` fetches every page, so other features can reuse it
+  for category pickers.
+- One `CategoryFormDialog` creates and edits; the kind is fixed after creation (as in the API). The
+  parent select offers top-level categories of the same kind and is hidden for a category that has
+  subcategories (only one level of nesting).
+- Colours and icons are picked from presets in `category-appearance.ts`; icons are stored by lucide
+  name (`heart-pulse`) and drawn with `CategoryIcon` (unknown names fall back to a tag icon).
+  Grid pickers use `components/form/ChoiceGridField` (a radio group, arrow-key navigable).
+- Delete first tries without a replacement; on `409 CATEGORY_HAS_TRANSACTIONS` the dialog asks which
+  same-kind category gets its transactions (`?replacement_id=`). Categories with subcategories can't
+  be deleted, and the dialog explains why.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
