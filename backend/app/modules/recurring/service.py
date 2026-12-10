@@ -6,8 +6,10 @@ the due date; resuming skips the occurrences that fell due while it was paused.
 """
 
 import uuid
+from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +18,7 @@ from app.domain.dates import parse_timezone, today_in
 from app.domain.schedule import (
     InvalidScheduleError,
     Schedule,
+    iter_occurrences,
     next_due_after,
     next_due_on_or_after,
 )
@@ -245,4 +248,70 @@ async def pay_payment(
         payment,
         occurred_on=data.occurred_on or _today(user, clock),
         amount_minor=data.amount_minor,
+    )
+
+
+# --- upcoming ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class UpcomingOccurrence:
+    payment: RecurringPayment
+    due_date: date
+    #: Fell due before today and is still unpaid.
+    is_overdue: bool
+
+
+@dataclass(frozen=True)
+class CurrencyTotal:
+    currency: str
+    expense_minor: int
+    income_minor: int
+
+
+@dataclass(frozen=True)
+class Upcoming:
+    """Unpaid occurrences up to `end_date` (overdue ones, then today onwards) and their totals."""
+
+    start_date: date
+    end_date: date
+    occurrences: list[UpcomingOccurrence]
+    totals: list[CurrencyTotal]
+
+
+def _unpaid_occurrences(payment: RecurringPayment, last_day: date) -> Iterator[date]:
+    """Every occurrence from the one due now (`next_due_date`, maybe overdue) to `last_day`."""
+    assert payment.next_due_date is not None  # only ended payments have none
+    return iter_occurrences(_schedule(payment), payment.next_due_date, last_day)
+
+
+def _totals(occurrences: list[UpcomingOccurrence]) -> list[CurrencyTotal]:
+    """Sums per currency (no conversion), split into expense and income, by currency code."""
+    sums: dict[str, dict[RecurringType, int]] = defaultdict(lambda: dict.fromkeys(RecurringType, 0))
+    for item in occurrences:
+        sums[item.payment.currency][item.payment.type] += item.payment.amount_minor
+    return [
+        CurrencyTotal(
+            currency=currency,
+            expense_minor=by_type[RecurringType.EXPENSE],
+            income_minor=by_type[RecurringType.INCOME],
+        )
+        for currency, by_type in sorted(sums.items())
+    ]
+
+
+async def list_upcoming(session: AsyncSession, user: User, clock: Clock, *, days: int) -> Upcoming:
+    """Occurrences of active payments due from today through today + `days` - 1 (in the user's
+    timezone), plus every overdue unpaid one, by date."""
+    today = _today(user, clock)
+    last_day = today + timedelta(days=days - 1)
+    payments = await repository.list_active_payments_due_by(session, user.id, last_day)
+    occurrences = [
+        UpcomingOccurrence(payment=payment, due_date=due_date, is_overdue=due_date < today)
+        for payment in payments
+        for due_date in _unpaid_occurrences(payment, last_day)
+    ]
+    occurrences.sort(key=lambda item: (item.due_date, item.payment.name, item.payment.id))
+    return Upcoming(
+        start_date=today, end_date=last_day, occurrences=occurrences, totals=_totals(occurrences)
     )

@@ -25,6 +25,10 @@ RecurringName = Annotated[
 Payee = Annotated[str, StringConstraints(strip_whitespace=True, max_length=PAYEE_MAX_LENGTH)]
 Interval = Annotated[int, Field(strict=True, ge=1, le=MAX_INTERVAL)]
 
+UPCOMING_DEFAULT_DAYS = 30
+#: Up to a year ahead (a leap year's worth of days).
+UPCOMING_MAX_DAYS = 366
+
 
 def _blank_to_none(value: Any) -> Any:  # Any: runs before Pydantic has parsed the input.
     if isinstance(value, str) and not value.strip():
@@ -131,6 +135,49 @@ class RecurringPaymentRead(BaseModel):
     status: RecurringStatus
     created_at: datetime
     updated_at: datetime
+
+
+class UpcomingFilters(BaseModel):
+    days: int = Field(
+        default=UPCOMING_DEFAULT_DAYS,
+        ge=1,
+        le=UPCOMING_MAX_DAYS,
+        description="Length of the window in days, starting today (in the user's timezone).",
+    )
+
+
+class UpcomingOccurrenceRead(BaseModel):
+    """One unpaid occurrence of a recurring payment."""
+
+    recurring_payment_id: uuid.UUID
+    name: str
+    type: RecurringType
+    account_id: uuid.UUID
+    category_id: uuid.UUID
+    amount_minor: int
+    currency: str
+    payee: str | None
+    auto_post: bool
+    due_date: date
+    is_overdue: bool = Field(description="Fell due before today and has not been paid yet.")
+
+
+class UpcomingTotalRead(BaseModel):
+    """Sum of the listed occurrences in one currency (no conversion between currencies)."""
+
+    currency: str
+    expense_minor: int
+    income_minor: int
+
+
+class UpcomingPaymentsRead(BaseModel):
+    """Unpaid occurrences of active payments from `start_date` (today) through `end_date`, plus
+    overdue ones (before today), sorted by due date. `totals` cover every listed occurrence."""
+
+    start_date: date
+    end_date: date
+    occurrences: list[UpcomingOccurrenceRead]
+    totals: list[UpcomingTotalRead]
 
 
 class RecurringPaymentPaid(BaseModel):

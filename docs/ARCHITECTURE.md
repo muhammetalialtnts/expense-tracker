@@ -284,6 +284,16 @@ Important constraints:
 - Deleting a recurring payment keeps its transactions (the link is cleared, `occurrence_date` stays).
 - Unusable references or an impossible schedule → `422 INVALID_RECURRING_PAYMENT`; another user's
   payment → `404 RECURRING_PAYMENT_NOT_FOUND`.
+- `GET /recurring/upcoming?days=30` (1–366; registered before `/{id}`) →
+  `{start_date, end_date, occurrences, totals}`. The window is today (user timezone) through
+  today + `days` − 1. It lists every unpaid occurrence of the user's **active** payments, walking each
+  schedule from its `next_due_date`, so a payment can appear several times. Paused and ended payments
+  are left out.
+  - **Overdue:** occurrences from a `next_due_date` before today are still unpaid, so they are listed
+    too, before the window, flagged `is_overdue: true`.
+  - Sorted by due date, then name.
+  - `totals` sum every listed occurrence (overdue included) per currency, split into `expense_minor`
+    and `income_minor`, with no FX conversion.
 
 ## Recurring schedules (`app/domain/schedule.py`)
 

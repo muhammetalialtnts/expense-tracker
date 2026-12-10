@@ -1,6 +1,7 @@
 """Database access for recurring payments. Every query is scoped to one user."""
 
 import uuid
+from datetime import date
 
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,3 +76,15 @@ async def move_category_payments(
         .where(RecurringPayment.category_id == from_category_id)
         .values(category_id=to_category_id, updated_at=func.now())
     )
+
+
+async def list_active_payments_due_by(
+    session: AsyncSession, user_id: uuid.UUID, last_day: date
+) -> list[RecurringPayment]:
+    """The user's active payments whose next due date is on or before `last_day`."""
+    statement = select(RecurringPayment).where(
+        RecurringPayment.user_id == user_id,
+        RecurringPayment.status == RecurringStatus.ACTIVE,
+        RecurringPayment.next_due_date <= last_day,
+    )
+    return list((await session.execute(statement)).scalars())
