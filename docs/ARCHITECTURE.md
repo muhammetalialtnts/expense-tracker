@@ -263,6 +263,18 @@ Important constraints:
 - Unusable references (missing or another user's account/category, wrong kind, same-account or
   cross-currency transfer) → `422 INVALID_TRANSACTION`.
 
+## Recurring schedules (`app/domain/schedule.py`)
+
+- A `Schedule` is `frequency` (`daily` | `weekly` | `monthly` | `yearly`), `interval` (every N,
+  1–366), `start_date` and an optional inclusive `end_date`.
+- The n-th due date is always computed **from the start date**, never from the previous one: a
+  monthly payment from 31 January is due 28/29 February, then 31 March again; a yearly 29 February
+  is due 28 February outside leap years.
+- `next_due_on_or_after(schedule, day)`, `next_due_after(schedule, paid_day)` (where a schedule moves
+  after a payment), `occurrences_between(schedule, start, end)` (inclusive, used to catch up missed
+  occurrences) and `next_due_from_today(schedule, tz, clock.now())`. Each returns `None` once the
+  schedule has ended.
+
 ## API conventions
 
 - Base path `/api/v1`. JSON only. Resource names are plural nouns: `/accounts`, `/transactions/{id}`.

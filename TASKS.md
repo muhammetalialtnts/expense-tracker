@@ -145,7 +145,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 3 — Recurring (continuous) payments
 
-- [ ] **T-030 Schedule calculation (pure Python)**
+- [x] **T-030 Schedule calculation (pure Python)**
   - Depends on: T-006
   - `app/domain/schedule.py`: frequency (`daily` | `weekly` | `monthly` | `yearly`), interval (every N),
     start date, optional end date → next due date and occurrences in a range.
