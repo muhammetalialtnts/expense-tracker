@@ -231,6 +231,18 @@ async def record_occurrence(
     return PaidOccurrence(payment=await _save(session, payment), transaction=transaction)
 
 
+async def skip_posted_occurrence(session: AsyncSession, payment: RecurringPayment) -> None:
+    """Move past the due occurrence because a transaction already pays it.
+
+    Used by the recurring job when `record_occurrence` finds the occurrence already posted
+    (e.g. paid by hand while the job was running): the occurrence is done, so carry on."""
+    occurrence_date = payment.next_due_date
+    if payment.status is not RecurringStatus.ACTIVE or occurrence_date is None:
+        raise RecurringPaymentNotActiveError
+    _set_next_due(payment, next_due_after(_schedule(payment), occurrence_date))
+    await _save(session, payment)
+
+
 async def pay_payment(
     session: AsyncSession,
     user: User,

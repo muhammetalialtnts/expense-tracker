@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # Login/register attempts allowed per client IP within the window.
     auth_rate_limit_attempts: int = Field(default=10, ge=1)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    # The recurring payments job (APScheduler in the API process). Off unless enabled, so tests,
+    # CI and one-off commands never post transactions in the background.
+    recurring_job_enabled: bool = False
+    recurring_job_interval_seconds: int = Field(default=300, ge=10)
 
     @property
     def is_production(self) -> bool:
@@ -55,6 +59,10 @@ class Settings(BaseSettings):
     @property
     def auth_rate_limit_window(self) -> timedelta:
         return timedelta(seconds=self.auth_rate_limit_window_seconds)
+
+    @property
+    def recurring_job_interval(self) -> timedelta:
+        return timedelta(seconds=self.recurring_job_interval_seconds)
 
     @property
     def cors_origins(self) -> list[str]:
