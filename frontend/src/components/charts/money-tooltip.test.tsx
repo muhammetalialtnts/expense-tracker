@@ -5,6 +5,7 @@ import { formatMoney } from '@/lib/money'
 import { MoneyTooltip } from './money-tooltip'
 
 // The tooltip formats in the browser's locale; compare with formatMoney so any test machine passes.
+// Exact `textContent`, since Intl may use no-break spaces that toHaveTextContent would not match.
 describe('MoneyTooltip', () => {
   it('renders nothing while inactive', () => {
     const { container } = render(
@@ -29,8 +30,8 @@ describe('MoneyTooltip', () => {
     )
 
     expect(screen.getByText('Mar 2026')).toBeInTheDocument()
-    expect(screen.getByText('Income').nextSibling).toHaveTextContent(formatMoney(310000, 'USD'))
-    expect(screen.getByText('Expense').nextSibling).toHaveTextContent(formatMoney(98005, 'USD'))
+    expect(screen.getByText('Income').nextSibling?.textContent).toBe(formatMoney(310000, 'USD'))
+    expect(screen.getByText('Expense').nextSibling?.textContent).toBe(formatMoney(98005, 'USD'))
   })
 
   it('uses the item name when there is no series label (donut slices)', () => {
@@ -45,6 +46,6 @@ describe('MoneyTooltip', () => {
     )
 
     expect(screen.queryByText('ignored')).not.toBeInTheDocument()
-    expect(screen.getByText('Food').nextSibling).toHaveTextContent(formatMoney(4250, 'TRY'))
+    expect(screen.getByText('Food').nextSibling?.textContent).toBe(formatMoney(4250, 'TRY'))
   })
 })

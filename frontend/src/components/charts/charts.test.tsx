@@ -55,7 +55,7 @@ describe('CategorySpendingChart', () => {
   it('shows the total in the middle of the donut', () => {
     const { container } = render(<CategorySpendingChart data={spending} currency="USD" />)
 
-    expect(container).toHaveTextContent(`${usd(30000)}Total`)
+    expect(container.textContent).toContain(`${usd(30000)}Total`)
   })
 
   it('shows an empty state when nothing was spent', () => {
