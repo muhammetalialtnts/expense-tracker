@@ -224,7 +224,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 6 — Quality, polish, deployment
 
-- [ ] **T-060 Dark mode & responsive layout**
+- [x] **T-060 Dark mode & responsive layout**
   - Depends on: T-004
   - Theme toggle (light/dark/system) persisted; sidebar becomes a sheet on mobile.
 
