@@ -112,7 +112,8 @@ async def delete_category(
     replacement_id: uuid.UUID | None = None,
 ) -> None:
     """Delete a category, first moving its transactions and recurring payments to
-    `replacement_id` if it has any."""
+    `replacement_id` if it has any. Its budgets are deleted with it (by the FK's cascade): the
+    replacement may already have a budget for the same month, so they are not moved."""
     category = await _get_or_404(session, user, category_id)
     if await repository.has_subcategories(session, category.id):
         raise CategoryHasSubcategoriesError
