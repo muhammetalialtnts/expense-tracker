@@ -66,15 +66,16 @@ update this file in the same PR.
 │       │   ├── ui/               # shadcn generated components (do not hand-edit)
 │       │   ├── charts/           # reusable chart components
 │       │   ├── form/             # react-hook-form building blocks: TextField, FormError
-│       │   └── layout/           # app shell, sidebar, header, user menu
+│       │   ├── layout/           # app shell, sidebar, header, user menu
+│       │   └── theme/            # ThemeProvider, useTheme, ThemeToggle
 │       ├── config/               # navigation.ts (sidebar items + their placeholder tasks)
 │       ├── features/<feature>/   # api.ts (query hooks), components/, pages/, hooks/
 │       ├── hooks/                # shadcn generated hooks (use-mobile.ts)
 │       ├── lib/                  # api-client.ts, api-types.ts (generated), env.ts, query-client.ts,
-│       │                         # money.ts, utils.ts
+│       │                         # money.ts, theme.ts, utils.ts
 │       ├── pages/                # app-level pages: not-found, placeholder
 │       ├── test/                 # setup.ts, render.tsx (renderApp), api-mock.ts (mockApi, testUser)
-│       ├── app-providers.tsx     # QueryClient, tooltips, toasts
+│       ├── app-providers.tsx     # theme, QueryClient, tooltips, toasts
 │       ├── routes.tsx            # route table; tasks swap placeholders for real pages here
 │       └── main.tsx
 ├── docs/
@@ -175,6 +176,22 @@ Important constraints:
   time zones come from `Intl.supportedValuesOf('timeZone')` via `lib/timezones.ts`.
 - Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
 - Real pages replace nav placeholders through the `builtPages` map in `routes.tsx`.
+
+### Theme and responsive layout (`src/components/theme/`, `src/components/layout/`)
+
+- Light / dark / system theme. `lib/theme.ts` reads and saves the choice in localStorage
+  (`expense-tracker-theme`, invalid or blocked storage → `system`), resolves "system" through
+  `prefers-color-scheme` and applies it as the `dark` class plus `color-scheme` on `<html>`.
+- `ThemeProvider` (in `AppProviders`) follows OS changes while on "system" (`useSyncExternalStore`
+  on `matchMedia`) and picks up changes from other tabs (`storage` event). `useTheme()` exposes
+  `{ preference, resolvedTheme, setPreference }`; toasts get `resolvedTheme`.
+- An inline script in `index.html` applies the saved theme before the bundle loads (no flash of
+  the wrong theme). It mirrors `lib/theme.ts`; a test checks they use the same key and query.
+- `ThemeToggle` sits in the header next to the user menu. Colours must come from the theme CSS
+  variables (`bg-background`, `text-muted-foreground`, `--chart-*`…), or carry a `dark:` variant.
+- Below 768px the shadcn sidebar renders as a `Sheet`, opened by the header's `NavigationTrigger`
+  ("Toggle navigation"). Picking a page closes it, and focus goes back to the trigger (the sheet
+  has no Radix trigger of its own, so `NavigationTrigger` restores focus itself).
 
 ### Accounts in the frontend (`src/features/accounts/`)
 
