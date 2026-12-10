@@ -31,3 +31,8 @@ Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeO
 
 // jsdom has no scrollIntoView; cmdk scrolls the highlighted option into view with it.
 Element.prototype.scrollIntoView = () => undefined
+
+// jsdom has no pointer capture; Radix Select calls these when it opens on pointer down.
+Element.prototype.hasPointerCapture = () => false
+Element.prototype.setPointerCapture = () => undefined
+Element.prototype.releasePointerCapture = () => undefined
