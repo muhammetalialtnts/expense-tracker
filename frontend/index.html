@@ -5,6 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Expense Tracker</title>
+    <script>
+      // Apply the saved theme before the first paint (no flash of the wrong theme).
+      // Mirrors src/lib/theme.ts: keep the storage key and the "dark" class in sync.
+      ;(function () {
+        var preference = 'system'
+        try {
+          preference = localStorage.getItem('expense-tracker-theme') || 'system'
+        } catch (error) {}
+        var isDark =
+          preference === 'dark' ||
+          (preference !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', isDark)
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

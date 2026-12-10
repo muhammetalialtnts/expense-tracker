@@ -12,12 +12,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { isNavItemActive, navItems } from '@/config/navigation'
 import { ApiStatus } from '@/features/health/components/api-status'
 
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+
+  // On phones the sidebar is a sheet over the page; picking a page should reveal that page.
+  function closeMobileSheet() {
+    if (isMobile) setOpenMobile(false)
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -39,7 +46,7 @@ export function AppSidebar() {
                       isActive={isNavItemActive(pathname, item.path)}
                       tooltip={item.title}
                     >
-                      <NavLink to={item.path} end={item.path === '/'}>
+                      <NavLink to={item.path} end={item.path === '/'} onClick={closeMobileSheet}>
                         <item.icon aria-hidden />
                         <span>{item.title}</span>
                       </NavLink>
