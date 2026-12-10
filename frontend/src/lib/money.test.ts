@@ -68,6 +68,11 @@ describe('formatMoney', () => {
     expect(formatMoney(2500, 'USD', { locale: 'en-US', signDisplay: 'always' })).toBe('+$25.00')
   })
 
+  it('can use compact notation, e.g. for chart axes', () => {
+    expect(formatMoney(123456, 'USD', { locale: 'en-US', notation: 'compact' })).toBe('$1.2K')
+    expect(formatMoney(250000000, 'USD', { locale: 'en-US', notation: 'compact' })).toBe('$2.5M')
+  })
+
   it('rejects unknown currency codes', () => {
     expect(() => formatMoney(100, 'NOPE', { locale: 'en-US' })).toThrow(RangeError)
   })
