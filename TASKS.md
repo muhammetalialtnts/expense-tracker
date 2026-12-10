@@ -194,7 +194,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 5 — Dashboard, charts & reports
 
-- [ ] **T-050 Statistics API**
+- [x] **T-050 Statistics API**
   - Depends on: T-022
   - `GET /stats/summary` (income, expense, net, change vs previous period), `GET /stats/by-category`,
     `GET /stats/timeseries?interval=day|week|month`, `GET /stats/balance-history`.
