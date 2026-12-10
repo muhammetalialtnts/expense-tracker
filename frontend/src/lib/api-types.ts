@@ -423,6 +423,88 @@ export interface paths {
         patch: operations["update_budget_api_v1_budgets__budget_id__patch"];
         trace?: never;
     };
+    "/api/v1/stats/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description Income, expense and net (transfers excluded), compared with the previous period of the
+         *     same length (e.g. 1 to 31 March against 29 January to 28 February).
+         */
+        get: operations["get_summary_api_v1_stats_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/by-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get By Category
+         * @description Totals per top-level category of one kind; subcategories count toward their parent.
+         */
+        get: operations["get_by_category_api_v1_stats_by_category_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/timeseries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeseries
+         * @description Income and expense per day, week (from Monday) or month; empty buckets are zeros.
+         */
+        get: operations["get_timeseries_api_v1_stats_timeseries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/balance-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Balance History
+         * @description End-of-day balance for each day (opening balance plus every transaction, transfers
+         *     included), for one account or the total of all accounts in the currency.
+         */
+        get: operations["get_balance_history_api_v1_stats_balance_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -492,6 +574,38 @@ export interface components {
             opening_balance_minor?: number;
             /** Is Archived */
             is_archived?: boolean;
+        };
+        /** BalanceHistoryRead */
+        BalanceHistoryRead: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /** Account Id */
+            account_id: string | null;
+            /** Points */
+            points: components["schemas"]["BalancePoint"][];
+        };
+        /** BalancePoint */
+        BalancePoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Balance Minor
+             * @description Balance at the end of the day.
+             */
+            balance_minor: number;
         };
         /** BudgetCreate */
         BudgetCreate: {
@@ -584,6 +698,29 @@ export interface components {
             /** Rollover */
             rollover?: boolean;
         };
+        /** ByCategoryRead */
+        ByCategoryRead: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            kind: components["schemas"]["CategoryKind"];
+            /** Total Minor */
+            total_minor: number;
+            /**
+             * Categories
+             * @description Largest first; only non-zero totals.
+             */
+            categories: components["schemas"]["CategoryTotal"][];
+        };
         /** CategoryCreate */
         CategoryCreate: {
             /** Name */
@@ -627,6 +764,23 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** CategoryTotal */
+        CategoryTotal: {
+            /**
+             * Category Id
+             * Format: uuid
+             * @description A top-level category; includes subcategories.
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Icon */
+            icon: string;
+            /** Total Minor */
+            total_minor: number;
         };
         /**
          * CategoryUpdate
@@ -737,6 +891,28 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PeriodTotals */
+        PeriodTotals: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Expense Minor */
+            expense_minor: number;
+            /**
+             * Net Minor
+             * @description `income_minor - expense_minor`.
+             */
+            net_minor: number;
         };
         /**
          * RecurringPaymentCreate
@@ -912,6 +1088,92 @@ export interface components {
             password: string;
             /** Name */
             name: string;
+        };
+        /**
+         * StatsInterval
+         * @enum {string}
+         */
+        StatsInterval: "day" | "week" | "month";
+        /**
+         * SummaryRead
+         * @description Income and expense in the period (transfers excluded), and the change from the previous
+         *     period of the same length.
+         */
+        SummaryRead: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Expense Minor */
+            expense_minor: number;
+            /** Net Minor */
+            net_minor: number;
+            previous: components["schemas"]["PeriodTotals"];
+            change: components["schemas"]["TotalsChange"];
+        };
+        /** TimeseriesPoint */
+        TimeseriesPoint: {
+            /**
+             * Period Start
+             * Format: date
+             * @description First day of the bucket (weeks start on Monday). The first and last buckets only count the days inside the requested range.
+             */
+            period_start: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Expense Minor */
+            expense_minor: number;
+            /** Net Minor */
+            net_minor: number;
+        };
+        /** TimeseriesRead */
+        TimeseriesRead: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            interval: components["schemas"]["StatsInterval"];
+            /** Points */
+            points: components["schemas"]["TimeseriesPoint"][];
+        };
+        /** TotalsChange */
+        TotalsChange: {
+            /** Income Minor */
+            income_minor: number;
+            /** Expense Minor */
+            expense_minor: number;
+            /** Net Minor */
+            net_minor: number;
+            /**
+             * Income Percent
+             * @description Whole percent, rounded; `null` when the previous period's value is 0.
+             */
+            income_percent: number | null;
+            /** Expense Percent */
+            expense_percent: number | null;
+            /**
+             * Net Percent
+             * @description Measured against the previous net's size.
+             */
+            net_percent: number | null;
         };
         /**
          * TransactionCreate
@@ -2959,6 +3221,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_stats_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the first day of the current month (user timezone). */
+                date_from?: string | null;
+                /** @description Defaults to the last day of the current month (user timezone). */
+                date_to?: string | null;
+                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                currency?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_by_category_api_v1_stats_by_category_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the first day of the current month (user timezone). */
+                date_from?: string | null;
+                /** @description Defaults to the last day of the current month (user timezone). */
+                date_to?: string | null;
+                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                currency?: string | null;
+                kind?: components["schemas"]["CategoryKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ByCategoryRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_timeseries_api_v1_stats_timeseries_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the first day of the current month (user timezone). */
+                date_from?: string | null;
+                /** @description Defaults to the last day of the current month (user timezone). */
+                date_to?: string | null;
+                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                currency?: string | null;
+                interval?: components["schemas"]["StatsInterval"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeseriesRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_balance_history_api_v1_stats_balance_history_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the first day of the current month (user timezone). */
+                date_from?: string | null;
+                /** @description Defaults to the last day of the current month (user timezone). */
+                date_to?: string | null;
+                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                currency?: string | null;
+                /** @description One account (its own currency). Without it: every account in `currency`, archived ones included. */
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceHistoryRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

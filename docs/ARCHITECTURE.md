@@ -374,6 +374,34 @@ Important constraints:
 - Deleting a category deletes its budgets (FK cascade), also when its transactions move to a
   `replacement_id`: the replacement may already have a budget for the same month.
 
+## Statistics
+
+- `GET /stats/summary`, `/stats/by-category`, `/stats/timeseries`, `/stats/balance-history`, all
+  read-only and computed in SQL (`stats/repository.py`: `SUM … FILTER`, `GROUP BY`, `date_trunc`,
+  `generate_series` for empty buckets, a window `SUM` for running balances).
+- Shared query parameters (`StatsFilters`): `date_from`/`date_to` (inclusive calendar dates; each
+  defaults to the current month's first/last day in the user's timezone; at most 3660 days, else
+  `422 INVALID_STATS_QUERY`) and `currency` (default: the user's `default_currency`).
+- **One currency per response, no FX:** only transactions in that currency count. Each response
+  echoes `date_from`, `date_to` and `currency`.
+- **Income and expense** are `income`/`expense` rows only; transfers never count. Balances include
+  every row (transfers too), via `transactions.repository.signed_amount()`.
+- `summary`: income, expense, net, and `previous` = the period of the same length ending the day
+  before `date_from` (January → December; 1–10 January → 22–31 December). `change` gives absolute
+  differences and whole-percent changes (rounded half away from zero, measured against the size of
+  the previous value); a percent is `null` when the previous value is 0. Helpers:
+  `app/domain/stats.py` (`Period`, `percent_change`).
+- `by-category?kind=expense|income` (default expense): totals per **top-level** category
+  (subcategories roll up into their parent, as in budgets), largest first; categories with nothing
+  in the period are left out.
+- `timeseries?interval=day|week|month` (default day): one point per bucket with income, expense and
+  net; empty buckets are zeros. Weeks start on Monday. The first and last bucket may start before or
+  end after the range, but only count days inside it.
+- `balance-history?account_id=`: end-of-day balance for every day of the range (opening balance plus
+  all transactions up to that day). With `account_id` the currency is the account's (another
+  `currency` → 422; another user's account → `404 ACCOUNT_NOT_FOUND`); without it, the total of all
+  the user's accounts in `currency`, archived ones included.
+
 ## Recurring schedules (`app/domain/schedule.py`)
 
 - A `Schedule` is `frequency` (`daily` | `weekly` | `monthly` | `yearly`), `interval` (every N,

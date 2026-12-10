@@ -54,14 +54,18 @@ class TransactionView:
     to_account_id: uuid.UUID | None
 
 
-def signed_amount_sum(account_id: QueryableAttribute[uuid.UUID]) -> ColumnElement[int]:
-    """SQL for the net effect of all transactions on an account (inflows minus outflows)."""
-    signed = case(
+def signed_amount() -> ColumnElement[int]:
+    """SQL for one row's effect on its account: positive for inflows, negative for outflows."""
+    return case(
         (Transaction.type.in_(INFLOW_TYPES), Transaction.amount_minor),
         else_=-Transaction.amount_minor,
     )
+
+
+def signed_amount_sum(account_id: QueryableAttribute[uuid.UUID]) -> ColumnElement[int]:
+    """SQL for the net effect of all transactions on an account (inflows minus outflows)."""
     total = (
-        select(func.coalesce(func.sum(signed), 0))
+        select(func.coalesce(func.sum(signed_amount()), 0))
         .where(Transaction.account_id == account_id)
         .scalar_subquery()
     )
