@@ -96,7 +96,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`) |
-| `budgets`            | user_id, category_id, month (date, first day), amount_minor, currency, rollover; unique (user_id, category_id, month) |
+| `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 
 Important constraints:
 
@@ -284,6 +284,30 @@ Important constraints:
 - Deleting a recurring payment keeps its transactions (the link is cleared, `occurrence_date` stays).
 - Unusable references or an impossible schedule → `422 INVALID_RECURRING_PAYMENT`; another user's
   payment → `404 RECURRING_PAYMENT_NOT_FOUND`.
+
+## Budgets
+
+- `GET/POST /budgets`, `GET/PATCH/DELETE /budgets/{id}`. `GET /budgets?month=YYYY-MM` lists one
+  month's budgets by category name (paginated); without `month` it is the current month in the
+  user's timezone. Months are written `YYYY-MM` in requests and responses and stored as the first day.
+- A budget belongs to one **expense** category (an income category, or one that is missing or another
+  user's → `422 INVALID_BUDGET`). One budget per category and month (`409 BUDGET_ALREADY_EXISTS`).
+  `PATCH` changes only `amount_minor` and `rollover`; category, month and currency are fixed.
+- **Currency:** chosen on create, defaulting to the user's `default_currency`. Only expenses in that
+  currency count (there is no FX); a category can be budgeted in one currency per month.
+- **Spent:** `expense` transactions dated in the month (plain date range, `occurred_on` is a calendar
+  date) in the category **or its subcategories**. Income and transfers never count. A subcategory may
+  also have its own budget; its spending then counts toward both.
+- **Rollover:** when `rollover` is true, `carried_over_minor` = the unspent part of the previous
+  month's budget for the same category and currency, never negative (overspending does not shrink this
+  month) and not chained (last month's own carry-over is not passed on again). 0 otherwise.
+- Every response includes `carried_over_minor`, `spent_minor`, `remaining_minor`
+  (`amount + carried_over - spent`, negative when overspent) and `percent_used` (integer, rounded
+  down; use `remaining_minor < 0` to detect any overspending). Spent and carry-over come from one SQL
+  query with correlated subqueries (`budgets/repository.py`); the arithmetic is the pure
+  `app/domain/budget.py::budget_progress`.
+- Deleting a category deletes its budgets (FK cascade), also when its transactions move to a
+  `replacement_id`: the replacement may already have a budget for the same month.
 
 ## Recurring schedules (`app/domain/schedule.py`)
 

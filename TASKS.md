@@ -182,7 +182,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 ## Phase 4 — Budgets
 
-- [ ] **T-040 Budgets API**
+- [x] **T-040 Budgets API**
   - Depends on: T-022
   - Monthly budget per category (amount, currency, optional rollover). `GET /budgets?month=YYYY-MM`
     returns `spent`, `remaining`, `percent_used` per budget (user timezone month boundaries).
