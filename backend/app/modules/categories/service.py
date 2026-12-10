@@ -16,6 +16,7 @@ from app.modules.categories.errors import (
 )
 from app.modules.categories.repository import DuplicateCategoryNameError
 from app.modules.categories.schemas import CategoryCreate, CategoryUpdate
+from app.modules.recurring import repository as recurring
 from app.modules.transactions import repository as transactions
 
 
@@ -110,14 +111,19 @@ async def delete_category(
     *,
     replacement_id: uuid.UUID | None = None,
 ) -> None:
-    """Delete a category, first moving its transactions to `replacement_id` if it has any."""
+    """Delete a category, first moving its transactions and recurring payments to
+    `replacement_id` if it has any."""
     category = await _get_or_404(session, user, category_id)
     if await repository.has_subcategories(session, category.id):
         raise CategoryHasSubcategoriesError
     if replacement_id is not None:
         await _check_replacement(session, user, category, replacement_id)
-    if await transactions.category_has_transactions(session, category.id):
+    is_used = await transactions.category_has_transactions(
+        session, category.id
+    ) or await recurring.category_has_payments(session, category.id)
+    if is_used:
         if replacement_id is None:
             raise CategoryHasTransactionsError
         await transactions.move_category_transactions(session, category.id, replacement_id)
+        await recurring.move_category_payments(session, category.id, replacement_id)
     await repository.delete_category(session, category)

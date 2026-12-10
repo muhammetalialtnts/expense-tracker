@@ -144,5 +144,11 @@ class TransactionRead(BaseModel):
     occurred_on: date
     payee: str | None
     note: str | None
+    recurring_payment_id: uuid.UUID | None = Field(
+        description="The recurring payment this transaction paid, if any."
+    )
+    occurrence_date: date | None = Field(
+        description="Which due date of the recurring payment it paid."
+    )
     created_at: datetime
     updated_at: datetime

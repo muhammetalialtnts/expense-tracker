@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from app.core.errors import AppError, NotFoundError
+from app.core.errors import AppError, ConflictError, NotFoundError
 
 
 class TransactionNotFoundError(NotFoundError):
@@ -18,3 +18,10 @@ class InvalidTransactionError(AppError):
 
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "INVALID_TRANSACTION"
+
+
+class OccurrenceAlreadyPostedError(ConflictError):
+    code = "OCCURRENCE_ALREADY_POSTED"
+
+    def __init__(self) -> None:
+        super().__init__("This occurrence of the recurring payment has already been recorded")

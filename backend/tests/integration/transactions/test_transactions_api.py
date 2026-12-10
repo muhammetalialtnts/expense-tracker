@@ -10,7 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Transaction
-from tests.integration.transactions.conftest import TRANSACTIONS, Book, post_json
+from tests.integration.conftest import Book, post_json
+from tests.integration.transactions.conftest import TRANSACTIONS
 from tests.support.users import PASSWORD
 
 

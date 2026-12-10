@@ -21,6 +21,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import QueryableAttribute, aliased
 
@@ -164,6 +165,26 @@ async def get_transfer_partner(session: AsyncSession, entry: Transaction) -> Tra
 async def add_entries(session: AsyncSession, *entries: Transaction) -> None:
     session.add_all(entries)
     await session.flush()
+
+
+OCCURRENCE_UNIQUE_CONSTRAINT = "uq_transactions_recurring_payment_id_occurrence_date"
+
+
+class DuplicateOccurrenceError(Exception):
+    """The recurring payment's occurrence already has a transaction."""
+
+
+async def add_occurrence_entry(session: AsyncSession, entry: Transaction) -> None:
+    """Insert a transaction that pays a recurring occurrence, at most once per occurrence."""
+    try:
+        # A savepoint, so a duplicate (e.g. two clicks, or the job racing a manual payment)
+        # doesn't abort the request's whole transaction.
+        async with session.begin_nested():
+            session.add(entry)
+    except IntegrityError as exc:
+        if OCCURRENCE_UNIQUE_CONSTRAINT in str(exc.orig):
+            raise DuplicateOccurrenceError from exc
+        raise
 
 
 async def delete_entry(session: AsyncSession, entry: Transaction) -> None:

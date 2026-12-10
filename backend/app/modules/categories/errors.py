@@ -30,7 +30,10 @@ class CategoryHasTransactionsError(ConflictError):
     code = "CATEGORY_HAS_TRANSACTIONS"
 
     def __init__(self) -> None:
-        super().__init__("This category has transactions; choose a replacement_id to move them to")
+        super().__init__(
+            "This category has transactions or recurring payments; "
+            "choose a replacement_id to move them to"
+        )
 
 
 class InvalidReplacementCategoryError(AppError):

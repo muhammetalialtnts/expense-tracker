@@ -22,3 +22,10 @@ class AccountHasTransactionsError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("This account has transactions; archive it instead of deleting it")
+
+
+class AccountHasRecurringPaymentsError(ConflictError):
+    code = "ACCOUNT_HAS_RECURRING_PAYMENTS"
+
+    def __init__(self) -> None:
+        super().__init__("Recurring payments use this account; move or delete them first")

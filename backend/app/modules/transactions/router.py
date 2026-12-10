@@ -28,7 +28,8 @@ _API_TYPES = {
 }
 
 
-def _to_read(view: TransactionView) -> TransactionRead:
+def to_transaction_read(view: TransactionView) -> TransactionRead:
+    """API shape of a transaction (also used by the recurring payments router)."""
     entry = view.entry
     return TransactionRead(
         id=entry.id,
@@ -41,6 +42,8 @@ def _to_read(view: TransactionView) -> TransactionRead:
         occurred_on=entry.occurred_on,
         payee=entry.payee,
         note=entry.note,
+        recurring_payment_id=entry.recurring_payment_id,
+        occurrence_date=entry.occurrence_date,
         created_at=entry.created_at,
         updated_at=entry.updated_at,
     )
@@ -58,7 +61,7 @@ async def list_transactions(
         session, user, filters, limit=page.page_size, offset=page.offset
     )
     return Page(
-        data=[_to_read(view) for view in views],
+        data=[to_transaction_read(view) for view in views],
         meta=PageMeta(page=page.page, page_size=page.page_size, total=total),
     )
 
@@ -72,7 +75,7 @@ async def list_transactions(
 async def create_transaction(
     data: TransactionCreate, user: CurrentUser, session: DbSession
 ) -> TransactionRead:
-    return _to_read(await service.create_transaction(session, user, data))
+    return to_transaction_read(await service.create_transaction(session, user, data))
 
 
 @router.get(
@@ -83,7 +86,7 @@ async def create_transaction(
 async def get_transaction(
     transaction_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> TransactionRead:
-    return _to_read(await service.get_transaction(session, user, transaction_id))
+    return to_transaction_read(await service.get_transaction(session, user, transaction_id))
 
 
 @router.patch(
@@ -94,7 +97,9 @@ async def get_transaction(
 async def update_transaction(
     transaction_id: uuid.UUID, data: TransactionUpdate, user: CurrentUser, session: DbSession
 ) -> TransactionRead:
-    return _to_read(await service.update_transaction(session, user, transaction_id, data))
+    return to_transaction_read(
+        await service.update_transaction(session, user, transaction_id, data)
+    )
 
 
 @router.delete(

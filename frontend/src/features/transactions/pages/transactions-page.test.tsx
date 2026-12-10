@@ -67,6 +67,8 @@ function makeTransaction(n: number, overrides: Partial<Transaction>): Transactio
     occurred_on: '2026-03-02',
     payee: 'Bakery',
     note: null,
+    recurring_payment_id: null,
+    occurrence_date: null,
     created_at: '2026-03-02T10:00:00Z',
     updated_at: '2026-03-02T10:00:00Z',
     ...overrides,

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -50,6 +51,8 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "(type IN ('transfer_out', 'transfer_in')) = (category_id IS NULL)",
             name="category_unless_transfer",
         ),
+        # A recurring payment's occurrence is posted at most once (the job retries safely).
+        UniqueConstraint("recurring_payment_id", "occurrence_date"),
         # The list's default order (newest first) per user.
         Index("ix_transactions_user_id_occurred_on", "user_id", "occurred_on"),
     )
@@ -75,3 +78,10 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     payee: Mapped[str | None] = mapped_column(String(PAYEE_MAX_LENGTH))
     note: Mapped[str | None] = mapped_column(Text)
     transfer_group_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    # Set when the transaction pays an occurrence of a recurring payment. Deleting the recurring
+    # payment keeps its transactions (they are history): the link is cleared, while
+    # `occurrence_date` stays as a record of which occurrence it paid.
+    recurring_payment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("recurring_payments.id", ondelete="SET NULL")
+    )
+    occurrence_date: Mapped[date | None] = mapped_column(Date)

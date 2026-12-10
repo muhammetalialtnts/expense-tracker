@@ -3,6 +3,7 @@
 from app.models.account import Account, AccountType
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.category import Category, CategoryKind
+from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.transaction import EntryType, Transaction
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -14,6 +15,9 @@ __all__ = [
     "Category",
     "CategoryKind",
     "EntryType",
+    "RecurringPayment",
+    "RecurringStatus",
+    "RecurringType",
     "TimestampMixin",
     "Transaction",
     "UUIDPrimaryKeyMixin",

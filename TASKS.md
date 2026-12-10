@@ -153,7 +153,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     end date reached, user timezone for "today".
   - Acceptance: exhaustive unit tests (parametrized pytest) for all edge cases.
 
-- [ ] **T-031 Recurring payments API**
+- [x] **T-031 Recurring payments API**
   - Depends on: T-022, T-030
   - name, account, category, type, amount, currency, payee, frequency, interval, start_date, end_date,
     next_due_date, `auto_post` (auto-create transaction vs. remind only), status (`active`/`paused`/`ended`).

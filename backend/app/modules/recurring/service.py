@@ -1,0 +1,248 @@
+"""Recurring payments for the signed-in user.
+
+`next_due_date` is the occurrence that is due next; paying it moves the date on along the
+schedule (`app/domain/schedule.py`). A payment with no occurrence left is `ended`. Pausing keeps
+the due date; resuming skips the occurrences that fell due while it was paused.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import Clock
+from app.domain.dates import parse_timezone, today_in
+from app.domain.schedule import (
+    InvalidScheduleError,
+    Schedule,
+    next_due_after,
+    next_due_on_or_after,
+)
+from app.models import Account, RecurringPayment, RecurringStatus, RecurringType, User
+from app.modules.accounts import repository as accounts
+from app.modules.categories import repository as categories
+from app.modules.recurring import repository
+from app.modules.recurring.errors import (
+    InvalidRecurringPaymentError,
+    RecurringPaymentNotActiveError,
+    RecurringPaymentNotFoundError,
+    RecurringPaymentNotPausedError,
+)
+from app.modules.recurring.schemas import (
+    RecurringPaymentCreate,
+    RecurringPaymentPay,
+    RecurringPaymentUpdate,
+)
+from app.modules.transactions import service as transactions
+from app.modules.transactions.repository import TransactionView
+
+#: Fields that change when the payment falls due, so changing them recalculates `next_due_date`.
+_SCHEDULE_FIELDS = {"frequency", "interval", "start_date", "end_date"}
+_PLAIN_FIELDS = {"name", "amount_minor", "payee", "auto_post"}
+
+
+@dataclass(frozen=True)
+class PaidOccurrence:
+    payment: RecurringPayment
+    transaction: TransactionView
+
+
+def _today(user: User, clock: Clock) -> date:
+    return today_in(parse_timezone(user.timezone), clock.now())
+
+
+def _schedule(payment: RecurringPayment) -> Schedule:
+    return Schedule(
+        frequency=payment.frequency,
+        interval=payment.interval,
+        start_date=payment.start_date,
+        end_date=payment.end_date,
+    )
+
+
+def _checked_schedule(payment: RecurringPayment) -> Schedule:
+    try:
+        return _schedule(payment)
+    except InvalidScheduleError as exc:
+        raise InvalidRecurringPaymentError(str(exc)) from exc
+
+
+async def _own_account(session: AsyncSession, user: User, account_id: uuid.UUID) -> Account:
+    found = await accounts.get_account(session, user.id, account_id)
+    if found is None:
+        raise InvalidRecurringPaymentError("The account does not exist")
+    return found.account
+
+
+async def _check_category(
+    session: AsyncSession, user: User, category_id: uuid.UUID, payment_type: RecurringType
+) -> None:
+    category = await categories.get_category(session, user.id, category_id)
+    if category is None:
+        raise InvalidRecurringPaymentError("The category does not exist")
+    if category.kind.value != payment_type.value:
+        raise InvalidRecurringPaymentError(
+            f"An {payment_type.value} needs an {payment_type.value} category"
+        )
+
+
+def _set_next_due(payment: RecurringPayment, next_due: date | None) -> None:
+    """Store the next due date; no date left means the payment has ended."""
+    payment.next_due_date = next_due
+    if next_due is None:
+        payment.status = RecurringStatus.ENDED
+    elif payment.status is RecurringStatus.ENDED:
+        payment.status = RecurringStatus.ACTIVE
+
+
+async def _get_or_404(session: AsyncSession, user: User, payment_id: uuid.UUID) -> RecurringPayment:
+    payment = await repository.get_payment(session, user.id, payment_id)
+    if payment is None:
+        raise RecurringPaymentNotFoundError
+    return payment
+
+
+async def _save(session: AsyncSession, payment: RecurringPayment) -> RecurringPayment:
+    await session.flush()
+    # `updated_at` is set by the database, so reload the row rather than leave it expired.
+    await session.refresh(payment)
+    return payment
+
+
+async def list_payments(
+    session: AsyncSession,
+    user: User,
+    *,
+    status: RecurringStatus | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[RecurringPayment], int]:
+    return await repository.list_payments(
+        session, user.id, status=status, limit=limit, offset=offset
+    )
+
+
+async def get_payment(session: AsyncSession, user: User, payment_id: uuid.UUID) -> RecurringPayment:
+    return await _get_or_404(session, user, payment_id)
+
+
+async def create_payment(
+    session: AsyncSession, user: User, clock: Clock, data: RecurringPaymentCreate
+) -> RecurringPayment:
+    account = await _own_account(session, user, data.account_id)
+    await _check_category(session, user, data.category_id, data.type)
+    payment = RecurringPayment(
+        **data.model_dump(),
+        user_id=user.id,
+        currency=account.currency,
+        status=RecurringStatus.ACTIVE,
+    )
+    schedule = _checked_schedule(payment)
+    # Occurrences before today are not posted: they are history the user records themselves.
+    next_due = next_due_on_or_after(schedule, max(data.start_date, _today(user, clock)))
+    if next_due is None:
+        raise InvalidRecurringPaymentError("The end date has passed; nothing would fall due")
+    payment.next_due_date = next_due
+    await repository.add_payment(session, payment)
+    return await _save(session, payment)
+
+
+async def update_payment(
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    payment_id: uuid.UUID,
+    data: RecurringPaymentUpdate,
+) -> RecurringPayment:
+    payment = await _get_or_404(session, user, payment_id)
+    sent = data.model_fields_set
+
+    if data.account_id is not None:
+        account = await _own_account(session, user, data.account_id)
+        payment.account_id = account.id
+        payment.currency = account.currency
+    if data.category_id is not None:
+        await _check_category(session, user, data.category_id, payment.type)
+        payment.category_id = data.category_id
+    for field, value in data.model_dump(include=(_PLAIN_FIELDS | _SCHEDULE_FIELDS) & sent).items():
+        setattr(payment, field, value)
+
+    if sent & _SCHEDULE_FIELDS:
+        schedule = _checked_schedule(payment)
+        # Continue from the occurrence that was due (an unpaid one stays due); an ended payment
+        # whose end date moved later continues from today.
+        reference = payment.next_due_date or _today(user, clock)
+        _set_next_due(payment, next_due_on_or_after(schedule, reference))
+    return await _save(session, payment)
+
+
+async def delete_payment(session: AsyncSession, user: User, payment_id: uuid.UUID) -> None:
+    """Its transactions stay (they are history); only their link to the payment is cleared."""
+    await repository.delete_payment(session, await _get_or_404(session, user, payment_id))
+
+
+async def pause_payment(
+    session: AsyncSession, user: User, payment_id: uuid.UUID
+) -> RecurringPayment:
+    payment = await _get_or_404(session, user, payment_id)
+    if payment.status is not RecurringStatus.ACTIVE:
+        raise RecurringPaymentNotActiveError
+    payment.status = RecurringStatus.PAUSED
+    return await _save(session, payment)
+
+
+async def resume_payment(
+    session: AsyncSession, user: User, clock: Clock, payment_id: uuid.UUID
+) -> RecurringPayment:
+    """Occurrences that fell due while paused are skipped, not caught up on."""
+    payment = await _get_or_404(session, user, payment_id)
+    if payment.status is not RecurringStatus.PAUSED:
+        raise RecurringPaymentNotPausedError
+    assert payment.next_due_date is not None  # only ended payments have none
+    payment.status = RecurringStatus.ACTIVE
+    # A due date already in the future (paid ahead) stays; one in the past moves to today.
+    reference = max(payment.next_due_date, _today(user, clock))
+    _set_next_due(payment, next_due_on_or_after(_schedule(payment), reference))
+    return await _save(session, payment)
+
+
+async def record_occurrence(
+    session: AsyncSession,
+    payment: RecurringPayment,
+    *,
+    occurred_on: date,
+    amount_minor: int | None = None,
+) -> PaidOccurrence:
+    """Post the due occurrence as a transaction and move the payment to its next due date.
+
+    Shared by manual payment and the recurring job (T-032)."""
+    occurrence_date = payment.next_due_date
+    if payment.status is not RecurringStatus.ACTIVE or occurrence_date is None:
+        raise RecurringPaymentNotActiveError
+    transaction = await transactions.post_occurrence(
+        session,
+        payment,
+        occurrence_date=occurrence_date,
+        occurred_on=occurred_on,
+        amount_minor=amount_minor or payment.amount_minor,
+    )
+    _set_next_due(payment, next_due_after(_schedule(payment), occurrence_date))
+    return PaidOccurrence(payment=await _save(session, payment), transaction=transaction)
+
+
+async def pay_payment(
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    payment_id: uuid.UUID,
+    data: RecurringPaymentPay,
+) -> PaidOccurrence:
+    """Record the current occurrence as paid, dated today unless the body says otherwise."""
+    payment = await _get_or_404(session, user, payment_id)
+    return await record_occurrence(
+        session,
+        payment,
+        occurred_on=data.occurred_on or _today(user, clock),
+        amount_minor=data.amount_minor,
+    )

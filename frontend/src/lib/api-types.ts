@@ -263,6 +263,106 @@ export interface paths {
         patch: operations["update_transaction_api_v1_transactions__transaction_id__patch"];
         trace?: never;
     };
+    "/api/v1/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recurring Payments
+         * @description Soonest due first; ended payments last.
+         */
+        get: operations["list_recurring_payments_api_v1_recurring_get"];
+        put?: never;
+        /** Create Recurring Payment */
+        post: operations["create_recurring_payment_api_v1_recurring_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recurring Payment */
+        get: operations["get_recurring_payment_api_v1_recurring__payment_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Recurring Payment
+         * @description Transactions it already posted are kept.
+         */
+        delete: operations["delete_recurring_payment_api_v1_recurring__payment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Recurring Payment */
+        patch: operations["update_recurring_payment_api_v1_recurring__payment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/recurring/{payment_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Recurring Payment */
+        post: operations["pause_recurring_payment_api_v1_recurring__payment_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring/{payment_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Recurring Payment
+         * @description Occurrences that fell due while paused are skipped.
+         */
+        post: operations["resume_recurring_payment_api_v1_recurring__payment_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring/{payment_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Recurring Payment
+         * @description Record the occurrence at `next_due_date` as a transaction and move to the next one.
+         */
+        post: operations["pay_recurring_payment_api_v1_recurring__payment_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -408,6 +508,11 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
         };
+        /**
+         * Frequency
+         * @enum {string}
+         */
+        Frequency: "daily" | "weekly" | "monthly" | "yearly";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -457,6 +562,12 @@ export interface components {
             data: components["schemas"]["CategoryRead"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** Page[RecurringPaymentRead] */
+        Page_RecurringPaymentRead_: {
+            /** Data */
+            data: components["schemas"]["RecurringPaymentRead"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** Page[TransactionRead] */
         Page_TransactionRead_: {
             /** Data */
@@ -470,6 +581,169 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * RecurringPaymentCreate
+         * @description The first due date is the start date, or the first occurrence from today if it started
+         *     in the past: earlier occurrences are not posted (record them as transactions if needed).
+         */
+        RecurringPaymentCreate: {
+            /** Name */
+            name: string;
+            type: components["schemas"]["RecurringType"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Payee */
+            payee?: string | null;
+            frequency: components["schemas"]["Frequency"];
+            /**
+             * Interval
+             * @default 1
+             */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Auto Post
+             * @default false
+             */
+            auto_post: boolean;
+        };
+        /**
+         * RecurringPaymentPaid
+         * @description The payment (moved on to its next due date) and the transaction that paid the occurrence.
+         */
+        RecurringPaymentPaid: {
+            recurring_payment: components["schemas"]["RecurringPaymentRead"];
+            transaction: components["schemas"]["TransactionRead"];
+        };
+        /**
+         * RecurringPaymentPay
+         * @description Record the current occurrence as paid. Both fields default to the payment's own values:
+         *     the amount, and today (in the user's timezone) as the transaction date.
+         */
+        RecurringPaymentPay: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+        };
+        /** RecurringPaymentRead */
+        RecurringPaymentRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["RecurringType"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Payee */
+            payee: string | null;
+            frequency: components["schemas"]["Frequency"];
+            /** Interval */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Next Due Date
+             * @description `null` once the payment has ended.
+             */
+            next_due_date: string | null;
+            /** Auto Post */
+            auto_post: boolean;
+            status: components["schemas"]["RecurringStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * RecurringPaymentUpdate
+         * @description Only the fields sent are changed; `payee` and `end_date` may be cleared with `null`.
+         *
+         *     The type is fixed after creation. Changing the schedule recalculates the next due date.
+         */
+        RecurringPaymentUpdate: {
+            /** Name */
+            name?: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id?: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id?: string;
+            /** Amount Minor */
+            amount_minor?: number;
+            /** Payee */
+            payee?: string | null;
+            frequency?: components["schemas"]["Frequency"];
+            /** Interval */
+            interval?: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date?: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Auto Post */
+            auto_post?: boolean;
+        };
+        /**
+         * RecurringStatus
+         * @description `ended` means the schedule has no due date left (past its end date).
+         * @enum {string}
+         */
+        RecurringStatus: "active" | "paused" | "ended";
+        /**
+         * RecurringType
+         * @enum {string}
+         */
+        RecurringType: "expense" | "income";
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -539,6 +813,16 @@ export interface components {
             payee: string | null;
             /** Note */
             note: string | null;
+            /**
+             * Recurring Payment Id
+             * @description The recurring payment this transaction paid, if any.
+             */
+            recurring_payment_id: string | null;
+            /**
+             * Occurrence Date
+             * @description Which due date of the recurring payment it paid.
+             */
+            occurrence_date: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1734,6 +2018,417 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recurring_payments_api_v1_recurring_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RecurringStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecurringPaymentRead_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_recurring_payment_api_v1_recurring_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringPaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_recurring_payment_api_v1_recurring__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_recurring_payment_api_v1_recurring__payment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recurring_payment_api_v1_recurring__payment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringPaymentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pause_recurring_payment_api_v1_recurring__payment_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_recurring_payment_api_v1_recurring__payment_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_recurring_payment_api_v1_recurring__payment_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecurringPaymentPay"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentPaid"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
