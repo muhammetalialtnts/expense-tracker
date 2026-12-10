@@ -17,6 +17,10 @@ from app.modules.recurring.schemas import (
     RecurringPaymentPay,
     RecurringPaymentRead,
     RecurringPaymentUpdate,
+    UpcomingFilters,
+    UpcomingOccurrenceRead,
+    UpcomingPaymentsRead,
+    UpcomingTotalRead,
 )
 from app.modules.transactions.router import to_transaction_read
 
@@ -51,6 +55,48 @@ async def create_recurring_payment(
 ) -> RecurringPaymentRead:
     payment = await service.create_payment(session, user, clock, data)
     return RecurringPaymentRead.model_validate(payment)
+
+
+# Registered before `/{payment_id}` so "upcoming" is not read as a payment id.
+@router.get("/upcoming", response_model=UpcomingPaymentsRead, responses=UNAUTHORIZED)
+async def list_upcoming_payments(
+    user: CurrentUser,
+    session: DbSession,
+    clock: ClockDep,
+    filters: Annotated[UpcomingFilters, Query()],
+) -> UpcomingPaymentsRead:
+    """Unpaid occurrences due within `days` from today, plus overdue ones, with totals."""
+    upcoming = await service.list_upcoming(session, user, clock, days=filters.days)
+    return UpcomingPaymentsRead(
+        start_date=upcoming.start_date,
+        end_date=upcoming.end_date,
+        occurrences=[_to_occurrence_read(item) for item in upcoming.occurrences],
+        totals=[
+            UpcomingTotalRead(
+                currency=total.currency,
+                expense_minor=total.expense_minor,
+                income_minor=total.income_minor,
+            )
+            for total in upcoming.totals
+        ],
+    )
+
+
+def _to_occurrence_read(item: service.UpcomingOccurrence) -> UpcomingOccurrenceRead:
+    payment = item.payment
+    return UpcomingOccurrenceRead(
+        recurring_payment_id=payment.id,
+        name=payment.name,
+        type=payment.type,
+        account_id=payment.account_id,
+        category_id=payment.category_id,
+        amount_minor=payment.amount_minor,
+        currency=payment.currency,
+        payee=payment.payee,
+        auto_post=payment.auto_post,
+        due_date=item.due_date,
+        is_overdue=item.is_overdue,
+    )
 
 
 @router.get(

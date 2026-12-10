@@ -171,7 +171,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Job logic in a plain function `post_due_payments(session, clock)` so it is testable without the scheduler.
   - Acceptance: tests with a frozen clock covering catch-up, idempotency, paused/ended payments.
 
-- [ ] **T-033 Upcoming payments API**
+- [x] **T-033 Upcoming payments API**
   - Depends on: T-031
   - `GET /recurring/upcoming?days=30`: occurrences due in the window with totals.
 

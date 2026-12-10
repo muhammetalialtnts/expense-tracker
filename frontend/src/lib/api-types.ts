@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Upcoming Payments
+         * @description Unpaid occurrences due within `days` from today, plus overdue ones, with totals.
+         */
+        get: operations["list_upcoming_payments_api_v1_recurring_upcoming_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recurring/{payment_id}": {
         parameters: {
             query?: never;
@@ -879,6 +899,81 @@ export interface components {
             payee?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /**
+         * UpcomingOccurrenceRead
+         * @description One unpaid occurrence of a recurring payment.
+         */
+        UpcomingOccurrenceRead: {
+            /**
+             * Recurring Payment Id
+             * Format: uuid
+             */
+            recurring_payment_id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["RecurringType"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Payee */
+            payee: string | null;
+            /** Auto Post */
+            auto_post: boolean;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Is Overdue
+             * @description Fell due before today and has not been paid yet.
+             */
+            is_overdue: boolean;
+        };
+        /**
+         * UpcomingPaymentsRead
+         * @description Unpaid occurrences of active payments from `start_date` (today) through `end_date`, plus
+         *     overdue ones (before today), sorted by due date. `totals` cover every listed occurrence.
+         */
+        UpcomingPaymentsRead: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Occurrences */
+            occurrences: components["schemas"]["UpcomingOccurrenceRead"][];
+            /** Totals */
+            totals: components["schemas"]["UpcomingTotalRead"][];
+        };
+        /**
+         * UpcomingTotalRead
+         * @description Sum of the listed occurrences in one currency (no conversion between currencies).
+         */
+        UpcomingTotalRead: {
+            /** Currency */
+            currency: string;
+            /** Expense Minor */
+            expense_minor: number;
+            /** Income Minor */
+            income_minor: number;
         };
         /** UserRead */
         UserRead: {
@@ -2116,6 +2211,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_upcoming_payments_api_v1_recurring_upcoming_get: {
+        parameters: {
+            query?: {
+                /** @description Length of the window in days, starting today (in the user's timezone). */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpcomingPaymentsRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
