@@ -138,7 +138,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-013, T-021
   - Grouped by kind, color + icon picker, create/edit/delete (with replacement selection).
 
-- [ ] **T-025 Frontend: transactions page**
+- [x] **T-025 Frontend: transactions page**
   - Depends on: T-013, T-022
   - shadcn Data Table (TanStack Table): sorting, filter bar (date range picker, account, category, type,
     search), pagination, add/edit dialog, delete with confirmation. Filters synced to the URL query.

@@ -1,0 +1,203 @@
+import { z } from 'zod'
+
+import type { Account } from '@/features/accounts/api'
+import type { Category } from '@/features/categories/api'
+import { isIsoDate } from '@/lib/dates'
+import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+
+import type { Transaction, TransactionCreate, TransactionType, TransactionUpdate } from './api'
+import { getCategoryLabels } from './transaction-display'
+import { TRANSACTION_TYPES } from './transaction-filters'
+
+/** Same limits as the backend (`app/models/transaction.py`). */
+export const PAYEE_MAX_LENGTH = 100
+export const NOTE_MAX_LENGTH = 1000
+
+export const TRANSACTION_FIELDS = [
+  'type',
+  'account_id',
+  'to_account_id',
+  'category_id',
+  'amount',
+  'occurred_on',
+  'payee',
+  'note',
+] as const
+
+const baseSchema = z.object({
+  type: z.enum(TRANSACTION_TYPES),
+  account_id: z.string().min(1, 'Choose an account.'),
+  /** Transfers only; empty otherwise. */
+  to_account_id: z.string(),
+  /** Expenses and income only; empty for transfers. */
+  category_id: z.string(),
+  /** As typed, e.g. "12.50". */
+  amount: z.string(),
+  occurred_on: z.string().refine(isIsoDate, 'Choose a date.'),
+  payee: z
+    .string()
+    .trim()
+    .max(PAYEE_MAX_LENGTH, `Use at most ${String(PAYEE_MAX_LENGTH)} characters.`),
+  note: z
+    .string()
+    .trim()
+    .max(NOTE_MAX_LENGTH, `Use at most ${String(NOTE_MAX_LENGTH)} characters.`),
+})
+
+export type TransactionFormValues = z.infer<typeof baseSchema>
+
+function amountMessage(currency: string): string {
+  const decimals = currencyExponent(currency)
+  return decimals === 0
+    ? 'Enter an amount above zero, like 1250.'
+    : `Enter an amount above zero with up to ${String(decimals)} decimals, like 12.50.`
+}
+
+/**
+ * The form schema. The amount's allowed decimals depend on the chosen account's currency, so the
+ * schema is built from the accounts.
+ */
+export function makeTransactionSchema(accounts: readonly Account[]) {
+  return baseSchema.superRefine((values, context) => {
+    const account = accounts.find((candidate) => candidate.id === values.account_id)
+    if (account) {
+      const amount = parseAmountInput(values.amount, account.currency)
+      if (amount === null || amount <= 0) {
+        context.addIssue({
+          code: 'custom',
+          path: ['amount'],
+          message: amountMessage(account.currency),
+        })
+      }
+    }
+    if (values.type === 'transfer') {
+      if (!values.to_account_id) {
+        context.addIssue({ code: 'custom', path: ['to_account_id'], message: 'Choose an account.' })
+      } else if (values.to_account_id === values.account_id) {
+        context.addIssue({
+          code: 'custom',
+          path: ['to_account_id'],
+          message: 'Choose a different account.',
+        })
+      }
+    } else if (!values.category_id) {
+      context.addIssue({ code: 'custom', path: ['category_id'], message: 'Choose a category.' })
+    }
+  })
+}
+
+export function toTransactionFormValues(
+  transaction: Transaction | null,
+  defaults: { type: TransactionType; accountId: string; today: string },
+): TransactionFormValues {
+  if (!transaction) {
+    return {
+      type: defaults.type,
+      account_id: defaults.accountId,
+      to_account_id: '',
+      category_id: '',
+      amount: '',
+      occurred_on: defaults.today,
+      payee: '',
+      note: '',
+    }
+  }
+  return {
+    type: transaction.type,
+    account_id: transaction.account_id,
+    to_account_id: transaction.to_account_id ?? '',
+    category_id: transaction.category_id ?? '',
+    amount: minorUnitsToDecimalString(transaction.amount_minor, transaction.currency),
+    occurred_on: transaction.occurred_on,
+    payee: transaction.payee ?? '',
+    note: transaction.note ?? '',
+  }
+}
+
+function amountMinor(values: TransactionFormValues, accounts: readonly Account[]): number {
+  const account = accounts.find((candidate) => candidate.id === values.account_id)
+  // The schema already checked the amount against this account's currency.
+  return account ? (parseAmountInput(values.amount, account.currency) ?? 0) : 0
+}
+
+export function toTransactionCreate(
+  values: TransactionFormValues,
+  accounts: readonly Account[],
+): TransactionCreate {
+  const isTransfer = values.type === 'transfer'
+  return {
+    type: values.type,
+    account_id: values.account_id,
+    ...(isTransfer ? { to_account_id: values.to_account_id } : { category_id: values.category_id }),
+    amount_minor: amountMinor(values, accounts),
+    occurred_on: values.occurred_on,
+    payee: values.payee || null,
+    note: values.note || null,
+  }
+}
+
+/** Only what changed. Clearing the payee or note sends `null`. The type is never sent. */
+export function toTransactionUpdate(
+  values: TransactionFormValues,
+  transaction: Transaction,
+  accounts: readonly Account[],
+): TransactionUpdate {
+  const update: TransactionUpdate = {}
+  if (values.account_id !== transaction.account_id) update.account_id = values.account_id
+  if (transaction.type === 'transfer') {
+    if (values.to_account_id !== transaction.to_account_id) {
+      update.to_account_id = values.to_account_id
+    }
+  } else if (values.category_id !== transaction.category_id) {
+    update.category_id = values.category_id
+  }
+  const amount = amountMinor(values, accounts)
+  if (amount !== transaction.amount_minor) update.amount_minor = amount
+  if (values.occurred_on !== transaction.occurred_on) update.occurred_on = values.occurred_on
+  const payee = values.payee || null
+  if (payee !== transaction.payee) update.payee = payee
+  const note = values.note || null
+  if (note !== transaction.note) update.note = note
+  return update
+}
+
+export interface Option {
+  value: string
+  label: string
+}
+
+/**
+ * Accounts a transaction can use: active ones, plus `keepId` (the account an edited transaction
+ * already uses, even if archived since).
+ */
+export function getAccountOptions(accounts: readonly Account[], keepId?: string | null): Option[] {
+  return accounts
+    .filter((account) => !account.is_archived || account.id === keepId)
+    .map((account) => ({ value: account.id, label: `${account.name} (${account.currency})` }))
+}
+
+/** Transfer targets: other accounts in the same currency (the API doesn't convert currencies). */
+export function getTransferTargetOptions(
+  accounts: readonly Account[],
+  fromId: string,
+  keepId?: string | null,
+): Option[] {
+  const from = accounts.find((account) => account.id === fromId)
+  if (!from) return []
+  return getAccountOptions(
+    accounts.filter((account) => account.id !== fromId && account.currency === from.currency),
+    keepId,
+  )
+}
+
+/** Categories of the transaction's kind, sorted by label ("Food › Groceries" after "Food"). */
+export function getCategoryOptions(
+  categories: readonly Category[],
+  kind: Exclude<TransactionType, 'transfer'>,
+): Option[] {
+  const labels = getCategoryLabels(categories)
+  return categories
+    .filter((category) => category.kind === kind)
+    .map((category) => ({ value: category.id, label: labels.get(category.id) ?? category.name }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+}

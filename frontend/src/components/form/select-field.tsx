@@ -21,6 +21,8 @@ interface SelectFieldProps<Values extends FieldValues> {
   label: string
   options: readonly SelectOption[]
   description?: string
+  /** Shown while nothing is chosen (the value is an empty string). */
+  placeholder?: string
 }
 
 /** A labelled select for short option lists (use `ComboboxField` when searching helps). */
@@ -30,6 +32,7 @@ export function SelectField<Values extends FieldValues>({
   label,
   options,
   description,
+  placeholder,
 }: SelectFieldProps<Values>) {
   const id = useId()
   const descriptionId = `${id}-description`
@@ -55,7 +58,7 @@ export function SelectField<Values extends FieldValues>({
                 aria-describedby={describedBy || undefined}
                 className="w-full"
               >
-                <SelectValue />
+                <SelectValue placeholder={placeholder} />
               </SelectTrigger>
               <SelectContent>
                 {options.map((option) => (

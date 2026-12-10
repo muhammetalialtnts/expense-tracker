@@ -203,6 +203,23 @@ Important constraints:
   same-kind category gets its transactions (`?replacement_id=`). Categories with subcategories can't
   be deleted, and the dialog explains why.
 
+
+### Transactions in the frontend (`src/features/transactions/`)
+
+- `/transactions` is a TanStack Table v9 (`useTable`) over one server page. Sorting (date, amount),
+  paging and filtering happen in the API; the table only lays out the columns.
+- **Filters live in the URL** (`?from=&to=&account=&category=&type=&q=&sort=&page=`), parsed and
+  validated by `transaction-filters.ts`; invalid values are dropped. Any filter or sort change resets to
+  page 1; search is debounced and replaces the history entry instead of pushing one.
+- One `TransactionFormDialog` adds (Expense / Income / Transfer tabs) and edits (type fixed). The
+  amount is parsed with the chosen account's currency; transfer targets are limited to other accounts
+  in the same currency. A new transaction defaults to today in the **user's** time zone
+  (`todayInTimeZone`).
+- Creating, editing or deleting a transaction also refreshes the accounts query (balances change).
+- Calendar dates use `lib/dates.ts`: ISO strings (`"2026-03-31"`) are never parsed with
+  `new Date(iso)` (UTC midnight shifts the day); pickers convert via local dates. Form date pickers use
+  `components/form/DateField`.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
