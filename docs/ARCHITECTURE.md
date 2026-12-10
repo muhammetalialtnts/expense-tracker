@@ -220,6 +220,23 @@ Important constraints:
   `new Date(iso)` (UTC midnight shifts the day); pickers convert via local dates. Form date pickers use
   `components/form/DateField`.
 
+### Charts in the frontend (`src/components/charts/`)
+
+- shadcn/ui charts (`components/ui/chart.tsx`, Recharts 3). Three presentational charts take plain
+  props, never query hooks, so the dashboard and reports can feed them:
+  `CategorySpendingChart` (donut, category colours, total in the middle, legend with shares),
+  `IncomeExpenseChart` (grouped bars per period) and `BalanceTrendChart` (area). Their data shapes
+  (`CategorySpending`, `IncomeExpensePeriod`, `BalancePoint`) live in `chart-format.ts`.
+- Amounts are integer minor units plus one `currency` per chart. Recharts plots the minor units
+  directly; every label people read goes through `formatMoney` (tooltips via `MoneyTooltip`, axes
+  via `formatAxisMoney` with compact notation). Callers pass ready-made `label`s for periods/dates.
+- Series colours are theme variables (`--chart-income`, `--chart-expense`, `--chart-balance` in
+  `index.css`, with `.dark` values), so the charts follow dark mode. Sizes are responsive (the
+  donut's legend moves beside it using a container query).
+- `ChartFigure` wraps each chart: a `<figure aria-label>`, an empty state when there is nothing to
+  draw, and a screen-reader-only table with the exact values. The SVG is `aria-hidden` and Recharts'
+  keyboard layer is off, since the table is the text alternative.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless

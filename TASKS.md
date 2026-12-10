@@ -201,7 +201,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Aggregations in SQL (`GROUP BY`, `date_trunc` with timezone), not Python loops.
   - Acceptance: tests with fixed seed data asserting exact numbers.
 
-- [ ] **T-051 Frontend: chart components**
+- [x] **T-051 Frontend: chart components**
   - Depends on: T-004
   - Reusable charts (library per `docs/ARCHITECTURE.md`): donut (spending by category),
     bar (income vs expense over time), area/line (balance trend). Theme-aware, responsive,

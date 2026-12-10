@@ -34,18 +34,21 @@ interface FormatMoneyOptions {
   locale?: string
   /** `"+12.00"` style for incomes, etc. */
   signDisplay?: Intl.NumberFormatOptions['signDisplay']
+  /** `"compact"` → `"$1.2K"`, for chart axes where space is tight. */
+  notation?: 'standard' | 'compact'
 }
 
 /** Locale-aware display, e.g. `formatMoney(123456, 'TRY', { locale: 'tr-TR' })` → `"₺1.234,56"`. */
 export function formatMoney(
   amountMinor: number,
   currency: string,
-  { locale, signDisplay }: FormatMoneyOptions = {},
+  { locale, signDisplay, notation }: FormatMoneyOptions = {},
 ): string {
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     ...(signDisplay && { signDisplay }),
+    ...(notation && { notation }),
   })
   // Intl accepts exact decimal strings; the cast only satisfies older lib typings.
   return formatter.format(
