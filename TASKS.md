@@ -246,6 +246,14 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-063
   - README: setup, commands, env vars, architecture overview, screenshots.
 
+- [ ] **T-065 Language setting (English / Turkish)**
+  - Depends on: T-014
+  - Promoted from the backlog at the owner's request. A language choice in Settings (English /
+    Turkish), remembered per browser and detected from the browser on first visit; every screen,
+    form error and label translated; dates, numbers and money formatted for the chosen language.
+  - Acceptance: switching the language changes the whole UI without a reload; a missing Turkish
+    string is a type error; tests for detection, persistence and the switch.
+
 ---
 
 ## Backlog (not scheduled — the human promotes these into a phase)
@@ -256,6 +264,5 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 - Email reminders for upcoming payments
 - Savings goals
 - Tags on transactions
-- Localisation (EN / TR)
 
 <!-- Agents: add newly discovered work here as "- T-1XX Title — one-line reason (found in T-0YY)". -->
