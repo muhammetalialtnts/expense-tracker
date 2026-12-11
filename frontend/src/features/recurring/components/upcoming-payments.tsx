@@ -78,40 +78,44 @@ function OccurrenceRow({ occurrence, onPay }: OccurrenceRowProps) {
     <li
       aria-label={`${occurrence.name}, ${formatIsoDate(occurrence.due_date)}`}
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-1 py-2',
+        'flex items-center gap-3 py-2',
         isOverdue && '-mx-2 rounded-md bg-destructive/5 px-2 dark:bg-destructive/10',
       )}
     >
-      <span
-        className={cn(
-          'w-24 shrink-0 text-sm whitespace-nowrap',
-          isOverdue ? 'font-medium text-destructive' : 'text-muted-foreground',
-        )}
-      >
-        {formatIsoDate(occurrence.due_date)}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate">{occurrence.name}</span>
-        {isOverdue ? <Badge variant="destructive">Overdue</Badge> : null}
-      </span>
-      <span
-        className={cn(
-          'font-medium whitespace-nowrap tabular-nums',
-          occurrence.type === 'income' && 'text-emerald-600 dark:text-emerald-400',
-        )}
-      >
-        {formatSignedAmount(occurrence.amount_minor, occurrence.currency, occurrence.type)}
-      </span>
-      {onPay ? (
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`Mark ${occurrence.name} as paid`}
-          onClick={onPay}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate">{occurrence.name}</span>
+          {isOverdue ? <Badge variant="destructive">Overdue</Badge> : null}
+        </div>
+        <div
+          className={cn(
+            'text-sm whitespace-nowrap',
+            isOverdue ? 'font-medium text-destructive' : 'text-muted-foreground',
+          )}
         >
-          Mark as paid
-        </Button>
-      ) : null}
+          {formatIsoDate(occurrence.due_date)}
+        </div>
+      </div>
+      <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+        <span
+          className={cn(
+            'font-medium whitespace-nowrap tabular-nums',
+            occurrence.type === 'income' && 'text-emerald-600 dark:text-emerald-400',
+          )}
+        >
+          {formatSignedAmount(occurrence.amount_minor, occurrence.currency, occurrence.type)}
+        </span>
+        {onPay ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Mark ${occurrence.name} as paid`}
+            onClick={onPay}
+          >
+            Mark as paid
+          </Button>
+        ) : null}
+      </div>
     </li>
   )
 }
