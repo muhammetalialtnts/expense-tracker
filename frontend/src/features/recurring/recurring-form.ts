@@ -1,0 +1,231 @@
+import { z } from 'zod'
+
+import type { Account } from '@/features/accounts/api'
+import { PAYEE_MAX_LENGTH } from '@/features/transactions/transaction-form'
+import { isIsoDate } from '@/lib/dates'
+import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+
+import type {
+  RecurringPayment,
+  RecurringPaymentCreate,
+  RecurringPaymentPay,
+  RecurringPaymentUpdate,
+} from './api'
+import { FREQUENCIES, RECURRING_TYPES } from './recurring-display'
+
+/** Same limits as the backend (`app/models/recurring_payment.py`, `app/domain/schedule.py`). */
+export const NAME_MAX_LENGTH = 100
+export const MIN_INTERVAL = 1
+export const MAX_INTERVAL = 366
+
+const WHOLE_NUMBER_PATTERN = /^\d+$/
+
+export const RECURRING_FIELDS = [
+  'name',
+  'type',
+  'account_id',
+  'category_id',
+  'amount',
+  'payee',
+  'frequency',
+  'interval',
+  'start_date',
+  'end_date',
+  'auto_post',
+] as const
+
+/** `"2"` → `2`; `null` unless it is a whole number from 1 to 366. */
+export function parseInterval(text: string): number | null {
+  const trimmed = text.trim()
+  if (!WHOLE_NUMBER_PATTERN.test(trimmed)) return null
+  const interval = Number(trimmed)
+  return interval >= MIN_INTERVAL && interval <= MAX_INTERVAL ? interval : null
+}
+
+const baseSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a name.')
+    .max(NAME_MAX_LENGTH, `Use at most ${String(NAME_MAX_LENGTH)} characters.`),
+  type: z.enum(RECURRING_TYPES),
+  account_id: z.string().min(1, 'Choose an account.'),
+  category_id: z.string().min(1, 'Choose a category.'),
+  /** As typed, e.g. "12.50". */
+  amount: z.string(),
+  payee: z
+    .string()
+    .trim()
+    .max(PAYEE_MAX_LENGTH, `Use at most ${String(PAYEE_MAX_LENGTH)} characters.`),
+  frequency: z.enum(FREQUENCIES),
+  /** As typed; a whole number from 1 to 366. */
+  interval: z
+    .string()
+    .refine(
+      (value) => parseInterval(value) !== null,
+      `Enter a whole number from ${String(MIN_INTERVAL)} to ${String(MAX_INTERVAL)}.`,
+    ),
+  start_date: z.string().refine(isIsoDate, 'Choose a date.'),
+  has_end_date: z.boolean(),
+  /** Only used when `has_end_date` is on. */
+  end_date: z.string(),
+  auto_post: z.boolean(),
+})
+
+export type RecurringFormValues = z.infer<typeof baseSchema>
+
+/** Shared with the "Mark as paid" form. */
+export function amountMessage(currency: string): string {
+  const decimals = currencyExponent(currency)
+  return decimals === 0
+    ? 'Enter an amount above zero, like 1250.'
+    : `Enter an amount above zero with up to ${String(decimals)} decimals, like 12.50.`
+}
+
+/** `null` unless `text` is an amount above zero in `currency`. */
+export function parsePositiveAmount(text: string, currency: string): number | null {
+  const amount = parseAmountInput(text, currency)
+  return amount !== null && amount > 0 ? amount : null
+}
+
+/** The amount's allowed decimals depend on the chosen account's currency. */
+export function makeRecurringSchema(accounts: readonly Account[]) {
+  return baseSchema.superRefine((values, context) => {
+    const account = accounts.find((candidate) => candidate.id === values.account_id)
+    if (account && parsePositiveAmount(values.amount, account.currency) === null) {
+      context.addIssue({
+        code: 'custom',
+        path: ['amount'],
+        message: amountMessage(account.currency),
+      })
+    }
+    if (!values.has_end_date) return
+    if (!isIsoDate(values.end_date)) {
+      context.addIssue({ code: 'custom', path: ['end_date'], message: 'Choose a date.' })
+    } else if (isIsoDate(values.start_date) && values.end_date < values.start_date) {
+      // ISO dates sort as text.
+      context.addIssue({
+        code: 'custom',
+        path: ['end_date'],
+        message: 'Choose a date on or after the start date.',
+      })
+    }
+  })
+}
+
+export function toRecurringFormValues(
+  payment: RecurringPayment | null,
+  defaults: { accountId: string; today: string },
+): RecurringFormValues {
+  if (!payment) {
+    return {
+      name: '',
+      type: 'expense',
+      account_id: defaults.accountId,
+      category_id: '',
+      amount: '',
+      payee: '',
+      frequency: 'monthly',
+      interval: String(MIN_INTERVAL),
+      start_date: defaults.today,
+      has_end_date: false,
+      end_date: '',
+      auto_post: false,
+    }
+  }
+  return {
+    name: payment.name,
+    type: payment.type,
+    account_id: payment.account_id,
+    category_id: payment.category_id,
+    amount: minorUnitsToDecimalString(payment.amount_minor, payment.currency),
+    payee: payment.payee ?? '',
+    frequency: payment.frequency,
+    interval: String(payment.interval),
+    start_date: payment.start_date,
+    has_end_date: payment.end_date !== null,
+    end_date: payment.end_date ?? '',
+    auto_post: payment.auto_post,
+  }
+}
+
+function amountMinor(values: RecurringFormValues, accounts: readonly Account[]): number {
+  const account = accounts.find((candidate) => candidate.id === values.account_id)
+  // The schema already checked the amount against this account's currency.
+  return account ? (parsePositiveAmount(values.amount, account.currency) ?? 0) : 0
+}
+
+function endDate(values: RecurringFormValues): string | null {
+  return values.has_end_date ? values.end_date : null
+}
+
+export function toRecurringCreate(
+  values: RecurringFormValues,
+  accounts: readonly Account[],
+): RecurringPaymentCreate {
+  return {
+    name: values.name,
+    type: values.type,
+    account_id: values.account_id,
+    category_id: values.category_id,
+    amount_minor: amountMinor(values, accounts),
+    payee: values.payee || null,
+    frequency: values.frequency,
+    interval: parseInterval(values.interval) ?? MIN_INTERVAL,
+    start_date: values.start_date,
+    end_date: endDate(values),
+    auto_post: values.auto_post,
+  }
+}
+
+/** Only what changed. Clearing the payee or end date sends `null`. The type is never sent. */
+export function toRecurringUpdate(
+  values: RecurringFormValues,
+  payment: RecurringPayment,
+  accounts: readonly Account[],
+): RecurringPaymentUpdate {
+  const update: RecurringPaymentUpdate = {}
+  if (values.name !== payment.name) update.name = values.name
+  if (values.account_id !== payment.account_id) update.account_id = values.account_id
+  if (values.category_id !== payment.category_id) update.category_id = values.category_id
+  const amount = amountMinor(values, accounts)
+  if (amount !== payment.amount_minor) update.amount_minor = amount
+  const payee = values.payee || null
+  if (payee !== payment.payee) update.payee = payee
+  if (values.frequency !== payment.frequency) update.frequency = values.frequency
+  const interval = parseInterval(values.interval) ?? payment.interval
+  if (interval !== payment.interval) update.interval = interval
+  if (values.start_date !== payment.start_date) update.start_date = values.start_date
+  const end = endDate(values)
+  if (end !== payment.end_date) update.end_date = end
+  if (values.auto_post !== payment.auto_post) update.auto_post = values.auto_post
+  return update
+}
+
+/** "Mark as paid": the amount and date of the transaction that pays the occurrence. */
+export function makePaySchema(currency: string) {
+  return z.object({
+    amount: z
+      .string()
+      .refine((value) => parsePositiveAmount(value, currency) !== null, amountMessage(currency)),
+    occurred_on: z.string().refine(isIsoDate, 'Choose a date.'),
+  })
+}
+
+export type PayFormValues = z.infer<ReturnType<typeof makePaySchema>>
+
+export const PAY_FIELDS = ['amount', 'occurred_on'] as const
+
+export function toPayFormValues(payment: RecurringPayment, today: string): PayFormValues {
+  return {
+    amount: minorUnitsToDecimalString(payment.amount_minor, payment.currency),
+    occurred_on: today,
+  }
+}
+
+export function toRecurringPay(values: PayFormValues, currency: string): RecurringPaymentPay {
+  return {
+    amount_minor: parsePositiveAmount(values.amount, currency) ?? 0,
+    occurred_on: values.occurred_on,
+  }
+}

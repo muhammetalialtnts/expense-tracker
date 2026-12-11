@@ -21,8 +21,17 @@ export function getCategoryLabels(categories: readonly Category[]): Map<string, 
 }
 
 /** Expenses read "−€12.50", income "+€12.50"; a transfer only moves money, so it has no sign. */
+export function formatSignedAmount(
+  amountMinor: number,
+  currency: string,
+  type: TransactionType,
+): string {
+  if (type === 'transfer') return formatMoney(amountMinor, currency)
+  return formatMoney(type === 'expense' ? -amountMinor : amountMinor, currency, {
+    signDisplay: 'always',
+  })
+}
+
 export function formatTransactionAmount(transaction: Transaction): string {
-  const { amount_minor: amount, currency, type } = transaction
-  if (type === 'transfer') return formatMoney(amount, currency)
-  return formatMoney(type === 'expense' ? -amount : amount, currency, { signDisplay: 'always' })
+  return formatSignedAmount(transaction.amount_minor, transaction.currency, transaction.type)
 }
