@@ -175,7 +175,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-031
   - `GET /recurring/upcoming?days=30`: occurrences due in the window with totals.
 
-- [ ] **T-034 Frontend: recurring payments page**
+- [x] **T-034 Frontend: recurring payments page**
   - Depends on: T-025, T-031, T-033
   - List with next due date, frequency label ("Every 2 weeks"), status badge; create/edit dialog;
     pause/resume; "Mark as paid"; upcoming 30-day view.
