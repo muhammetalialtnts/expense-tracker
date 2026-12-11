@@ -246,7 +246,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-063
   - README: setup, commands, env vars, architecture overview, screenshots.
 
-- [ ] **T-065 Language setting (English / Turkish)**
+- [x] **T-065 Language setting (English / Turkish)**
   - Depends on: T-014
   - Promoted from the backlog at the owner's request. A language choice in Settings (English /
     Turkish), remembered per browser and detected from the browser on first visit; every screen,

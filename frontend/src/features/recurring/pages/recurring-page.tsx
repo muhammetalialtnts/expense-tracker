@@ -128,7 +128,7 @@ export function RecurringPage() {
       )
     }
     return (
-      <ul className="divide-y" aria-label="Recurring payments">
+      <ul className="divide-y" aria-label={text.listLabel}>
         {paymentList.map((payment) => (
           <RecurringPaymentRow
             key={payment.id}

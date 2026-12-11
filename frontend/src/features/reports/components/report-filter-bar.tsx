@@ -7,7 +7,8 @@ import {
 } from '@/components/ui/select'
 import { DateRangeFilter } from '@/features/transactions/components/date-range-filter'
 
-import { KIND_LABELS, REPORT_KINDS, type ReportFilters, type ReportKind } from '../report-filters'
+import { REPORT_KINDS, type ReportFilters, type ReportKind } from '../report-filters'
+import { useMessages } from '@/i18n/language-context'
 
 interface ReportFilterBarProps {
   filters: ReportFilters
@@ -27,6 +28,7 @@ export function ReportFilterBar({
   onChange,
   onResetRange,
 }: ReportFilterBarProps) {
+  const { common, reports } = useMessages()
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
       <DateRangeFilter
@@ -43,13 +45,13 @@ export function ReportFilterBar({
           if (isReportKind(kind)) onChange({ kind })
         }}
       >
-        <SelectTrigger aria-label="Show" className="w-full sm:w-36">
+        <SelectTrigger aria-label={reports.show} className="w-full sm:w-36">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {REPORT_KINDS.map((kind) => (
             <SelectItem key={kind} value={kind}>
-              {KIND_LABELS[kind]}
+              {reports.kinds[kind]}
             </SelectItem>
           ))}
         </SelectContent>
@@ -60,7 +62,7 @@ export function ReportFilterBar({
           onChange({ currency })
         }}
       >
-        <SelectTrigger aria-label="Currency" className="w-full sm:w-28">
+        <SelectTrigger aria-label={common.currency} className="w-full sm:w-28">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

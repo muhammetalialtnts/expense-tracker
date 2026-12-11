@@ -5,6 +5,7 @@ const en = {
   description: 'Everything you spent, earned and moved.',
   newTransaction: 'New transaction',
   loadFailed: 'Could not load your transactions.',
+  loading: 'Loading transactions',
   types: { expense: 'Expense', income: 'Income', transfer: 'Transfer' },
   /** Lower-case, for the middle of a sentence. */
   typeNouns: { expense: 'expense', income: 'income', transfer: 'transfer' },
@@ -54,6 +55,7 @@ const en = {
     rowActions: 'Transaction actions',
     transfer: 'Transfer',
     unknown: 'Unknown',
+    to: 'to',
   },
   remove: {
     title: (typeNoun: string) => `Delete this ${typeNoun}?`,
@@ -90,6 +92,7 @@ const tr: Translation<typeof en> = {
   description: 'Harcadığın, kazandığın ve aktardığın her şey.',
   newTransaction: 'Yeni işlem',
   loadFailed: 'İşlemlerin yüklenemedi.',
+  loading: 'İşlemler yükleniyor',
   types: { expense: 'Gider', income: 'Gelir', transfer: 'Transfer' },
   typeNouns: { expense: 'gider', income: 'gelir', transfer: 'transfer' },
   deletedToast: (typeLabel) => `${typeLabel} silindi.`,
@@ -122,7 +125,7 @@ const tr: Translation<typeof en> = {
   },
   pagination: {
     label: 'Sayfalar',
-    range: (first, last, total) => `${String(total)} işlemden ${String(first)}–${String(last)}`,
+    range: (first, last, total) => `${String(first)}–${String(last)} / ${String(total)}`,
     previous: 'Önceki',
     next: 'Sonraki',
     page: (page, pageCount) => `Sayfa ${String(page)} / ${String(pageCount)}`,
@@ -137,6 +140,7 @@ const tr: Translation<typeof en> = {
     rowActions: 'İşlem seçenekleri',
     transfer: 'Transfer',
     unknown: 'Bilinmiyor',
+    to: 'hesabına',
   },
   remove: {
     title: (typeNoun) => `Bu ${typeNoun} silinsin mi?`,

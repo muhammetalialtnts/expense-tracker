@@ -224,11 +224,9 @@ export function toRecurringUpdate(
 /** "Mark as paid": the amount and date of the transaction that pays the occurrence. */
 export function makePaySchema(currency: string) {
   return z.object({
-    amount: z
-      .string()
-      .refine((value) => parsePositiveAmount(value, currency) !== null, {
-        error: () => amountMessage(currency),
-      }),
+    amount: z.string().refine((value) => parsePositiveAmount(value, currency) !== null, {
+      error: () => amountMessage(currency),
+    }),
     occurred_on: z.string().refine(
       isIsoDate,
       localized((m) => m.common.validation.chooseDate),

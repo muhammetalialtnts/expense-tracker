@@ -117,7 +117,7 @@ export function TransactionsPage() {
     }
     if (isLoading) {
       return (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading transactions">
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-10" />
           ))}

@@ -61,6 +61,7 @@ const en = {
     emptyDescription: (days: number) =>
       `No recurring payments are due in the next ${String(days)} days.`,
     overdue: 'Overdue',
+    nextDays: (days: number) => `Next ${String(days)} days`,
   },
 }
 
@@ -124,6 +125,7 @@ const tr: Translation<typeof en> = {
     emptyTitle: 'Ödenecek bir şey yok',
     emptyDescription: (days) => `Önümüzdeki ${String(days)} gün içinde ödenecek düzenli ödeme yok.`,
     overdue: 'Gecikti',
+    nextDays: (days) => `Önümüzdeki ${String(days)} gün`,
   },
 }
 

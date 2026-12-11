@@ -5,6 +5,7 @@ import { budgetsMessages } from '@/features/budgets/messages'
 import { categoriesMessages } from '@/features/categories/messages'
 import { dashboardMessages } from '@/features/dashboard/messages'
 import { recurringMessages } from '@/features/recurring/messages'
+import { reportsMessages } from '@/features/reports/messages'
 import { settingsMessages } from '@/features/settings/messages'
 import { transactionsMessages } from '@/features/transactions/messages'
 
@@ -25,6 +26,7 @@ const en = {
   recurring: recurringMessages.en,
   budgets: budgetsMessages.en,
   dashboard: dashboardMessages.en,
+  reports: reportsMessages.en,
 }
 
 /** Every interface text, by area. The English dictionary defines the shape the others follow. */
@@ -42,6 +44,7 @@ const tr: Messages = {
   recurring: recurringMessages.tr,
   budgets: budgetsMessages.tr,
   dashboard: dashboardMessages.tr,
+  reports: reportsMessages.tr,
 }
 
 export const MESSAGES: Record<Language, Messages> = { en, tr }

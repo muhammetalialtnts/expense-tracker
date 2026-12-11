@@ -52,7 +52,7 @@ function UpcomingList({ occurrences }: { occurrences: readonly UpcomingOccurrenc
   const { common, dashboard } = useMessages()
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">Next {UPCOMING_DAYS} days</p>
+      <p className="text-sm text-muted-foreground">{dashboard.upcoming.nextDays(UPCOMING_DAYS)}</p>
       <ul className="divide-y">
         {shown.map((occurrence) => (
           <li

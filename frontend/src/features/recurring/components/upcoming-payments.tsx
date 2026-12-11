@@ -28,7 +28,7 @@ export function UpcomingPayments({ upcoming, payableIds, onPay }: UpcomingPaymen
   const seen = new Set<string>()
   return (
     <div className="flex flex-col gap-4">
-      <ul className="divide-y" aria-label="Upcoming payments">
+      <ul className="divide-y" aria-label={text.listLabel}>
         {occurrences.map((occurrence) => {
           const id = occurrence.recurring_payment_id
           const canPay = payableIds.has(id) && !seen.has(id)
@@ -48,17 +48,17 @@ export function UpcomingPayments({ upcoming, payableIds, onPay }: UpcomingPaymen
           )
         })}
       </ul>
-      <dl className="flex flex-col gap-1 border-t pt-3 text-sm" aria-label="Totals">
+      <dl className="flex flex-col gap-1 border-t pt-3 text-sm" aria-label={text.totals}>
         {totals.map((total) => (
           <div key={total.currency} className="flex flex-wrap justify-between gap-x-4">
-            <dt className="text-muted-foreground">Total in {total.currency}</dt>
+            <dt className="text-muted-foreground">{text.totalIn(total.currency)}</dt>
             <dd className="flex flex-wrap gap-x-3 font-medium tabular-nums">
               {total.expense_minor > 0 ? (
-                <span>Out {formatMoney(total.expense_minor, total.currency)}</span>
+                <span>{text.out(formatMoney(total.expense_minor, total.currency))}</span>
               ) : null}
               {total.income_minor > 0 ? (
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  In {formatMoney(total.income_minor, total.currency)}
+                  {text.in(formatMoney(total.income_minor, total.currency))}
                 </span>
               ) : null}
             </dd>

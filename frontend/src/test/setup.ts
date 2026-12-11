@@ -2,9 +2,18 @@ import '@testing-library/jest-dom/vitest'
 
 import { toast } from 'sonner'
 
+import { setActiveLanguage } from '@/i18n/current'
+import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY } from '@/i18n/language'
+
 // Sonner keeps toasts in a module-level store; without this a toast from one test shows up in the next.
 afterEach(() => {
   toast.dismiss()
+})
+
+// The language lives in localStorage and a module variable; every test starts in English.
+afterEach(() => {
+  window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+  setActiveLanguage(DEFAULT_LANGUAGE)
 })
 
 // jsdom does not implement matchMedia; the sidebar's useIsMobile hook needs it.

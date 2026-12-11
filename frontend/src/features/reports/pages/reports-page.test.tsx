@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money'
 import { errorResult, healthy, mockApi, type MockResult, okResult, testUser } from '@/test/api-mock'
 import { renderApp } from '@/test/render'
 
-import { TABLE_LABEL } from '../components/category-breakdown'
+import { MESSAGES } from '@/i18n/messages'
 import { defaultReportFilters, exportCsvUrl } from '../report-filters'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -64,6 +64,8 @@ function mockReports(byCategory: MockResult = okResult(expenses)) {
 function withQuery(query: Record<string, unknown>) {
   return { params: { query: expect.objectContaining(query) as unknown } }
 }
+
+const TABLE_LABEL = MESSAGES.en.reports.tableLabel
 
 describe('ReportsPage', () => {
   afterEach(() => {

@@ -132,7 +132,7 @@ function makeColumns(
         return (
           <span className="inline-flex items-center gap-1">
             {accountName(from)}
-            <ArrowRight className="size-3" aria-label="to" />
+            <ArrowRight className="size-3" aria-label={text.to} />
             {accountName(to)}
           </span>
         )
