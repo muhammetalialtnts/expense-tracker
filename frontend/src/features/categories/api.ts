@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { budgetsQueryKey } from '@/features/budgets/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
@@ -77,6 +78,11 @@ export function useDeleteCategory() {
           },
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
+    // A deleted category takes its budgets with it.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
+        queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
+      ]),
   })
 }

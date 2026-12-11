@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { accountsQueryKey } from '@/features/accounts/api'
+import { budgetsQueryKey } from '@/features/budgets/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
@@ -42,13 +43,14 @@ export function useTransactions(filters: TransactionFilters) {
   })
 }
 
-/** Transactions change account balances, so both lists are refreshed. */
+/** Transactions change account balances and budget spending, so those lists are refreshed too. */
 function useInvalidateMoney() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
       queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
     ])
 }
 
