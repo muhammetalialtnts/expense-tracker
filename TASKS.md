@@ -188,7 +188,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     returns `spent`, `remaining`, `percent_used` per budget (user timezone month boundaries).
   - Acceptance: tests for month boundaries and categories with no transactions.
 
-- [ ] **T-041 Frontend: budgets page**
+- [x] **T-041 Frontend: budgets page**
   - Depends on: T-025, T-040
   - Month switcher, progress bars (warning ≥ 80%, danger > 100%), create/edit budgets.
 

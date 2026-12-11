@@ -39,11 +39,11 @@ describe('app shell', () => {
     const { router } = renderApp('/')
 
     const nav = await screen.findByRole('navigation', { name: 'Main' })
-    await user.click(within(nav).getByRole('link', { name: 'Budgets' }))
+    await user.click(within(nav).getByRole('link', { name: 'Reports' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Budgets' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/budgets')
-    expect(screen.getByText('This page is built in task T-041.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/reports')
+    expect(screen.getByText('This page is built in task T-053.')).toBeInTheDocument()
   })
 
   it('shows a 404 page for unknown URLs', async () => {
