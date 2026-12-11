@@ -237,6 +237,28 @@ Important constraints:
   `new Date(iso)` (UTC midnight shifts the day); pickers convert via local dates. Form date pickers use
   `components/form/DateField`.
 
+### Recurring payments in the frontend (`src/features/recurring/`)
+
+- `/recurring` lists every recurring payment (all pages; soonest due first, ended last) with its
+  signed amount, account and category, next due date, a frequency label from `formatFrequency`
+  (`"Every month"`, `"Every 2 weeks"`), a status badge and an "Auto-post" badge. The row menu only
+  offers what fits the status: "Mark as paid" and "Pause" for active, "Resume" for paused.
+- One `RecurringFormDialog` creates (Expense / Income tabs) and edits (type fixed); categories are
+  filtered to the type's kind and the amount is parsed with the account's currency. The interval is
+  typed as text and parsed by `parseInterval` (1–366); the optional end date sits behind an
+  "Ends on a date" switch (`components/form/SwitchField`), and edits send only changed fields
+  (`end_date: null` when switched off).
+- "Mark as paid" opens `PayRecurringDialog`, prefilled with the payment's amount and today in the
+  user's time zone, and always sends both.
+- The "Next 30 days" card (`GET /recurring/upcoming`) has its own loading and error states, highlights
+  overdue occurrences and shows per-currency totals. Only a payment's first listed occurrence offers
+  "Mark as paid", since paying always records the earliest unpaid due date.
+- Every mutation invalidates the `['recurring']` prefix (list and upcoming). Pay and delete also
+  refresh transactions and accounts. Pause, resume and pay refresh after failures too: their `409`s
+  (`RECURRING_PAYMENT_NOT_ACTIVE` / `_NOT_PAUSED`, `OCCURRENCE_ALREADY_POSTED`) mean the page was
+  out of date. `recurringErrorMessage` turns those codes into sentences, and
+  `INVALID_RECURRING_PAYMENT` shows the API's own message.
+
 ### Charts in the frontend (`src/components/charts/`)
 
 - shadcn/ui charts (`components/ui/chart.tsx`, Recharts 3). Three presentational charts take plain
