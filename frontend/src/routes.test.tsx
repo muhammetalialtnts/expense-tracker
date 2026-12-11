@@ -43,7 +43,6 @@ describe('app shell', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/reports')
-    expect(screen.getByText('This page is built in task T-053.')).toBeInTheDocument()
   })
 
   it('shows a 404 page for unknown URLs', async () => {

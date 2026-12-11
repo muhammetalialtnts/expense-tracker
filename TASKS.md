@@ -212,7 +212,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - KPI cards (income/expense/net with % change), spending by category, income vs expense (6 months),
     balance trend, upcoming payments (7 days), budget status, recent transactions; period selector.
 
-- [ ] **T-053 Reports page + CSV export**
+- [x] **T-053 Reports page + CSV export**
   - Depends on: T-050, T-051
   - Date range + filters, category breakdown table and chart; `GET /transactions/export.csv`
     (streaming response).

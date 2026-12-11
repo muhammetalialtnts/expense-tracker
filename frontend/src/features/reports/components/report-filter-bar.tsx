@@ -1,0 +1,76 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { DateRangeFilter } from '@/features/transactions/components/date-range-filter'
+
+import { KIND_LABELS, REPORT_KINDS, type ReportFilters, type ReportKind } from '../report-filters'
+
+interface ReportFilterBarProps {
+  filters: ReportFilters
+  currencies: readonly string[]
+  /** Clearing the date range goes back to the default period (this month). */
+  onChange: (changes: Partial<ReportFilters>) => void
+  onResetRange: () => void
+}
+
+function isReportKind(value: string): value is ReportKind {
+  return (REPORT_KINDS as readonly string[]).includes(value)
+}
+
+export function ReportFilterBar({
+  filters,
+  currencies,
+  onChange,
+  onResetRange,
+}: ReportFilterBarProps) {
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <DateRangeFilter
+        dateFrom={filters.dateFrom}
+        dateTo={filters.dateTo}
+        onChange={({ dateFrom, dateTo }) => {
+          if (dateFrom && dateTo) onChange({ dateFrom, dateTo })
+          else onResetRange()
+        }}
+      />
+      <Select
+        value={filters.kind}
+        onValueChange={(kind) => {
+          if (isReportKind(kind)) onChange({ kind })
+        }}
+      >
+        <SelectTrigger aria-label="Show" className="w-full sm:w-36">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {REPORT_KINDS.map((kind) => (
+            <SelectItem key={kind} value={kind}>
+              {KIND_LABELS[kind]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={filters.currency}
+        onValueChange={(currency) => {
+          onChange({ currency })
+        }}
+      >
+        <SelectTrigger aria-label="Currency" className="w-full sm:w-28">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {currencies.map((currency) => (
+            <SelectItem key={currency} value={currency}>
+              {currency}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}

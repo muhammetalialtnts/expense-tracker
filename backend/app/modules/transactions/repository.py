@@ -25,7 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import QueryableAttribute, aliased
 
-from app.models import Category, EntryType, Transaction
+from app.models import Account, Category, EntryType, Transaction
 from app.models.transaction import INFLOW_TYPES
 from app.modules.transactions.schemas import TransactionFilters, TransactionSort, TransactionType
 
@@ -140,6 +140,49 @@ async def list_transactions(
         .offset(offset)
     )
     return [TransactionView(entry, to_account_id) for entry, to_account_id in rows], total
+
+
+@dataclass(frozen=True)
+class ExportRow:
+    """A transaction with the names a spreadsheet needs instead of ids."""
+
+    entry: Transaction
+    account_name: str
+    to_account_name: str | None
+    category_name: str | None
+    parent_category_name: str | None
+
+
+_source_account = aliased(Account, name="source_account")
+_destination_account = aliased(Account, name="destination_account")
+_category = aliased(Category, name="row_category")
+_parent_category = aliased(Category, name="parent_category")
+
+
+async def list_export_rows(
+    session: AsyncSession, user_id: uuid.UUID, filters: TransactionFilters
+) -> list[ExportRow]:
+    """Every matching transaction, in the list's order, joined with account and category names."""
+    query = (
+        _views(user_id)
+        .add_columns(
+            _source_account.name,
+            _destination_account.name,
+            _category.name,
+            _parent_category.name,
+        )
+        .join(_source_account, _source_account.id == Transaction.account_id)
+        .outerjoin(_destination_account, _destination_account.id == _partner.account_id)
+        .outerjoin(_category, _category.id == Transaction.category_id)
+        .outerjoin(_parent_category, _parent_category.id == _category.parent_id)
+        .where(*_filter_conditions(filters))
+        .order_by(_SORT_COLUMNS[filters.sort], Transaction.created_at.desc(), Transaction.id)
+    )
+    rows = await session.execute(query)
+    return [
+        ExportRow(entry, account, to_account, category, parent)
+        for entry, _, account, to_account, category, parent in rows
+    ]
 
 
 async def get_transaction(
