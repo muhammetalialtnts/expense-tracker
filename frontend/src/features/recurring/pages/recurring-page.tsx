@@ -33,11 +33,11 @@ import { RecurringFormDialog } from '../components/recurring-form-dialog'
 import { RecurringPaymentRow } from '../components/recurring-payment-row'
 import { UpcomingSection } from '../components/upcoming-section'
 import { recurringErrorMessage } from '../recurring-errors'
+import { useMessages } from '@/i18n/language-context'
 
 const LOADING_ROW_COUNT = 4
 /** Archived accounts' names are still needed for payments that use them. */
 const INCLUDE_ARCHIVED = true
-const UNKNOWN = 'Unknown'
 
 type DialogState =
   | { mode: 'closed' }
@@ -49,6 +49,7 @@ type DialogState =
 const CLOSED: DialogState = { mode: 'closed' }
 
 export function RecurringPage() {
+  const { common, recurring: text } = useMessages()
   const { user } = useAuth()
   const payments = useRecurringPayments()
   const accounts = useAccounts(INCLUDE_ARCHIVED)
@@ -83,7 +84,7 @@ export function RecurringPage() {
     const mutation = action === 'pause' ? pause : resume
     mutation.mutate(payment.id, {
       onSuccess: () => {
-        toast.success(`${payment.name} ${action === 'pause' ? 'paused' : 'resumed'}.`)
+        toast.success((action === 'pause' ? text.pausedToast : text.resumedToast)(payment.name))
       },
       onError: (error) => {
         toast.error(recurringErrorMessage(error))
@@ -100,20 +101,16 @@ export function RecurringPage() {
     if (isError) {
       return (
         <div className="flex flex-col items-start gap-3">
-          <FormError message="Could not load your recurring payments." />
+          <FormError message={text.loadFailed} />
           <Button variant="outline" onClick={retry}>
-            Try again
+            {common.tryAgain}
           </Button>
         </div>
       )
     }
     if (isLoading) {
       return (
-        <div
-          className="flex flex-col gap-3"
-          aria-busy="true"
-          aria-label="Loading recurring payments"
-        >
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-12" />
           ))}
@@ -131,13 +128,13 @@ export function RecurringPage() {
       )
     }
     return (
-      <ul className="divide-y" aria-label="Recurring payments">
+      <ul className="divide-y" aria-label={text.listLabel}>
         {paymentList.map((payment) => (
           <RecurringPaymentRow
             key={payment.id}
             payment={payment}
-            accountName={accountNames.get(payment.account_id) ?? UNKNOWN}
-            categoryLabel={categoryLabels.get(payment.category_id) ?? UNKNOWN}
+            accountName={accountNames.get(payment.account_id) ?? text.unknown}
+            categoryLabel={categoryLabels.get(payment.category_id) ?? text.unknown}
             isBusy={busyId === payment.id}
             onPay={(target) => {
               setDialog({ mode: 'pay', payment: target })
@@ -164,8 +161,8 @@ export function RecurringPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Recurring payments</h1>
-          <p className="text-muted-foreground">Rent, subscriptions, salary and other repeats.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+          <p className="text-muted-foreground">{text.description}</p>
         </div>
         <Button
           disabled={isLoading || !hasActiveAccount}
@@ -174,7 +171,7 @@ export function RecurringPage() {
           }}
         >
           <Plus aria-hidden />
-          New recurring payment
+          {text.newPayment}
         </Button>
       </div>
 
@@ -182,9 +179,9 @@ export function RecurringPage() {
         <Card className="xl:col-span-3">
           <CardHeader>
             <CardTitle>
-              <h2>All payments</h2>
+              <h2>{text.allPayments}</h2>
             </CardTitle>
-            <CardDescription>Soonest due first; ended payments last.</CardDescription>
+            <CardDescription>{text.allPaymentsHint}</CardDescription>
           </CardHeader>
           <CardContent>{renderList()}</CardContent>
         </Card>
@@ -226,28 +223,25 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ hasAccount, onAdd }: EmptyStateProps) {
+  const { empty } = useMessages().recurring
   return (
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Repeat aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>No recurring payments yet</EmptyTitle>
-        <EmptyDescription>
-          {hasAccount
-            ? 'Add rent, subscriptions or your salary to see what’s coming up.'
-            : 'Add an account first; every recurring payment is paid from or into one.'}
-        </EmptyDescription>
+        <EmptyTitle>{empty.title}</EmptyTitle>
+        <EmptyDescription>{hasAccount ? empty.description : empty.needsAccount}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         {hasAccount ? (
           <Button onClick={onAdd}>
             <Plus aria-hidden />
-            Add your first recurring payment
+            {empty.addFirst}
           </Button>
         ) : (
           <Button asChild>
-            <Link to="/accounts">Go to accounts</Link>
+            <Link to="/accounts">{empty.goToAccounts}</Link>
           </Button>
         )}
       </EmptyContent>

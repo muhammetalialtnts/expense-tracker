@@ -17,6 +17,7 @@ import { formatMoney } from '@/lib/money'
 
 import { type Budget, useDeleteBudget } from '../api'
 import { formatMonth } from '../budget-month'
+import { useMessages } from '@/i18n/language-context'
 
 interface DeleteBudgetDialogProps {
   budget: Budget
@@ -30,6 +31,7 @@ export function DeleteBudgetDialog({
   categoryLabel,
   onOpenChange,
 }: DeleteBudgetDialogProps) {
+  const { common, budgets } = useMessages()
   const deleteBudget = useDeleteBudget()
   const [error, setError] = useState<string | null>(null)
   const isDeleting = deleteBudget.isPending
@@ -42,7 +44,7 @@ export function DeleteBudgetDialog({
       setError(toServerFormErrors(caught, []).form)
       return
     }
-    toast.success('Budget deleted.')
+    toast.success(budgets.deletedToast)
     onOpenChange(false)
   }
 
@@ -55,18 +57,19 @@ export function DeleteBudgetDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete the {categoryLabel} budget?</AlertDialogTitle>
+          <AlertDialogTitle>{budgets.remove.title(categoryLabel)}</AlertDialogTitle>
           <AlertDialogDescription>
-            The {formatMoney(budget.amount_minor, budget.currency)} budget for{' '}
-            {formatMonth(budget.month)} is removed. Your transactions stay as they are. This can’t
-            be undone.
+            {budgets.remove.description(
+              formatMoney(budget.amount_minor, budget.currency),
+              formatMonth(budget.month),
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error ?? undefined} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>{common.cancel}</AlertDialogCancel>
           <Button variant="destructive" disabled={isDeleting} onClick={() => void onDelete()}>
-            {isDeleting ? 'Deleting…' : 'Delete'}
+            {isDeleting ? common.deleting : common.delete}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

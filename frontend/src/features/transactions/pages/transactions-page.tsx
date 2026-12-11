@@ -34,6 +34,7 @@ import {
   toSearchParams,
   type TransactionFilters,
 } from '../transaction-filters'
+import { useMessages } from '@/i18n/language-context'
 
 const LOADING_ROW_COUNT = 5
 /** Accounts and categories are needed to show names, including archived accounts' old entries. */
@@ -49,6 +50,7 @@ const CLOSED: DialogState = { mode: 'closed' }
 
 export function TransactionsPage() {
   const { user } = useAuth()
+  const { common, transactions: text } = useMessages()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseTransactionFilters(searchParams), [searchParams])
   const transactions = useTransactions(filters)
@@ -106,16 +108,16 @@ export function TransactionsPage() {
     if (isError) {
       return (
         <div className="flex flex-col items-start gap-3">
-          <FormError message="Could not load your transactions." />
+          <FormError message={text.loadFailed} />
           <Button variant="outline" onClick={retry}>
-            Try again
+            {common.tryAgain}
           </Button>
         </div>
       )
     }
     if (isLoading) {
       return (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading transactions">
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-10" />
           ))}
@@ -166,8 +168,8 @@ export function TransactionsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
-          <p className="text-muted-foreground">Everything you spent, earned and moved.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+          <p className="text-muted-foreground">{text.description}</p>
         </div>
         <Button
           disabled={isLoading || !hasActiveAccount}
@@ -176,7 +178,7 @@ export function TransactionsPage() {
           }}
         >
           <Plus aria-hidden />
-          New transaction
+          {text.newTransaction}
         </Button>
       </div>
 
@@ -221,16 +223,17 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ filtered, hasAccount, onAdd, onClear }: EmptyStateProps) {
+  const { empty, filters } = useMessages().transactions
   if (filtered) {
     return (
       <Empty className="border">
         <EmptyHeader>
-          <EmptyTitle>No matching transactions</EmptyTitle>
-          <EmptyDescription>Try other filters, or clear them to see everything.</EmptyDescription>
+          <EmptyTitle>{empty.filteredTitle}</EmptyTitle>
+          <EmptyDescription>{empty.filteredDescription}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" onClick={onClear}>
-            Clear filters
+            {filters.clear}
           </Button>
         </EmptyContent>
       </Empty>
@@ -242,22 +245,18 @@ function EmptyState({ filtered, hasAccount, onAdd, onClear }: EmptyStateProps) {
         <EmptyMedia variant="icon">
           <ArrowLeftRight aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>No transactions yet</EmptyTitle>
-        <EmptyDescription>
-          {hasAccount
-            ? 'Add what you spend and earn to see where your money goes.'
-            : 'Add an account first; every transaction belongs to one.'}
-        </EmptyDescription>
+        <EmptyTitle>{empty.title}</EmptyTitle>
+        <EmptyDescription>{hasAccount ? empty.description : empty.needsAccount}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         {hasAccount ? (
           <Button onClick={onAdd}>
             <Plus aria-hidden />
-            Add your first transaction
+            {empty.addFirst}
           </Button>
         ) : (
           <Button asChild>
-            <Link to="/accounts">Go to accounts</Link>
+            <Link to="/accounts">{empty.goToAccounts}</Link>
           </Button>
         )}
       </EmptyContent>

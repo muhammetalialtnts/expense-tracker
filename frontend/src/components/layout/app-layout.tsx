@@ -3,12 +3,14 @@ import { Outlet } from 'react-router'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { useMessages } from '@/i18n/language-context'
 
 import { AppSidebar } from './app-sidebar'
 import { NavigationTrigger } from './navigation-trigger'
 import { UserMenu } from './user-menu'
 
 export function AppLayout() {
+  const { shell } = useMessages()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -17,7 +19,7 @@ export function AppLayout() {
           <NavigationTrigger />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
           {/* On phones the sidebar (and its app name) is hidden in a sheet. */}
-          <span className="font-semibold md:hidden">Expense Tracker</span>
+          <span className="font-semibold md:hidden">{shell.appName}</span>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <UserMenu />

@@ -15,23 +15,23 @@ import type { components } from '@/lib/api-types'
 import { formatMoney } from '@/lib/money'
 
 import { useCategoryBreakdown } from '../api'
-import { KIND_LABELS, type ReportFilters } from '../report-filters'
+import type { ReportFilters } from '../report-filters'
+import { useMessages } from '@/i18n/language-context'
 
 type Breakdown = components['schemas']['ByCategoryRead']
 
 const CHART_LOADING_CLASS = 'h-64'
 
-export const TABLE_LABEL = 'Category totals'
-
 function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
   const { currency, total_minor: total } = breakdown
+  const { common, charts, reports } = useMessages()
   return (
-    <Table aria-label={TABLE_LABEL}>
+    <Table aria-label={reports.tableLabel}>
       <TableHeader>
         <TableRow>
-          <TableHead>Category</TableHead>
-          <TableHead className="text-right">Amount</TableHead>
-          <TableHead className="text-right">Share</TableHead>
+          <TableHead>{charts.category}</TableHead>
+          <TableHead className="text-right">{charts.amount}</TableHead>
+          <TableHead className="text-right">{charts.share}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -58,7 +58,7 @@ function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
       </TableBody>
       <TableFooter>
         <TableRow>
-          <TableCell>Total</TableCell>
+          <TableCell>{common.total}</TableCell>
           <TableCell className="text-right tabular-nums">{formatMoney(total, currency)}</TableCell>
           <TableCell className="text-right tabular-nums">{formatShare(total, total)}</TableCell>
         </TableRow>
@@ -70,13 +70,14 @@ function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
 /** Totals per top-level category (subcategories included) for the report's filters. */
 export function CategoryBreakdown({ filters }: { filters: ReportFilters }) {
   const breakdown = useCategoryBreakdown(filters)
-  const title = `${KIND_LABELS[filters.kind]} by category`
+  const { reports } = useMessages()
+  const title = reports.breakdownTitle[filters.kind]
   return (
     <DashboardCard title={title}>
       <QueryContent
         query={breakdown}
-        loadingLabel={`Loading ${title.toLowerCase()}`}
-        errorMessage="Could not load the report."
+        loadingLabel={reports.breakdownLoading[filters.kind]}
+        errorMessage={reports.loadFailed}
         loadingRows={1}
         loadingClassName={CHART_LOADING_CLASS}
       >
@@ -86,7 +87,7 @@ export function CategoryBreakdown({ filters }: { filters: ReportFilters }) {
               title={title}
               data={toCategorySpending(data.categories)}
               currency={data.currency}
-              emptyMessage={`No ${KIND_LABELS[filters.kind].toLowerCase()} in this period.`}
+              emptyMessage={reports.emptyPeriod[filters.kind]}
             />
             {data.categories.length > 0 ? <BreakdownTable breakdown={data} /> : null}
           </div>

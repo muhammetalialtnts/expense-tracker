@@ -16,6 +16,7 @@ import {
   type ReportFilters,
   toSearchParams,
 } from '../report-filters'
+import { useMessages } from '@/i18n/language-context'
 
 /** The user's currency first, then every other currency an account (archived too) is in. */
 function useCurrencyOptions(defaultCurrency: string, selected: string): string[] {
@@ -34,6 +35,7 @@ function ReportsContent({
   defaultCurrency: string
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { reports } = useMessages()
   // "This month" follows the user's time zone, like the API's own defaults.
   const defaults = defaultReportFilters(todayInTimeZone(timezone), defaultCurrency)
   const filters = readReportFilters(searchParams, defaults)
@@ -47,7 +49,7 @@ function ReportsContent({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{reports.title}</h1>
           <p className="text-muted-foreground">
             {formatIsoDate(filters.dateFrom)} – {formatIsoDate(filters.dateTo)} · {filters.currency}
           </p>
@@ -55,7 +57,7 @@ function ReportsContent({
         <Button asChild variant="outline">
           <a href={exportCsvUrl(env.apiUrl, filters)} download>
             <Download aria-hidden />
-            Download CSV
+            {reports.downloadCsv}
           </a>
         </Button>
       </div>
@@ -73,10 +75,7 @@ function ReportsContent({
 
       <CategoryBreakdown filters={filters} />
 
-      <p className="text-sm text-muted-foreground">
-        The CSV has every transaction in this date range, in all accounts and currencies, and opens
-        in Excel or any spreadsheet.
-      </p>
+      <p className="text-sm text-muted-foreground">{reports.csvNote}</p>
     </div>
   )
 }

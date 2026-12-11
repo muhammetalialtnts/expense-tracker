@@ -10,72 +10,26 @@ import {
   Wallet,
 } from 'lucide-react'
 
+import type { Messages } from '@/i18n/messages'
+
+export type NavPage = Exclude<keyof Messages['shell']['nav'], 'label'>
+
 export interface NavItem {
-  title: string
+  /** Key of the page's title in `messages.shell.nav`. */
+  page: NavPage
   path: string
   icon: LucideIcon
-  description: string
-  /** Task in TASKS.md that builds the real page; shown on the placeholder until then. */
-  plannedIn: string
 }
 
 export const navItems: readonly NavItem[] = [
-  {
-    title: 'Dashboard',
-    path: '/',
-    icon: LayoutDashboard,
-    description: 'Your spending, income and budgets at a glance.',
-    plannedIn: 'T-052',
-  },
-  {
-    title: 'Transactions',
-    path: '/transactions',
-    icon: ArrowLeftRight,
-    description: 'Every expense, income and transfer.',
-    plannedIn: 'T-025',
-  },
-  {
-    title: 'Recurring',
-    path: '/recurring',
-    icon: Repeat,
-    description: 'Subscriptions, rent and other repeating payments.',
-    plannedIn: 'T-034',
-  },
-  {
-    title: 'Budgets',
-    path: '/budgets',
-    icon: PiggyBank,
-    description: 'Monthly limits per category.',
-    plannedIn: 'T-041',
-  },
-  {
-    title: 'Accounts',
-    path: '/accounts',
-    icon: Wallet,
-    description: 'Cash, bank accounts and credit cards.',
-    plannedIn: 'T-023',
-  },
-  {
-    title: 'Categories',
-    path: '/categories',
-    icon: Tags,
-    description: 'How your money is grouped.',
-    plannedIn: 'T-024',
-  },
-  {
-    title: 'Reports',
-    path: '/reports',
-    icon: ChartColumn,
-    description: 'Breakdowns over any date range, with CSV export.',
-    plannedIn: 'T-053',
-  },
-  {
-    title: 'Settings',
-    path: '/settings',
-    icon: Settings,
-    description: 'Profile, currency, timezone and password.',
-    plannedIn: 'T-014',
-  },
+  { page: 'dashboard', path: '/', icon: LayoutDashboard },
+  { page: 'transactions', path: '/transactions', icon: ArrowLeftRight },
+  { page: 'recurring', path: '/recurring', icon: Repeat },
+  { page: 'budgets', path: '/budgets', icon: PiggyBank },
+  { page: 'accounts', path: '/accounts', icon: Wallet },
+  { page: 'categories', path: '/categories', icon: Tags },
+  { page: 'reports', path: '/reports', icon: ChartColumn },
+  { page: 'settings', path: '/settings', icon: Settings },
 ]
 
 export function isNavItemActive(pathname: string, itemPath: string): boolean {

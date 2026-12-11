@@ -1,5 +1,6 @@
 import { toServerFormErrors } from '@/features/auth/form-errors'
 import { ApiError } from '@/lib/api-client'
+import { currentMessages } from '@/i18n/current'
 
 export const RecurringErrorCode = {
   invalid: 'INVALID_RECURRING_PAYMENT',
@@ -9,13 +10,14 @@ export const RecurringErrorCode = {
 } as const
 
 /** The `409`s mean the page was out of date; the list refreshes itself after them. */
-const MESSAGES: Record<string, string> = {
-  [RecurringErrorCode.notActive]:
-    'This payment is no longer active, so it can’t be paid or paused. The list has been refreshed.',
-  [RecurringErrorCode.notPaused]:
-    'This payment isn’t paused any more, so it can’t be resumed. The list has been refreshed.',
-  [RecurringErrorCode.alreadyPosted]:
-    'This due date has already been paid, perhaps automatically. The list has been refreshed.',
+function conflictMessage(code: string): string | undefined {
+  const { errors } = currentMessages().recurring
+  const messages: Record<string, string> = {
+    [RecurringErrorCode.notActive]: errors.notActive,
+    [RecurringErrorCode.notPaused]: errors.notPaused,
+    [RecurringErrorCode.alreadyPosted]: errors.alreadyPosted,
+  }
+  return messages[code]
 }
 
 /**
@@ -25,7 +27,7 @@ const MESSAGES: Record<string, string> = {
  */
 export function recurringErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    const message = MESSAGES[error.code]
+    const message = conflictMessage(error.code)
     if (message) return message
     if (error.code === RecurringErrorCode.invalid) return error.message
   }

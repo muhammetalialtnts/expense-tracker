@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useLogout } from '@/features/auth/hooks/use-logout'
+import { useMessages } from '@/i18n/language-context'
 
 const MAX_INITIALS = 2
 
@@ -31,12 +32,13 @@ function getInitials(name: string, email: string): string {
 export function UserMenu() {
   const { user } = useAuth()
   const { logout, isPending } = useLogout()
+  const { userMenu } = useMessages().shell
   if (!user) return null
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="User menu">
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label={userMenu.label}>
           <Avatar className="size-8">
             <AvatarFallback>{getInitials(user.name, user.email)}</AvatarFallback>
           </Avatar>
@@ -51,12 +53,12 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link to="/settings">
             <Settings aria-hidden />
-            Settings
+            {userMenu.settings}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem disabled={isPending} onSelect={() => void logout()}>
           <LogOut aria-hidden />
-          Log out
+          {userMenu.logOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

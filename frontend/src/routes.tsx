@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
 import { AppLayout } from '@/components/layout/app-layout'
-import { navItems } from '@/config/navigation'
+import { type NavPage, navItems } from '@/config/navigation'
 import { AccountsPage } from '@/features/accounts/pages/accounts-page'
 import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
@@ -16,24 +16,20 @@ import { RegisterPage } from '@/features/auth/pages/register-page'
 import { LOGIN_PATH, REGISTER_PATH } from '@/features/auth/return-path'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
 import { NotFoundPage } from '@/pages/not-found-page'
-import { PlaceholderPage } from '@/pages/placeholder-page'
 
-// Each feature task swaps its placeholder for the real page here, keyed by the nav item's path.
-const builtPages: Partial<Record<string, ReactNode>> = {
-  '/': <DashboardPage />,
-  '/accounts': <AccountsPage />,
-  '/budgets': <BudgetsPage />,
-  '/categories': <CategoriesPage />,
-  '/recurring': <RecurringPage />,
-  '/reports': <ReportsPage />,
-  '/transactions': <TransactionsPage />,
-  '/settings': <SettingsPage />,
+const pages: Record<NavPage, ReactNode> = {
+  dashboard: <DashboardPage />,
+  accounts: <AccountsPage />,
+  budgets: <BudgetsPage />,
+  categories: <CategoriesPage />,
+  recurring: <RecurringPage />,
+  reports: <ReportsPage />,
+  transactions: <TransactionsPage />,
+  settings: <SettingsPage />,
 }
 
 const pageRoutes: RouteObject[] = navItems.map((item) => {
-  const element = builtPages[item.path] ?? (
-    <PlaceholderPage title={item.title} description={item.description} plannedIn={item.plannedIn} />
-  )
+  const element = pages[item.page]
   return item.path === '/' ? { index: true, element } : { path: item.path, element }
 })
 

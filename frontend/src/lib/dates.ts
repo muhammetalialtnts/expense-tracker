@@ -4,6 +4,8 @@
  * previous day in western time zones.
  */
 
+import { currentLocale } from '@/i18n/current'
+
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** `"2026-02-30"` → `false`: right shape and a real calendar day. */
@@ -41,9 +43,9 @@ export function isoToLocalDate(iso: string): Date {
   return new Date(year, month - 1, day)
 }
 
-/** `"2026-03-31"` → `"31 Mar 2026"` (in the browser's language). */
+/** `"2026-03-31"` → `"31 Mar 2026"` (in the interface language). */
 export function formatIsoDate(iso: string, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -52,14 +54,16 @@ export function formatIsoDate(iso: string, locale?: string): string {
 
 /** `"2026-03-01"` → `"Mar 2026"`, for monthly chart buckets. */
 export function formatIsoMonth(iso: string, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
-    isoToLocalDate(iso),
-  )
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
+    month: 'short',
+    year: 'numeric',
+  }).format(isoToLocalDate(iso))
 }
 
 /** `"2026-03-31"` → `"31 Mar"`, for daily chart points where the year is clear from context. */
 export function formatIsoDayMonth(iso: string, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    isoToLocalDate(iso),
-  )
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
+    day: 'numeric',
+    month: 'short',
+  }).format(isoToLocalDate(iso))
 }

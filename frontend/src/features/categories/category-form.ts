@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { Category, CategoryCreate, CategoryKind, CategoryUpdate } from './api'
+import { localized } from '@/i18n/current'
 
 /** Same limits and patterns as the backend (`app/models/category.py`). */
 export const CATEGORY_NAME_MAX_LENGTH = 50
@@ -16,11 +17,23 @@ export const categoryFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Enter a name.')
-    .max(CATEGORY_NAME_MAX_LENGTH, `Use at most ${String(CATEGORY_NAME_MAX_LENGTH)} characters.`),
+    .min(
+      1,
+      localized((m) => m.common.validation.enterName),
+    )
+    .max(
+      CATEGORY_NAME_MAX_LENGTH,
+      localized((m) => m.common.validation.maxCharacters(CATEGORY_NAME_MAX_LENGTH)),
+    ),
   kind: z.enum(['expense', 'income']),
-  color: z.string().regex(COLOR_PATTERN, 'Choose a colour.'),
-  icon: z.string().regex(ICON_PATTERN, 'Choose an icon.'),
+  color: z.string().regex(
+    COLOR_PATTERN,
+    localized((m) => m.categories.form.chooseColour),
+  ),
+  icon: z.string().regex(
+    ICON_PATTERN,
+    localized((m) => m.categories.form.chooseIcon),
+  ),
   /** A top-level category id, or `TOP_LEVEL`. */
   parent: z.string(),
 })

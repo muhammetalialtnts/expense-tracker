@@ -20,6 +20,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth'
 import { type Account, useAccounts, useUpdateAccount } from '../api'
 import { AccountCard } from '../components/account-card'
 import { AccountFormDialog } from '../components/account-form-dialog'
+import { useMessages } from '@/i18n/language-context'
 
 const LOADING_CARD_COUNT = 3
 const GRID_CLASSES = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
@@ -29,6 +30,7 @@ type DialogState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; acc
 
 export function AccountsPage() {
   const { user } = useAuth()
+  const { common, accounts: text } = useMessages()
   const [showArchived, setShowArchived] = useState(false)
   const [dialog, setDialog] = useState<DialogState>({ mode: 'closed' })
   const accounts = useAccounts(showArchived)
@@ -45,9 +47,10 @@ export function AccountsPage() {
       { id: account.id, body: { is_archived: isArchiving } },
       {
         onSuccess: () => {
-          toast.success(`${account.name} ${isArchiving ? 'archived' : 'restored'}.`, {
+          const message = isArchiving ? text.archivedToast : text.restoredToast
+          toast.success(message(account.name), {
             action: {
-              label: 'Undo',
+              label: common.undo,
               onClick: () => {
                 updateAccount.mutate({ id: account.id, body: { is_archived: !isArchiving } })
               },
@@ -55,7 +58,7 @@ export function AccountsPage() {
           })
         },
         onError: () => {
-          toast.error(`Could not ${isArchiving ? 'archive' : 'restore'} ${account.name}.`)
+          toast.error((isArchiving ? text.archiveFailed : text.restoreFailed)(account.name))
         },
       },
     )
@@ -67,32 +70,32 @@ export function AccountsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
-          <p className="text-muted-foreground">Cash, bank accounts and credit cards.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+          <p className="text-muted-foreground">{text.description}</p>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Switch id={switchId} checked={showArchived} onCheckedChange={setShowArchived} />
-            <Label htmlFor={switchId}>Show archived</Label>
+            <Label htmlFor={switchId}>{text.showArchived}</Label>
           </div>
           <Button onClick={openCreate}>
             <Plus aria-hidden />
-            New account
+            {text.newAccount}
           </Button>
         </div>
       </div>
 
       {accounts.isPending ? (
-        <div className={GRID_CLASSES} aria-busy="true" aria-label="Loading accounts">
+        <div className={GRID_CLASSES} aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_CARD_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-36 rounded-xl" />
           ))}
         </div>
       ) : accounts.isError ? (
         <div className="flex flex-col items-start gap-3">
-          <FormError message="Could not load your accounts." />
+          <FormError message={text.loadFailed} />
           <Button variant="outline" onClick={() => void accounts.refetch()}>
-            Try again
+            {common.tryAgain}
           </Button>
         </div>
       ) : accounts.data.data.length === 0 ? (
@@ -101,15 +104,13 @@ export function AccountsPage() {
             <EmptyMedia variant="icon">
               <Wallet aria-hidden />
             </EmptyMedia>
-            <EmptyTitle>{showArchived ? 'No accounts' : 'No active accounts'}</EmptyTitle>
-            <EmptyDescription>
-              Add your cash, bank accounts and cards to start tracking balances.
-            </EmptyDescription>
+            <EmptyTitle>{showArchived ? text.emptyAll : text.emptyActive}</EmptyTitle>
+            <EmptyDescription>{text.emptyDescription}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={openCreate}>
               <Plus aria-hidden />
-              Add your first account
+              {text.addFirst}
             </Button>
           </EmptyContent>
         </Empty>

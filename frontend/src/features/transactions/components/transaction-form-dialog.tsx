@@ -25,7 +25,6 @@ import type { Category } from '@/features/categories/api'
 import { ApiError } from '@/lib/api-client'
 
 import { type Transaction, useCreateTransaction, useUpdateTransaction } from '../api'
-import { TYPE_LABELS } from '../transaction-display'
 import { TRANSACTION_TYPES } from '../transaction-filters'
 import {
   getAccountOptions,
@@ -38,6 +37,7 @@ import {
   toTransactionFormValues,
   toTransactionUpdate,
 } from '../transaction-form'
+import { useMessages } from '@/i18n/language-context'
 
 const INVALID_TRANSACTION = 'INVALID_TRANSACTION'
 
@@ -60,6 +60,8 @@ export function TransactionFormDialog({
   today,
 }: TransactionFormDialogProps) {
   const isEditing = transaction !== null
+  const { common, transactions: text } = useMessages()
+  const { form: formText } = text
   const createTransaction = useCreateTransaction()
   const updateTransaction = useUpdateTransaction()
   const schema = useMemo(() => makeTransactionSchema(accounts), [accounts])
@@ -96,11 +98,11 @@ export function TransactionFormDialog({
         const changes = toTransactionUpdate(values, transaction, accounts)
         if (Object.keys(changes).length > 0) {
           await updateTransaction.mutateAsync({ id: transaction.id, body: changes })
-          toast.success('Transaction saved.')
+          toast.success(text.savedToast)
         }
       } else {
         await createTransaction.mutateAsync(toTransactionCreate(values, accounts))
-        toast.success(`${TYPE_LABELS[values.type]} added.`)
+        toast.success(text.addedToast(text.types[values.type]))
       }
       onOpenChange(false)
     } catch (error) {
@@ -125,21 +127,17 @@ export function TransactionFormDialog({
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <DialogHeader>
-              <DialogTitle>
-                {isEditing ? `Edit ${TYPE_LABELS[type].toLowerCase()}` : 'New transaction'}
-              </DialogTitle>
+              <DialogTitle>{isEditing ? formText.editTitle[type] : formText.newTitle}</DialogTitle>
               <DialogDescription>
-                {isEditing
-                  ? 'The type can’t be changed; delete it and add a new one instead.'
-                  : 'Money spent, received, or moved between your accounts.'}
+                {isEditing ? formText.editDescription : formText.newDescription}
               </DialogDescription>
             </DialogHeader>
             {isEditing ? null : (
               <Tabs value={type} onValueChange={changeType}>
-                <TabsList className="w-full" aria-label="Transaction type">
+                <TabsList className="w-full" aria-label={formText.typeLabel}>
                   {TRANSACTION_TYPES.map((option) => (
                     <TabsTrigger key={option} value={option}>
-                      {TYPE_LABELS[option]}
+                      {text.types[option]}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -148,58 +146,58 @@ export function TransactionFormDialog({
             <SelectField
               control={form.control}
               name="account_id"
-              label={type === 'transfer' ? 'From account' : 'Account'}
+              label={type === 'transfer' ? formText.fromAccount : formText.account}
               options={accountOptions}
-              placeholder="Choose an account"
+              placeholder={formText.chooseAccount}
             />
             {type === 'transfer' ? (
               <SelectField
                 control={form.control}
                 name="to_account_id"
-                label="To account"
+                label={formText.toAccount}
                 options={targetOptions}
-                placeholder="Choose an account"
-                description="Transfers are only possible between accounts in the same currency."
+                placeholder={formText.chooseAccount}
+                description={formText.transferHint}
               />
             ) : (
               <SelectField
                 control={form.control}
                 name="category_id"
-                label="Category"
+                label={formText.category}
                 options={categoryOptions}
-                placeholder="Choose a category"
+                placeholder={formText.chooseCategory}
               />
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}
                 name="amount"
-                label={currency ? `Amount (${currency})` : 'Amount'}
+                label={currency ? formText.amountIn(currency) : formText.amount}
                 autoComplete="off"
               />
-              <DateField control={form.control} name="occurred_on" label="Date" />
+              <DateField control={form.control} name="occurred_on" label={formText.date} />
             </div>
             <TextField
               control={form.control}
               name="payee"
-              label={type === 'income' ? 'From (optional)' : 'Payee (optional)'}
+              label={type === 'income' ? formText.from : formText.payee}
               autoComplete="off"
             />
             <TextField
               control={form.control}
               name="note"
-              label="Note (optional)"
+              label={formText.note}
               autoComplete="off"
             />
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
-                  Cancel
+                  {common.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting || accountOptions.length === 0}>
-                {isSubmitting ? 'Saving…' : isEditing ? 'Save changes' : 'Add transaction'}
+                {isSubmitting ? common.saving : isEditing ? common.saveChanges : formText.submit}
               </Button>
             </DialogFooter>
           </FieldGroup>

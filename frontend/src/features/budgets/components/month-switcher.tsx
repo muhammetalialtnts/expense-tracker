@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 import { addMonths, formatMonth, isMonth } from '../budget-month'
+import { useMessages } from '@/i18n/language-context'
 
 interface MonthSwitcherProps {
   month: string
@@ -13,15 +14,16 @@ interface MonthSwitcherProps {
 
 /** Previous / next month and a jump back to this month. */
 export function MonthSwitcher({ month, currentMonth, onChange }: MonthSwitcherProps) {
+  const text = useMessages().budgets.month
   const previous = addMonths(month, -1)
   const next = addMonths(month, 1)
 
   return (
-    <nav aria-label="Budget month" className="flex flex-wrap items-center gap-2">
+    <nav aria-label={text.label} className="flex flex-wrap items-center gap-2">
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Previous month, ${formatMonth(previous)}`}
+        aria-label={text.previous(formatMonth(previous))}
         disabled={!isMonth(previous)}
         onClick={() => {
           onChange(previous)
@@ -35,7 +37,7 @@ export function MonthSwitcher({ month, currentMonth, onChange }: MonthSwitcherPr
       <Button
         variant="outline"
         size="icon"
-        aria-label={`Next month, ${formatMonth(next)}`}
+        aria-label={text.next(formatMonth(next))}
         disabled={!isMonth(next)}
         onClick={() => {
           onChange(next)
@@ -50,7 +52,7 @@ export function MonthSwitcher({ month, currentMonth, onChange }: MonthSwitcherPr
           onChange(currentMonth)
         }}
       >
-        This month
+        {text.current}
       </Button>
     </nav>
   )

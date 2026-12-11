@@ -16,7 +16,8 @@ import { toServerFormErrors } from '@/features/auth/form-errors'
 import { formatIsoDate } from '@/lib/dates'
 
 import { type Transaction, useDeleteTransaction } from '../api'
-import { formatTransactionAmount, TYPE_LABELS } from '../transaction-display'
+import { formatTransactionAmount } from '../transaction-display'
+import { useMessages } from '@/i18n/language-context'
 
 interface DeleteTransactionDialogProps {
   transaction: Transaction
@@ -30,7 +31,7 @@ export function DeleteTransactionDialog({
   const deleteTransaction = useDeleteTransaction()
   const [error, setError] = useState<string | null>(null)
   const isDeleting = deleteTransaction.isPending
-  const label = TYPE_LABELS[transaction.type].toLowerCase()
+  const { common, transactions: text } = useMessages()
 
   const onDelete = async () => {
     setError(null)
@@ -40,7 +41,7 @@ export function DeleteTransactionDialog({
       setError(toServerFormErrors(caught, []).form)
       return
     }
-    toast.success(`${TYPE_LABELS[transaction.type]} deleted.`)
+    toast.success(text.deletedToast(text.types[transaction.type]))
     onOpenChange(false)
   }
 
@@ -53,21 +54,22 @@ export function DeleteTransactionDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this {label}?</AlertDialogTitle>
+          <AlertDialogTitle>{text.remove.title(text.typeNouns[transaction.type])}</AlertDialogTitle>
           <AlertDialogDescription>
-            {formatTransactionAmount(transaction)} on {formatIsoDate(transaction.occurred_on)}
+            {text.remove.summary(
+              formatTransactionAmount(transaction),
+              formatIsoDate(transaction.occurred_on),
+            )}
             {transaction.payee ? `, ${transaction.payee}` : ''}.{' '}
-            {transaction.type === 'transfer'
-              ? 'Both accounts’ balances go back to how they were. '
-              : ''}
-            This can’t be undone.
+            {transaction.type === 'transfer' ? text.remove.transferNote : ''}
+            {text.remove.cannotUndo}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error ?? undefined} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>{common.cancel}</AlertDialogCancel>
           <Button variant="destructive" disabled={isDeleting} onClick={() => void onDelete()}>
-            {isDeleting ? 'Deleting…' : 'Delete'}
+            {isDeleting ? common.deleting : common.delete}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { navItems } from '@/config/navigation'
+import { MESSAGES } from '@/i18n/messages'
 import { errorResult, mockApi, mockSignedIn, okResult, testUser } from '@/test/api-mock'
 import { renderApp } from '@/test/render'
 
@@ -19,7 +20,9 @@ describe('app shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     for (const item of navItems) {
-      expect(within(nav).getByRole('link', { name: item.title })).toBeInTheDocument()
+      expect(
+        within(nav).getByRole('link', { name: MESSAGES.en.shell.nav[item.page] }),
+      ).toBeInTheDocument()
     }
   })
 

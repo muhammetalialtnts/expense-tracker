@@ -39,18 +39,16 @@ import {
 } from '../budget-form'
 import { formatMonth } from '../budget-month'
 import { BudgetCategoryField } from './budget-category-field'
+import { useMessages } from '@/i18n/language-context'
+import type { Messages } from '@/i18n/messages'
 
 type BudgetField = (typeof BUDGET_FIELDS)[number]
 
-const CODE_FIELDS: CodeFieldErrors<BudgetField> = {
-  BUDGET_ALREADY_EXISTS: {
-    field: 'category_id',
-    message: 'This category already has a budget this month. Edit that one instead.',
-  },
-  INVALID_BUDGET: {
-    field: 'category_id',
-    message: 'Choose one of your expense categories.',
-  },
+function codeFields(text: Messages['budgets']['form']): CodeFieldErrors<BudgetField> {
+  return {
+    BUDGET_ALREADY_EXISTS: { field: 'category_id', message: text.alreadyExists },
+    INVALID_BUDGET: { field: 'category_id', message: text.invalidCategory },
+  }
 }
 
 interface BudgetFormDialogProps {
@@ -74,6 +72,8 @@ export function BudgetFormDialog({
   categoryOptions,
   defaultCurrency,
 }: BudgetFormDialogProps) {
+  const { common, budgets, transactions } = useMessages()
+  const text = budgets.form
   const isEditing = budget !== null
   const createBudget = useCreateBudget()
   const updateBudget = useUpdateBudget()
@@ -92,15 +92,15 @@ export function BudgetFormDialog({
         const changes = toBudgetUpdate(values, budget)
         if (Object.keys(changes).length > 0) {
           await updateBudget.mutateAsync({ id: budget.id, body: changes })
-          toast.success('Budget saved.')
+          toast.success(budgets.savedToast)
         }
       } else {
         await createBudget.mutateAsync(toBudgetCreate(values, month))
-        toast.success('Budget added.')
+        toast.success(budgets.addedToast)
       }
       onOpenChange(false)
     } catch (error) {
-      applyServerErrors(form.setError, error, BUDGET_FIELDS, CODE_FIELDS)
+      applyServerErrors(form.setError, error, BUDGET_FIELDS, codeFields(text))
     }
   })
 
@@ -117,41 +117,35 @@ export function BudgetFormDialog({
           <FieldGroup>
             <DialogHeader>
               <DialogTitle>
-                {isEditing ? `Edit ${categoryLabel} budget` : `New budget for ${monthName}`}
+                {isEditing ? text.editTitle(categoryLabel) : text.newTitle(monthName)}
               </DialogTitle>
               <DialogDescription>
-                {isEditing
-                  ? `${monthName}, in ${budget.currency}. Only the amount and rollover can change.`
-                  : 'A spending limit for one expense category. Its subcategories count too.'}
+                {isEditing ? text.editDescription(monthName, budget.currency) : text.newDescription}
               </DialogDescription>
             </DialogHeader>
             {isEditing ? null : (
               <BudgetCategoryField
                 control={form.control}
                 options={categoryOptions}
-                description={
-                  categoryOptions.length === 0
-                    ? 'Every expense category already has a budget this month.'
-                    : 'Categories that already have a budget this month aren’t listed.'
-                }
+                description={categoryOptions.length === 0 ? text.allBudgeted : text.hidesBudgeted}
               />
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}
                 name="amount"
-                label={`Amount (${isEditing ? budget.currency : currency})`}
+                label={transactions.form.amountIn(isEditing ? budget.currency : currency)}
                 autoComplete="off"
               />
               {isEditing ? null : (
                 <ComboboxField
                   control={form.control}
                   name="currency"
-                  label="Currency"
+                  label={common.currency}
                   options={currencyOptions}
-                  searchPlaceholder="Search currencies…"
-                  emptyMessage="No currency found."
-                  description="Only spending in this currency counts."
+                  searchPlaceholder={common.searchCurrencies}
+                  emptyMessage={common.noCurrency}
+                  description={text.currencyHint}
                 />
               )}
             </div>
@@ -160,14 +154,14 @@ export function BudgetFormDialog({
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
-                  Cancel
+                  {common.cancel}
                 </Button>
               </DialogClose>
               <Button
                 type="submit"
                 disabled={isSubmitting || (!isEditing && categoryOptions.length === 0)}
               >
-                {isSubmitting ? 'Saving…' : isEditing ? 'Save changes' : 'Add budget'}
+                {isSubmitting ? common.saving : isEditing ? common.saveChanges : text.submit}
               </Button>
             </DialogFooter>
           </FieldGroup>
@@ -182,6 +176,7 @@ interface RolloverFieldProps {
 }
 
 function RolloverField({ control }: RolloverFieldProps) {
+  const text = useMessages().budgets.form
   const id = useId()
   const descriptionId = `${id}-description`
   return (
@@ -191,10 +186,8 @@ function RolloverField({ control }: RolloverFieldProps) {
       render={({ field }) => (
         <Field orientation="horizontal">
           <FieldContent>
-            <FieldLabel htmlFor={id}>Roll over unspent money</FieldLabel>
-            <FieldDescription id={descriptionId}>
-              What’s left of last month’s budget for this category is added to this one.
-            </FieldDescription>
+            <FieldLabel htmlFor={id}>{text.rollover}</FieldLabel>
+            <FieldDescription id={descriptionId}>{text.rolloverHint}</FieldDescription>
           </FieldContent>
           <Switch
             ref={field.ref}

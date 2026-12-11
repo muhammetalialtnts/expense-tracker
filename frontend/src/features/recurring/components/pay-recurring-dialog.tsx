@@ -30,6 +30,7 @@ import {
   toPayFormValues,
   toRecurringPay,
 } from '../recurring-form'
+import { useMessages } from '@/i18n/language-context'
 
 /** Shown in the form instead of field errors: the payment changed under the page. */
 const CONFLICT_CODES: ReadonlySet<string> = new Set([
@@ -47,6 +48,7 @@ interface PayRecurringDialogProps {
 
 /** "Mark as paid": records the occurrence due on `next_due_date` as a transaction. */
 export function PayRecurringDialog({ payment, today, onOpenChange }: PayRecurringDialogProps) {
+  const { common, recurring: text, transactions } = useMessages()
   const payRecurring = usePayRecurringPayment()
   const schema = useMemo(() => makePaySchema(payment.currency), [payment.currency])
   const form = useForm<PayFormValues>({
@@ -69,7 +71,7 @@ export function PayRecurringDialog({ payment, today, onOpenChange }: PayRecurrin
       applyServerErrors(form.setError, error, PAY_FIELDS)
       return
     }
-    toast.success(`${payment.name} marked as paid.`)
+    toast.success(text.paidToast(payment.name))
     onOpenChange(false)
   })
 
@@ -84,31 +86,31 @@ export function PayRecurringDialog({ payment, today, onOpenChange }: PayRecurrin
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <DialogHeader>
-              <DialogTitle>Mark {payment.name} as paid</DialogTitle>
+              <DialogTitle>{text.pay.title(payment.name)}</DialogTitle>
               <DialogDescription>
                 {payment.next_due_date
-                  ? `Records the payment due ${formatIsoDate(payment.next_due_date)} as a transaction, then moves on to the next due date.`
-                  : 'Records the payment as a transaction.'}
+                  ? text.pay.dueDescription(formatIsoDate(payment.next_due_date))
+                  : text.pay.description}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}
                 name="amount"
-                label={`Amount (${payment.currency})`}
+                label={transactions.form.amountIn(payment.currency)}
                 autoComplete="off"
               />
-              <DateField control={form.control} name="occurred_on" label="Paid on" />
+              <DateField control={form.control} name="occurred_on" label={text.pay.paidOn} />
             </div>
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
-                  Cancel
+                  {common.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : 'Mark as paid'}
+                {isSubmitting ? common.saving : text.pay.submit}
               </Button>
             </DialogFooter>
           </FieldGroup>

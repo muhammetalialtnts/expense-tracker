@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { useMessages } from '@/i18n/language-context'
 
 interface AuthCardProps {
   title: string
@@ -19,11 +20,12 @@ interface AuthCardProps {
 
 /** Centered card shared by the sign-in and sign-up pages, shown outside the app layout. */
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+  const { shell } = useMessages()
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6">
       <div className="flex items-center gap-2 font-semibold">
         <Wallet className="size-5" aria-hidden />
-        Expense Tracker
+        {shell.appName}
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>

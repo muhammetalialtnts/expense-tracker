@@ -3,11 +3,14 @@ import { z } from 'zod'
 import type { Account } from '@/features/accounts/api'
 import type { Category } from '@/features/categories/api'
 import { isIsoDate } from '@/lib/dates'
-import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
 import type { Transaction, TransactionCreate, TransactionType, TransactionUpdate } from './api'
 import { getCategoryLabels } from './transaction-display'
 import { TRANSACTION_TYPES } from './transaction-filters'
+
+import { currentLocale, currentMessages, localized } from '@/i18n/current'
+import { positiveAmountMessage } from '@/lib/amount-messages'
 
 /** Same limits as the backend (`app/models/transaction.py`). */
 export const PAYEE_MAX_LENGTH = 100
@@ -26,31 +29,40 @@ export const TRANSACTION_FIELDS = [
 
 const baseSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
-  account_id: z.string().min(1, 'Choose an account.'),
+  account_id: z.string().min(
+    1,
+    localized((m) => m.common.validation.chooseAccount),
+  ),
   /** Transfers only; empty otherwise. */
   to_account_id: z.string(),
   /** Expenses and income only; empty for transfers. */
   category_id: z.string(),
   /** As typed, e.g. "12.50". */
   amount: z.string(),
-  occurred_on: z.string().refine(isIsoDate, 'Choose a date.'),
+  occurred_on: z.string().refine(
+    isIsoDate,
+    localized((m) => m.common.validation.chooseDate),
+  ),
   payee: z
     .string()
     .trim()
-    .max(PAYEE_MAX_LENGTH, `Use at most ${String(PAYEE_MAX_LENGTH)} characters.`),
+    .max(
+      PAYEE_MAX_LENGTH,
+      localized((m) => m.common.validation.maxCharacters(PAYEE_MAX_LENGTH)),
+    ),
   note: z
     .string()
     .trim()
-    .max(NOTE_MAX_LENGTH, `Use at most ${String(NOTE_MAX_LENGTH)} characters.`),
+    .max(
+      NOTE_MAX_LENGTH,
+      localized((m) => m.common.validation.maxCharacters(NOTE_MAX_LENGTH)),
+    ),
 })
 
 export type TransactionFormValues = z.infer<typeof baseSchema>
 
 function amountMessage(currency: string): string {
-  const decimals = currencyExponent(currency)
-  return decimals === 0
-    ? 'Enter an amount above zero, like 1250.'
-    : `Enter an amount above zero with up to ${String(decimals)} decimals, like 12.50.`
+  return positiveAmountMessage(currency, { whole: '1250', decimal: '12.50' })
 }
 
 /**
@@ -72,16 +84,24 @@ export function makeTransactionSchema(accounts: readonly Account[]) {
     }
     if (values.type === 'transfer') {
       if (!values.to_account_id) {
-        context.addIssue({ code: 'custom', path: ['to_account_id'], message: 'Choose an account.' })
+        context.addIssue({
+          code: 'custom',
+          path: ['to_account_id'],
+          message: currentMessages().common.validation.chooseAccount,
+        })
       } else if (values.to_account_id === values.account_id) {
         context.addIssue({
           code: 'custom',
           path: ['to_account_id'],
-          message: 'Choose a different account.',
+          message: currentMessages().transactions.form.differentAccount,
         })
       }
     } else if (!values.category_id) {
-      context.addIssue({ code: 'custom', path: ['category_id'], message: 'Choose a category.' })
+      context.addIssue({
+        code: 'custom',
+        path: ['category_id'],
+        message: currentMessages().common.validation.chooseCategory,
+      })
     }
   })
 }
@@ -199,5 +219,5 @@ export function getCategoryOptions(
   return categories
     .filter((category) => category.kind === kind)
     .map((category) => ({ value: category.id, label: labels.get(category.id) ?? category.name }))
-    .sort((a, b) => a.label.localeCompare(b.label))
+    .sort((a, b) => a.label.localeCompare(b.label, currentLocale()))
 }

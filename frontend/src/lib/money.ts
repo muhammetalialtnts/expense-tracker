@@ -6,6 +6,8 @@
  * error can creep into what users see.
  */
 
+import { currentLocale } from '@/i18n/current'
+
 /** Number of decimal places the currency uses (2 for USD, 0 for JPY, 3 for KWD). */
 export function currencyExponent(currency: string): number {
   const formatter = new Intl.NumberFormat('en', { style: 'currency', currency })
@@ -30,7 +32,7 @@ export function minorUnitsToDecimalString(amountMinor: number, currency: string)
 }
 
 interface FormatMoneyOptions {
-  /** BCP 47 locale; defaults to the browser's. */
+  /** BCP 47 locale; defaults to the interface language's. */
   locale?: string
   /** `"+12.00"` style for incomes, etc. */
   signDisplay?: Intl.NumberFormatOptions['signDisplay']
@@ -44,7 +46,7 @@ export function formatMoney(
   currency: string,
   { locale, signDisplay, notation }: FormatMoneyOptions = {},
 ): string {
-  const formatter = new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(locale ?? currentLocale(), {
     style: 'currency',
     currency,
     ...(signDisplay && { signDisplay }),

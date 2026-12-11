@@ -6,11 +6,6 @@ import { isIsoDate } from '@/lib/dates'
 export const REPORT_KINDS = ['expense', 'income'] as const
 export type ReportKind = (typeof REPORT_KINDS)[number]
 
-export const KIND_LABELS: Record<ReportKind, string> = {
-  expense: 'Expenses',
-  income: 'Income',
-}
-
 export interface ReportFilters {
   /** Inclusive ISO date. */
   dateFrom: string

@@ -27,6 +27,8 @@ import { BudgetFormDialog } from '../components/budget-form-dialog'
 import { BudgetSummary } from '../components/budget-summary'
 import { DeleteBudgetDialog } from '../components/delete-budget-dialog'
 import { MonthSwitcher } from '../components/month-switcher'
+import { currentLocale } from '@/i18n/current'
+import { useMessages } from '@/i18n/language-context'
 
 const LOADING_CARD_COUNT = 4
 
@@ -51,6 +53,7 @@ interface BudgetsViewProps {
 }
 
 function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
+  const { common, budgets: text } = useMessages()
   const currentMonth = monthOfDate(todayInTimeZone(timeZone))
   const [searchParams, setSearchParams] = useSearchParams()
   const month = readMonthParam(searchParams, currentMonth)
@@ -83,12 +86,15 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
     [categoryList],
   )
   const labels = useMemo(() => getCategoryLabels(categoryList), [categoryList])
-  const labelOf = useCallback((id: string) => labels.get(id) ?? 'Deleted category', [labels])
+  const labelOf = useCallback(
+    (id: string) => labels.get(id) ?? text.deletedCategory,
+    [labels, text.deletedCategory],
+  )
   // "Food › Groceries" right after "Food", as on the categories page.
   const rows = useMemo(
     () =>
       [...(budgets.data ?? [])].sort((a, b) =>
-        labelOf(a.category_id).localeCompare(labelOf(b.category_id)),
+        labelOf(a.category_id).localeCompare(labelOf(b.category_id), currentLocale()),
       ),
     [budgets.data, labelOf],
   )
@@ -109,16 +115,16 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
     if (isError) {
       return (
         <div className="flex flex-col items-start gap-3">
-          <FormError message="Could not load your budgets." />
+          <FormError message={text.loadFailed} />
           <Button variant="outline" onClick={retry}>
-            Try again
+            {common.tryAgain}
           </Button>
         </div>
       )
     }
     if (isLoading) {
       return (
-        <div className="grid gap-3 md:grid-cols-2" aria-busy="true" aria-label="Loading budgets">
+        <div className="grid gap-3 md:grid-cols-2" aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_CARD_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-32" />
           ))}
@@ -135,7 +141,7 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
         <BudgetSummary summaries={summarizeBudgets(rows)} />
         <ul
           className="grid gap-3 md:grid-cols-2"
-          aria-label={`Budgets for ${formatMonth(month)}`}
+          aria-label={text.listLabel(formatMonth(month))}
           aria-busy={budgets.isPlaceholderData}
         >
           {rows.map((budget) => (
@@ -157,8 +163,8 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Budgets</h1>
-          <p className="text-muted-foreground">Monthly spending limits per category.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+          <p className="text-muted-foreground">{text.description}</p>
         </div>
         <Button
           // While another month loads, the shown budgets (and so the free categories) are stale.
@@ -166,7 +172,7 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
           onClick={openCreate}
         >
           <Plus aria-hidden />
-          New budget
+          {text.newBudget}
         </Button>
       </div>
 
@@ -204,28 +210,25 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ monthName, canAdd, onAdd }: EmptyStateProps) {
+  const { empty } = useMessages().budgets
   return (
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <PiggyBank aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>No budgets for {monthName}</EmptyTitle>
-        <EmptyDescription>
-          {canAdd
-            ? 'Set a monthly limit for a category to see how much is left as you spend.'
-            : 'Add an expense category first; every budget belongs to one.'}
-        </EmptyDescription>
+        <EmptyTitle>{empty.title(monthName)}</EmptyTitle>
+        <EmptyDescription>{canAdd ? empty.description : empty.needsCategory}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         {canAdd ? (
           <Button onClick={onAdd}>
             <Plus aria-hidden />
-            Add a budget
+            {empty.add}
           </Button>
         ) : (
           <Button asChild>
-            <Link to="/categories">Go to categories</Link>
+            <Link to="/categories">{empty.goToCategories}</Link>
           </Button>
         )}
       </EmptyContent>

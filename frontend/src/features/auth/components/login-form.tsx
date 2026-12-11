@@ -9,12 +9,14 @@ import { FieldGroup } from '@/components/ui/field'
 import { useLoginMutation } from '../api'
 import { applyServerErrors } from '../form-errors'
 import { type LoginFormValues, loginSchema } from '../schemas'
+import { useMessages } from '@/i18n/language-context'
 
 const LOGIN_FIELDS = ['email', 'password'] as const
 
 /** On success the `me` query holds the user and `GuestOnly` moves on to the intended page. */
 export function LoginForm() {
   const login = useLoginMutation()
+  const { auth } = useMessages()
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -35,20 +37,20 @@ export function LoginForm() {
         <TextField
           control={form.control}
           name="email"
-          label="Email"
+          label={auth.email}
           type="email"
           autoComplete="email"
         />
         <TextField
           control={form.control}
           name="password"
-          label="Password"
+          label={auth.password}
           type="password"
           autoComplete="current-password"
         />
         <FormError message={errors.root?.server?.message} />
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+          {isSubmitting ? auth.login.submitting : auth.login.submit}
         </Button>
       </FieldGroup>
     </form>

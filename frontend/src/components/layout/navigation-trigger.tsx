@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
+import { useMessages } from '@/i18n/language-context'
 
 /**
  * Header button that collapses the sidebar on desktop and opens it as a sheet on phones.
@@ -10,6 +11,7 @@ import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
  */
 export function NavigationTrigger() {
   const { isMobile, openMobile } = useSidebar()
+  const { shell } = useMessages()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(openMobile)
 
@@ -18,5 +20,5 @@ export function NavigationTrigger() {
     wasOpen.current = openMobile
   }, [isMobile, openMobile])
 
-  return <SidebarTrigger ref={buttonRef} className="-ml-1" aria-label="Toggle navigation" />
+  return <SidebarTrigger ref={buttonRef} className="-ml-1" aria-label={shell.toggleNavigation} />
 }

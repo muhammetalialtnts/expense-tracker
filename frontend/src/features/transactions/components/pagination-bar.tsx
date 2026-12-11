@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useMessages } from '@/i18n/language-context'
 
 interface PaginationBarProps {
   page: number
@@ -14,11 +15,12 @@ export function PaginationBar({ page, pageSize, total, onPageChange }: Paginatio
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1
   const last = Math.min(page * pageSize, total)
+  const { pagination } = useMessages().transactions
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-4">
+    <nav aria-label={pagination.label} className="flex items-center justify-between gap-4">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {first}–{last} of {total}
+        {pagination.range(first, last, total)}
       </p>
       <div className="flex items-center gap-2">
         <Button
@@ -30,11 +32,9 @@ export function PaginationBar({ page, pageSize, total, onPageChange }: Paginatio
           }}
         >
           <ChevronLeft aria-hidden />
-          Previous
+          {pagination.previous}
         </Button>
-        <span className="text-sm">
-          Page {page} of {pageCount}
-        </span>
+        <span className="text-sm">{pagination.page(page, pageCount)}</span>
         <Button
           variant="outline"
           size="sm"
@@ -43,7 +43,7 @@ export function PaginationBar({ page, pageSize, total, onPageChange }: Paginatio
             onPageChange(page + 1)
           }}
         >
-          Next
+          {pagination.next}
           <ChevronRight aria-hidden />
         </Button>
       </div>

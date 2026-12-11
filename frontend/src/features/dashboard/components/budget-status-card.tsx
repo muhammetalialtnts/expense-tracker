@@ -23,15 +23,10 @@ import {
   formatPercent,
 } from '../dashboard-display'
 import { CardError, CardLoading, DashboardCard } from './dashboard-card'
+import { useMessages } from '@/i18n/language-context'
 
 /** The most-used budgets first; the rest are on /budgets. */
 const MAX_BUDGET_ROWS = 5
-
-const STATUS_LABELS: Record<BudgetStatus, string | null> = {
-  ok: null,
-  warning: 'Almost used',
-  danger: 'Over budget',
-}
 
 // The indicator is inside shadcn's Progress; its colour is set from here, not by editing it.
 const BAR_CLASSES: Record<BudgetStatus, string> = {
@@ -56,12 +51,13 @@ export function BudgetStatusCard({ month, className }: BudgetStatusCardProps) {
   const budgets = useMonthBudgets(month)
   // Budgets carry only a category id; names come from the (cached) categories list.
   const categories = useCategories()
+  const text = useMessages().dashboard.budgets
 
   const renderContent = () => {
     if (budgets.isError || categories.isError) {
       return (
         <CardError
-          message="Could not load your budgets."
+          message={text.loadFailed}
           onRetry={() => {
             void budgets.refetch()
             void categories.refetch()
@@ -70,7 +66,7 @@ export function BudgetStatusCard({ month, className }: BudgetStatusCardProps) {
       )
     }
     if (budgets.isPending || categories.isPending) {
-      return <CardLoading label="Loading budgets" />
+      return <CardLoading label={text.loading} />
     }
     if (budgets.data.data.length === 0) return <NoBudgets />
     const names = new Map(categories.data.map((category) => [category.id, category.name]))
@@ -79,8 +75,8 @@ export function BudgetStatusCard({ month, className }: BudgetStatusCardProps) {
 
   return (
     <DashboardCard
-      title="Budgets this month"
-      link={{ to: '/budgets', label: 'All budgets' }}
+      title={text.title}
+      link={{ to: '/budgets', label: text.all }}
       className={className}
     >
       {renderContent()}
@@ -89,20 +85,19 @@ export function BudgetStatusCard({ month, className }: BudgetStatusCardProps) {
 }
 
 function NoBudgets() {
+  const text = useMessages().dashboard.budgets
   return (
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <PiggyBank aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>No budgets this month</EmptyTitle>
-        <EmptyDescription>
-          Set monthly limits per category to see how you are doing.
-        </EmptyDescription>
+        <EmptyTitle>{text.emptyTitle}</EmptyTitle>
+        <EmptyDescription>{text.emptyDescription}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button asChild variant="outline" size="sm">
-          <Link to="/budgets">Set up budgets</Link>
+          <Link to="/budgets">{text.setUp}</Link>
         </Button>
       </EmptyContent>
     </Empty>
@@ -115,6 +110,7 @@ interface BudgetListProps {
 }
 
 function BudgetList({ budgets, names }: BudgetListProps) {
+  const { common, dashboard } = useMessages()
   const sorted = [...budgets].sort((a, b) => b.percent_used - a.percent_used)
   const shown = sorted.slice(0, MAX_BUDGET_ROWS)
   const hiddenCount = sorted.length - shown.length
@@ -125,12 +121,12 @@ function BudgetList({ budgets, names }: BudgetListProps) {
           <BudgetRow
             key={budget.id}
             budget={budget}
-            name={names.get(budget.category_id) ?? 'Unknown category'}
+            name={names.get(budget.category_id) ?? dashboard.budgets.unknownCategory}
           />
         ))}
       </ul>
       {hiddenCount > 0 ? (
-        <p className="text-sm text-muted-foreground">and {hiddenCount} more</p>
+        <p className="text-sm text-muted-foreground">{common.andMore(hiddenCount)}</p>
       ) : null}
     </div>
   )
@@ -138,7 +134,8 @@ function BudgetList({ budgets, names }: BudgetListProps) {
 
 function BudgetRow({ budget, name }: { budget: Budget; name: string }) {
   const status = budgetStatus(budget.percent_used, budget.remaining_minor)
-  const statusLabel = STATUS_LABELS[status]
+  const text = useMessages().dashboard.budgets
+  const statusLabel = status === 'ok' ? null : text[status]
   const limitMinor = budget.amount_minor + budget.carried_over_minor
   const barValue = budgetBarValue(budget.percent_used)
   const percentText = formatPercent(budget.percent_used)
@@ -155,13 +152,15 @@ function BudgetRow({ budget, name }: { budget: Budget; name: string }) {
       <Progress
         value={barValue}
         aria-valuenow={barValue}
-        aria-valuetext={`${percentText} used`}
-        aria-label={`${name} budget used`}
+        aria-valuetext={text.used(percentText)}
+        aria-label={text.budgetUsed(name)}
         className={cn('h-2', BAR_CLASSES[status])}
       />
       <p className="text-xs text-muted-foreground tabular-nums">
-        {formatMoney(budget.spent_minor, budget.currency)} of{' '}
-        {formatMoney(limitMinor, budget.currency)}
+        {text.spentOf(
+          formatMoney(budget.spent_minor, budget.currency),
+          formatMoney(limitMinor, budget.currency),
+        )}
       </p>
     </li>
   )

@@ -12,6 +12,7 @@ import {
 import { CategoryIcon } from '@/features/categories/components/category-icon'
 
 import type { BudgetFormValues, CategoryOption } from '../budget-form'
+import { useMessages } from '@/i18n/language-context'
 
 interface BudgetCategoryFieldProps {
   control: Control<BudgetFormValues>
@@ -24,6 +25,7 @@ interface BudgetCategoryFieldProps {
  * page. A subcategory reads "Food › Groceries", so the closed select is clear on its own.
  */
 export function BudgetCategoryField({ control, options, description }: BudgetCategoryFieldProps) {
+  const text = useMessages().budgets.form
   const id = useId()
   const descriptionId = `${id}-description`
   const errorId = `${id}-error`
@@ -34,7 +36,7 @@ export function BudgetCategoryField({ control, options, description }: BudgetCat
       name="category_id"
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={id}>Category</FieldLabel>
+          <FieldLabel htmlFor={id}>{text.category}</FieldLabel>
           <Select name={field.name} value={field.value} onValueChange={field.onChange}>
             <SelectTrigger
               ref={field.ref}
@@ -44,7 +46,7 @@ export function BudgetCategoryField({ control, options, description }: BudgetCat
               aria-describedby={fieldState.error ? `${descriptionId} ${errorId}` : descriptionId}
               className="w-full"
             >
-              <SelectValue placeholder="Choose a category" />
+              <SelectValue placeholder={text.chooseCategory} />
             </SelectTrigger>
             <SelectContent>
               {options.map(({ category, isSubcategory, label }) => (

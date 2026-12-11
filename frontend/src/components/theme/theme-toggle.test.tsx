@@ -6,13 +6,16 @@ import { mockSystemColorScheme } from '@/test/match-media'
 
 import { ThemeProvider } from './theme-provider'
 import { ThemeToggle } from './theme-toggle'
+import { LanguageProvider } from '@/i18n/language-provider'
 
 const root = document.documentElement
 
 function renderToggle() {
   return render(
     <ThemeProvider>
-      <ThemeToggle />
+      <LanguageProvider>
+        <ThemeToggle />
+      </LanguageProvider>
     </ThemeProvider>,
   )
 }

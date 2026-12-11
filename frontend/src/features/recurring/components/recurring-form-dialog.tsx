@@ -27,13 +27,7 @@ import { getAccountOptions, getCategoryOptions } from '@/features/transactions/t
 import { ApiError } from '@/lib/api-client'
 
 import { type RecurringPayment, useCreateRecurringPayment, useUpdateRecurringPayment } from '../api'
-import {
-  FREQUENCIES,
-  FREQUENCY_LABELS,
-  formatFrequency,
-  RECURRING_TYPE_LABELS,
-  RECURRING_TYPES,
-} from '../recurring-display'
+import { FREQUENCIES, formatFrequency, RECURRING_TYPES } from '../recurring-display'
 import { RecurringErrorCode } from '../recurring-errors'
 import {
   makeRecurringSchema,
@@ -46,8 +40,7 @@ import {
   toRecurringFormValues,
   toRecurringUpdate,
 } from '../recurring-form'
-
-const FREQUENCY_OPTIONS = FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABELS[value] }))
+import { useMessages } from '@/i18n/language-context'
 
 interface RecurringFormDialogProps {
   onOpenChange: (open: boolean) => void
@@ -67,6 +60,12 @@ export function RecurringFormDialog({
   categories,
   today,
 }: RecurringFormDialogProps) {
+  const { common, recurring: text, transactions } = useMessages()
+  const fields = transactions.form
+  const frequencyOptions = FREQUENCIES.map((value) => ({
+    value,
+    label: text.frequencies[value],
+  }))
   const isEditing = payment !== null
   const createPayment = useCreateRecurringPayment()
   const updatePayment = useUpdateRecurringPayment()
@@ -101,11 +100,11 @@ export function RecurringFormDialog({
         const changes = toRecurringUpdate(values, payment, accounts)
         if (Object.keys(changes).length > 0) {
           await updatePayment.mutateAsync({ id: payment.id, body: changes })
-          toast.success('Recurring payment saved.')
+          toast.success(text.savedToast)
         }
       } else {
         await createPayment.mutateAsync(toRecurringCreate(values, accounts))
-        toast.success('Recurring payment added.')
+        toast.success(text.addedToast)
       }
       onOpenChange(false)
     } catch (error) {
@@ -130,54 +129,50 @@ export function RecurringFormDialog({
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <DialogHeader>
-              <DialogTitle>
-                {isEditing ? 'Edit recurring payment' : 'New recurring payment'}
-              </DialogTitle>
+              <DialogTitle>{isEditing ? text.form.editTitle : text.form.newTitle}</DialogTitle>
               <DialogDescription>
-                {isEditing
-                  ? `This is a recurring ${RECURRING_TYPE_LABELS[type].toLowerCase()}; the type can’t be changed.`
-                  : 'Rent, subscriptions, salary: anything that repeats on a schedule.'}
+                {isEditing ? text.form.editDescription[type] : text.form.newDescription}
               </DialogDescription>
             </DialogHeader>
             {isEditing ? null : (
               <Tabs value={type} onValueChange={changeType}>
-                <TabsList className="w-full" aria-label="Type">
+                <TabsList className="w-full" aria-label={common.type}>
                   {RECURRING_TYPES.map((option) => (
                     <TabsTrigger key={option} value={option}>
-                      {RECURRING_TYPE_LABELS[option]}
+                      {text.types[option]}
                     </TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
             )}
-            <TextField control={form.control} name="name" label="Name" autoComplete="off" />
+            <TextField control={form.control} name="name" label={common.name} autoComplete="off" />
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 control={form.control}
                 name="account_id"
-                label="Account"
+                label={fields.account}
                 options={accountOptions}
-                placeholder="Choose an account"
+                placeholder={fields.chooseAccount}
               />
               <SelectField
                 control={form.control}
                 name="category_id"
-                label="Category"
+                label={fields.category}
                 options={categoryOptions}
-                placeholder="Choose a category"
+                placeholder={fields.chooseCategory}
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}
                 name="amount"
-                label={currency ? `Amount (${currency})` : 'Amount'}
+                label={currency ? fields.amountIn(currency) : fields.amount}
                 autoComplete="off"
               />
               <TextField
                 control={form.control}
                 name="payee"
-                label={type === 'income' ? 'From (optional)' : 'Payee (optional)'}
+                label={type === 'income' ? fields.from : fields.payee}
                 autoComplete="off"
               />
             </div>
@@ -185,46 +180,46 @@ export function RecurringFormDialog({
               <SelectField
                 control={form.control}
                 name="frequency"
-                label="Frequency"
-                options={FREQUENCY_OPTIONS}
+                label={text.form.frequency}
+                options={frequencyOptions}
               />
               <TextField
                 control={form.control}
                 name="interval"
-                label="Interval"
+                label={text.form.interval}
                 autoComplete="off"
                 description={
                   intervalNumber === null
-                    ? `A whole number from ${String(MIN_INTERVAL)} to ${String(MAX_INTERVAL)}.`
+                    ? text.form.intervalHint(MIN_INTERVAL, MAX_INTERVAL)
                     : formatFrequency(frequency, intervalNumber)
                 }
               />
             </div>
-            <DateField control={form.control} name="start_date" label="Start date" />
+            <DateField control={form.control} name="start_date" label={text.form.startDate} />
             <SwitchField
               control={form.control}
               name="has_end_date"
-              label="Ends on a date"
-              description="Leave off to repeat until you delete or pause it."
+              label={text.form.hasEndDate}
+              description={text.form.hasEndDateHint}
             />
             {hasEndDate ? (
-              <DateField control={form.control} name="end_date" label="End date" />
+              <DateField control={form.control} name="end_date" label={text.form.endDate} />
             ) : null}
             <SwitchField
               control={form.control}
               name="auto_post"
-              label="Post automatically"
-              description="Record the transaction on each due date without asking."
+              label={text.form.autoPost}
+              description={text.form.autoPostHint}
             />
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
-                  Cancel
+                  {common.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting || accountOptions.length === 0}>
-                {isSubmitting ? 'Saving…' : isEditing ? 'Save changes' : 'Add recurring payment'}
+                {isSubmitting ? common.saving : isEditing ? common.saveChanges : text.form.submit}
               </Button>
             </DialogFooter>
           </FieldGroup>

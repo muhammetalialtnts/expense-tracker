@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 
 import { useLogoutMutation } from '../api'
 import { LOGIN_PATH } from '../return-path'
+import { currentMessages } from '@/i18n/current'
 
 /** End the session, forget cached data and go to /login. */
 export function useLogout() {
@@ -15,7 +16,7 @@ export function useLogout() {
     try {
       await mutation.mutateAsync()
     } catch {
-      toast.error('Could not sign out. Please try again.')
+      toast.error(currentMessages().auth.logoutFailed)
       return
     }
     await navigate(LOGIN_PATH, { replace: true })

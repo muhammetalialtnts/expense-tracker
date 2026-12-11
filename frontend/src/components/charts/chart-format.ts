@@ -1,4 +1,5 @@
 import { formatMoney } from '@/lib/money'
+import { currentLocale } from '@/i18n/current'
 
 /**
  * Data shapes and formatting helpers shared by the money charts. Charts plot integer minor units
@@ -29,7 +30,10 @@ export function formatChartMoney(value: unknown, currency: string, locale?: stri
 /** `part` as a share of `total` (`"42.5%"`). A ratio for display, not a money calculation. */
 export function formatShare(part: number, total: number, locale?: string): string {
   const ratio = total === 0 ? 0 : part / total
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)
+  return new Intl.NumberFormat(locale ?? currentLocale(), {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  }).format(ratio)
 }
 
 /** React `useId()` values contain characters that are not valid in SVG `url(#id)` references. */

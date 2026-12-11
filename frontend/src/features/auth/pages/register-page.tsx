@@ -3,23 +3,25 @@ import { Link, useLocation } from 'react-router'
 import { AuthCard } from '../components/auth-card'
 import { RegisterForm } from '../components/register-form'
 import { getReturnPath, LOGIN_PATH, type ReturnState } from '../return-path'
+import { useMessages } from '@/i18n/language-context'
 
 export function RegisterPage() {
   const location = useLocation()
+  const { register } = useMessages().auth
 
   return (
     <AuthCard
-      title="Create an account"
-      description="Start tracking your expenses in a minute."
+      title={register.title}
+      description={register.description}
       footer={
         <p>
-          Already have an account?{' '}
+          {register.haveAccount}{' '}
           <Link
             to={LOGIN_PATH}
             state={{ from: getReturnPath(location.state) } satisfies ReturnState}
             className="font-medium text-foreground underline underline-offset-4"
           >
-            Sign in
+            {register.signInLink}
           </Link>
         </p>
       }

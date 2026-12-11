@@ -68,15 +68,16 @@ update this file in the same PR.
 │       │   ├── form/             # react-hook-form building blocks: TextField, FormError
 │       │   ├── layout/           # app shell, sidebar, header, user menu
 │       │   └── theme/            # ThemeProvider, useTheme, ThemeToggle
-│       ├── config/               # navigation.ts (sidebar items + their placeholder tasks)
+│       ├── config/               # navigation.ts (sidebar items; titles from the dictionaries)
 │       ├── features/<feature>/   # api.ts (query hooks), components/, pages/, hooks/
 │       ├── hooks/                # shadcn generated hooks (use-mobile.ts)
 │       ├── lib/                  # api-client.ts, api-types.ts (generated), env.ts, query-client.ts,
 │       │                         # money.ts, theme.ts, utils.ts
-│       ├── pages/                # app-level pages: not-found, placeholder
+│       ├── i18n/                 # language choice, typed dictionaries (messages.ts), helpers
+│       ├── pages/                # app-level pages: not-found
 │       ├── test/                 # setup.ts, render.tsx (renderApp), api-mock.ts (mockApi, testUser)
-│       ├── app-providers.tsx     # theme, QueryClient, tooltips, toasts
-│       ├── routes.tsx            # route table; tasks swap placeholders for real pages here
+│       ├── app-providers.tsx     # theme, QueryClient, tooltips, language, toasts
+│       ├── routes.tsx            # route table: one page per sidebar item
 │       └── main.tsx
 ├── docs/
 ├── .github/
@@ -167,6 +168,8 @@ Important constraints:
 
 ### Settings in the frontend (`src/features/settings/`)
 
+- A **Language** card at the top switches between English and Turkish at once (see
+  "Languages in the frontend").
 - `/settings` has three forms: profile (`PATCH /me`, sends only changed fields and writes the returned
   user into the `me` cache), change password, and a delete-account `AlertDialog` that asks for the
   password, then calls `forgetSignedInUser()` (shared with logout) and goes to `/login`.
@@ -175,7 +178,7 @@ Important constraints:
 - Supported currencies are mirrored in `lib/currencies.ts` (keep in sync with `CURRENCY_EXPONENTS`);
   time zones come from `Intl.supportedValuesOf('timeZone')` via `lib/timezones.ts`.
 - Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
-- Real pages replace nav placeholders through the `builtPages` map in `routes.tsx`.
+- Each sidebar item (`config/navigation.ts`) maps to its page through the `pages` record in `routes.tsx`.
 
 ### Theme and responsive layout (`src/components/theme/`, `src/components/layout/`)
 
@@ -192,6 +195,28 @@ Important constraints:
 - Below 768px the shadcn sidebar renders as a `Sheet`, opened by the header's `NavigationTrigger`
   ("Toggle navigation"). Picking a page closes it, and focus goes back to the trigger (the sheet
   has no Radix trigger of its own, so `NavigationTrigger` restores focus itself).
+
+### Languages in the frontend (`src/i18n/`)
+
+- English and Turkish. The choice is per browser (`localStorage`, like the theme) and is not sent to
+  the API; until someone picks, the browser's language decides (`detectLanguage`), else English.
+- Texts live in typed dictionaries: each area has a `messages.ts` (`features/<f>/messages.ts`,
+  `components/charts/messages.ts`, `i18n/common-messages.ts`, `i18n/shell-messages.ts`) exporting
+  `{ en, tr }`, combined in `i18n/messages.ts`. `tr` is typed `Translation<typeof en>`, so a missing
+  or extra Turkish key is a type error. Messages that take values are functions
+  (`deletedToast: (name: string) => …`), so each language orders its own words.
+- Components read texts with `useMessages()`. Code outside React (form schemas, error mapping,
+  `formatMoney`/date/percent helpers) reads the active language at call time through
+  `i18n/current.ts` (`currentMessages()`, `currentLocale()`, and `localized()` for Zod `error`
+  options). `LanguageProvider` keys its children by language, so a switch re-renders everything
+  without a reload; it also sets `<html lang>`.
+- Dates, numbers and money use the language's locale (`en-US`, `tr-TR`); date pickers get
+  react-day-picker's locale from `useCalendarLocale()`. Currency names come from
+  `Intl.DisplayNames` in the active language.
+- Not translated: data people typed (account and category names, payees, including the default
+  categories created in English at sign-up) and error messages written by the API itself (e.g.
+  `INVALID_TRANSACTION` details), which stay in English.
+- Tests run in English: `test/setup.ts` resets the language after every test.
 
 ### Accounts in the frontend (`src/features/accounts/`)
 

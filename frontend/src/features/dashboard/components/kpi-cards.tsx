@@ -14,16 +14,11 @@ import {
 } from '../dashboard-display'
 import type { DateRange } from '../dashboard-period'
 import { CardError } from './dashboard-card'
+import { useMessages } from '@/i18n/language-context'
 
 interface KpiCardsProps {
   range: DateRange
   currency: string
-}
-
-const KPI_TITLES: Record<KpiMetric, string> = {
-  income: 'Income',
-  expense: 'Expenses',
-  net: 'Net',
 }
 
 const KPI_METRICS = ['income', 'expense', 'net'] as const satisfies readonly KpiMetric[]
@@ -36,11 +31,12 @@ const TONE_CLASSES: Record<ChangeTone, string> = {
 
 /** Income, expenses and net for the period, each with its change from the previous period. */
 export function KpiCards({ range, currency }: KpiCardsProps) {
+  const { kpi } = useMessages().dashboard
   const summary = useSummary({ ...range, currency })
 
   if (summary.isPending) {
     return (
-      <div className="grid gap-4 sm:grid-cols-3" aria-busy="true" aria-label="Loading totals">
+      <div className="grid gap-4 sm:grid-cols-3" aria-busy="true" aria-label={kpi.loading}>
         {KPI_METRICS.map((metric) => (
           <Skeleton key={metric} className="h-28 rounded-xl" />
         ))}
@@ -52,7 +48,7 @@ export function KpiCards({ range, currency }: KpiCardsProps) {
       <Card>
         <CardContent>
           <CardError
-            message="Could not load your totals."
+            message={kpi.loadFailed}
             onRetry={() => {
               void summary.refetch()
             }}
@@ -97,14 +93,15 @@ interface KpiCardProps {
 }
 
 function KpiCard({ metric, summary }: KpiCardProps) {
+  const { kpi } = useMessages().dashboard
   const { amountMinor, percent } = metricValues(metric, summary)
   const tone = changeTone(metric, percent)
 
   return (
-    <Card role="group" aria-label={KPI_TITLES[metric]}>
+    <Card role="group" aria-label={kpi[metric]}>
       <CardHeader>
         <CardDescription>
-          <h2>{KPI_TITLES[metric]}</h2>
+          <h2>{kpi[metric]}</h2>
         </CardDescription>
         <CardTitle className="text-2xl font-semibold tabular-nums">
           {formatMoney(amountMinor, summary.currency)}
@@ -119,7 +116,7 @@ function KpiCard({ metric, summary }: KpiCardProps) {
             <ChangeIcon percent={percent} />
             {formatPercentChange(percent)}
           </span>
-          <span className="text-muted-foreground">vs previous period</span>
+          <span className="text-muted-foreground">{kpi.vsPrevious}</span>
         </p>
       </CardContent>
     </Card>

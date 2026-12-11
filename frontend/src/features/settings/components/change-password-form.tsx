@@ -11,18 +11,15 @@ import { PASSWORD_MIN_LENGTH } from '@/features/auth/schemas'
 
 import { useChangePassword } from '../api'
 import { type ChangePasswordFormValues, changePasswordSchema } from '../schemas'
+import { useMessages } from '@/i18n/language-context'
 
 const PASSWORD_FIELDS = ['current_password', 'new_password'] as const
 const EMPTY_VALUES: ChangePasswordFormValues = { current_password: '', new_password: '' }
-const WRONG_CURRENT_PASSWORD = {
-  [AuthErrorCode.invalidPassword]: {
-    field: 'current_password',
-    message: 'Current password is incorrect.',
-  },
-} as const
 
 export function ChangePasswordForm() {
   const changePassword = useChangePassword()
+  const { auth, settings } = useMessages()
+  const { password } = settings
   const form = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: EMPTY_VALUES,
@@ -33,9 +30,14 @@ export function ChangePasswordForm() {
     try {
       await changePassword.mutateAsync(values)
       form.reset(EMPTY_VALUES)
-      toast.success('Password changed. Your other devices were signed out.')
+      toast.success(password.changed)
     } catch (error) {
-      applyServerErrors(form.setError, error, PASSWORD_FIELDS, WRONG_CURRENT_PASSWORD)
+      applyServerErrors(form.setError, error, PASSWORD_FIELDS, {
+        [AuthErrorCode.invalidPassword]: {
+          field: 'current_password',
+          message: password.currentIncorrect,
+        },
+      })
     }
   })
 
@@ -45,22 +47,22 @@ export function ChangePasswordForm() {
         <TextField
           control={form.control}
           name="current_password"
-          label="Current password"
+          label={password.current}
           type="password"
           autoComplete="current-password"
         />
         <TextField
           control={form.control}
           name="new_password"
-          label="New password"
+          label={password.new}
           type="password"
           autoComplete="new-password"
-          description={`At least ${String(PASSWORD_MIN_LENGTH)} characters.`}
+          description={auth.passwordHint(PASSWORD_MIN_LENGTH)}
         />
         <FormError message={errors.root?.server?.message} />
         <div>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Changing…' : 'Change password'}
+            {isSubmitting ? password.submitting : password.submit}
           </Button>
         </div>
       </FieldGroup>

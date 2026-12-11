@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import type { Budget } from '../api'
 import { getBudgetStatus, getBudgetTotal } from '../budget-status'
 import { BudgetProgress } from './budget-progress'
+import { useMessages } from '@/i18n/language-context'
 
 /** Shown if the category is missing from the list (it was just deleted in another tab). */
 const FALLBACK_ICON = 'circle-ellipsis'
@@ -35,10 +36,12 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
   const status = getBudgetStatus(budget)
   const total = getBudgetTotal(budget)
   const money = (amountMinor: number) => formatMoney(amountMinor, currency)
+  const { common, budgets } = useMessages()
+  const text = budgets.card
   const isOverspent = remaining < 0
   const remainingText = isOverspent
-    ? `${money(-remaining)} over budget`
-    : `${money(remaining)} left`
+    ? text.overBudget(money(-remaining))
+    : text.left(money(remaining))
 
   return (
     <li
@@ -59,14 +62,14 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
           {budget.rollover ? (
             <p className="text-xs text-muted-foreground">
               {budget.carried_over_minor > 0
-                ? `Includes ${money(budget.carried_over_minor)} carried over`
-                : 'Rolls unspent money over'}
+                ? text.carriedOver(money(budget.carried_over_minor))
+                : text.rollsOver}
             </p>
           ) : null}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Actions for ${label} budget`}>
+            <Button variant="ghost" size="icon" aria-label={text.actions(label)}>
               <EllipsisVertical aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -77,7 +80,7 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
               }}
             >
               <Pencil aria-hidden />
-              Edit
+              {common.edit}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -86,23 +89,23 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
               }}
             >
               <Trash2 aria-hidden />
-              Delete
+              {common.delete}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       <BudgetProgress
-        label={`${label} budget used`}
+        label={text.used(label)}
         percentUsed={percent_used}
         status={status}
-        valueText={`${String(percent_used)}% used, ${remainingText}`}
+        valueText={text.usedValue(percent_used, remainingText)}
       />
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         <p>
           <span className="font-medium tabular-nums">{money(spent)}</span>
-          <span className="text-muted-foreground"> of {money(total)} spent</span>
+          <span className="text-muted-foreground">{text.spentOf(money(total))}</span>
         </p>
         <p className="flex items-center gap-1.5">
           {isOverspent ? <CircleAlert className="size-4 text-destructive" aria-hidden /> : null}
@@ -114,7 +117,7 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
           >
             {remainingText}
           </span>
-          <span className="text-muted-foreground tabular-nums">({String(percent_used)}%)</span>
+          <span className="text-muted-foreground tabular-nums">{text.percent(percent_used)}</span>
         </p>
       </div>
     </li>

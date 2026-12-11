@@ -3,12 +3,6 @@ import { formatMoney } from '@/lib/money'
 
 import type { Transaction, TransactionType } from './api'
 
-export const TYPE_LABELS: Record<TransactionType, string> = {
-  expense: 'Expense',
-  income: 'Income',
-  transfer: 'Transfer',
-}
-
 /** Category names for lists and selects; subcategories read "Food › Groceries". */
 export function getCategoryLabels(categories: readonly Category[]): Map<string, string> {
   const names = new Map(categories.map((category) => [category.id, category.name]))

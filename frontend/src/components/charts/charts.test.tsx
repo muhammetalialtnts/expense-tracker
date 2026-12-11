@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { render as renderUi, screen, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
 
 import { formatMoney } from '@/lib/money'
 
@@ -11,6 +12,10 @@ import {
   type IncomeExpensePeriod,
 } from './chart-format'
 import { IncomeExpenseChart } from './income-expense-chart'
+import { LanguageProvider } from '@/i18n/language-provider'
+
+/** Charts read their labels from the language context. */
+const render = (ui: ReactElement) => renderUi(ui, { wrapper: LanguageProvider })
 
 const spending: CategorySpending[] = [
   { categoryId: 'c-food', name: 'Food', color: '#ef4444', amountMinor: 7500 },
