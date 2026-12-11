@@ -27,6 +27,7 @@ import { BudgetFormDialog } from '../components/budget-form-dialog'
 import { BudgetSummary } from '../components/budget-summary'
 import { DeleteBudgetDialog } from '../components/delete-budget-dialog'
 import { MonthSwitcher } from '../components/month-switcher'
+import { currentLocale } from '@/i18n/current'
 
 const LOADING_CARD_COUNT = 4
 
@@ -88,7 +89,7 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
   const rows = useMemo(
     () =>
       [...(budgets.data ?? [])].sort((a, b) =>
-        labelOf(a.category_id).localeCompare(labelOf(b.category_id)),
+        labelOf(a.category_id).localeCompare(labelOf(b.category_id), currentLocale()),
       ),
     [budgets.data, labelOf],
   )

@@ -1,5 +1,6 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 
+import { currentMessages } from '@/i18n/current'
 import { ApiError, NETWORK_ERROR_CODE } from '@/lib/api-client'
 
 export const AuthErrorCode = {
@@ -10,15 +11,17 @@ export const AuthErrorCode = {
   validation: 'VALIDATION_ERROR',
 } as const
 
-const FORM_MESSAGES: Record<string, string> = {
-  [AuthErrorCode.invalidCredentials]: 'Incorrect email or password.',
-  [AuthErrorCode.invalidPassword]: 'Incorrect password.',
-  [AuthErrorCode.rateLimited]: 'Too many attempts. Please wait a minute and try again.',
-  [NETWORK_ERROR_CODE]: 'Could not reach the server. Check your connection and try again.',
+/** Form-level message for an error code, in the active language; generic when unknown. */
+function formMessage(code: string): string {
+  const { common, auth } = currentMessages()
+  const messages: Record<string, string> = {
+    [AuthErrorCode.invalidCredentials]: auth.errors.invalidCredentials,
+    [AuthErrorCode.invalidPassword]: auth.errors.invalidPassword,
+    [AuthErrorCode.rateLimited]: common.errors.rateLimited,
+    [NETWORK_ERROR_CODE]: common.errors.network,
+  }
+  return messages[code] ?? common.errors.generic
 }
-
-const FALLBACK_MESSAGE = 'Something went wrong. Please try again.'
-const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists.'
 
 /** Backend validation details name fields like `body.email`. */
 const BODY_FIELD_PREFIX = 'body.'
@@ -54,7 +57,8 @@ export function toServerFormErrors<Field extends string>(
   fieldNames: readonly Field[],
   codeFields: CodeFieldErrors<Field> = {},
 ): ServerFormErrors<Field> {
-  if (!(error instanceof ApiError)) return { fields: {}, form: FALLBACK_MESSAGE }
+  if (!(error instanceof ApiError))
+    return { fields: {}, form: currentMessages().common.errors.generic }
 
   const codeField = codeFields[error.code]
   if (codeField && fieldNames.includes(codeField.field)) {
@@ -67,7 +71,7 @@ export function toServerFormErrors<Field extends string>(
     const emailField = fieldNames.find((name) => name === 'email')
     if (emailField) {
       const fields: Partial<Record<Field, string>> = {}
-      fields[emailField] = EMAIL_TAKEN_MESSAGE
+      fields[emailField] = currentMessages().auth.errors.emailTaken
       return { fields, form: null }
     }
   }
@@ -75,7 +79,7 @@ export function toServerFormErrors<Field extends string>(
     const fields = readFieldErrors(error, fieldNames)
     if (Object.keys(fields).length > 0) return { fields, form: null }
   }
-  return { fields: {}, form: FORM_MESSAGES[error.code] ?? FALLBACK_MESSAGE }
+  return { fields: {}, form: formMessage(error.code) }
 }
 
 /** react-hook-form key for errors that belong to the whole form (`formState.errors.root.server`). */

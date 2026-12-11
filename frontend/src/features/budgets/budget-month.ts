@@ -3,6 +3,8 @@
  * never turned into a local `Date`, so time zones and daylight saving can't shift it.
  */
 
+import { currentLocale } from '@/i18n/current'
+
 const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/
 const MONTHS_PER_YEAR = 12
 /** The API's `date` range; months outside it can't be stored. */
@@ -41,11 +43,11 @@ export function addMonths(month: string, delta: number): string {
   return fromMonthIndex(toMonthIndex(month) + delta)
 }
 
-/** `"2026-12"` → `"December 2026"` (in the browser's language). */
+/** `"2026-12"` → `"December 2026"` (in the interface language). */
 export function formatMonth(month: string, locale?: string): string {
   const [year = 0, monthNumber = 1] = month.split('-').map(Number)
   // A UTC date formatted in UTC: the calendar month can't drift whatever the browser's zone.
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

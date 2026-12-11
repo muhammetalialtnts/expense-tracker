@@ -2,14 +2,21 @@ import { z } from 'zod'
 
 import { existingPasswordField, nameField, newPasswordField } from '@/features/auth/schemas'
 import { isSupportedCurrency } from '@/lib/currencies'
+import { localized } from '@/i18n/current'
 
 export const profileSchema = z.object({
   name: nameField,
   default_currency: z
     .string()
     // Typed `boolean`, not a type guard, so the form value stays a plain string (the saved user's).
-    .refine((code): boolean => isSupportedCurrency(code), 'Choose a supported currency.'),
-  timezone: z.string().min(1, 'Choose a time zone.'),
+    .refine(
+      (code): boolean => isSupportedCurrency(code),
+      localized((m) => m.common.validation.supportedCurrency),
+    ),
+  timezone: z.string().min(
+    1,
+    localized((m) => m.settings.profile.chooseTimeZone),
+  ),
 })
 
 export const changePasswordSchema = z.object({

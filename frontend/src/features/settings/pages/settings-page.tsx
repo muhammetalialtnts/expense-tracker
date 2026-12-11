@@ -3,23 +3,35 @@ import { useAuth } from '@/features/auth/hooks/use-auth'
 
 import { ChangePasswordForm } from '../components/change-password-form'
 import { DeleteAccountDialog } from '../components/delete-account-dialog'
+import { LanguageSelect } from '../components/language-select'
 import { ProfileForm } from '../components/profile-form'
+import { useMessages } from '@/i18n/language-context'
 
-/** Profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
+/** Language, profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
 export function SettingsPage() {
   const { user } = useAuth()
+  const { settings } = useMessages()
   if (!user) return null
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Profile, currency, time zone and password.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{settings.title}</h1>
+        <p className="text-muted-foreground">{settings.description}</p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Signed in as {user.email}.</CardDescription>
+          <CardTitle>{settings.language.title}</CardTitle>
+          <CardDescription>{settings.language.description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LanguageSelect />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{settings.profile.title}</CardTitle>
+          <CardDescription>{settings.profile.signedInAs(user.email)}</CardDescription>
         </CardHeader>
         <CardContent>
           {/* Keyed by user id so a different account never sees the previous form state. */}
@@ -28,8 +40,8 @@ export function SettingsPage() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Password</CardTitle>
-          <CardDescription>Changing it signs you out on every other device.</CardDescription>
+          <CardTitle>{settings.password.title}</CardTitle>
+          <CardDescription>{settings.password.description}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChangePasswordForm />
@@ -37,10 +49,8 @@ export function SettingsPage() {
       </Card>
       <Card className="border-destructive/40">
         <CardHeader>
-          <CardTitle>Delete account</CardTitle>
-          <CardDescription>
-            Permanently removes your account and all of its data. This cannot be undone.
-          </CardDescription>
+          <CardTitle>{settings.deleteAccount.title}</CardTitle>
+          <CardDescription>{settings.deleteAccount.description}</CardDescription>
         </CardHeader>
         <CardContent>
           <DeleteAccountDialog />

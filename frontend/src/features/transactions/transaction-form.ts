@@ -8,6 +8,7 @@ import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@
 import type { Transaction, TransactionCreate, TransactionType, TransactionUpdate } from './api'
 import { getCategoryLabels } from './transaction-display'
 import { TRANSACTION_TYPES } from './transaction-filters'
+import { currentLocale } from '@/i18n/current'
 
 /** Same limits as the backend (`app/models/transaction.py`). */
 export const PAYEE_MAX_LENGTH = 100
@@ -199,5 +200,5 @@ export function getCategoryOptions(
   return categories
     .filter((category) => category.kind === kind)
     .map((category) => ({ value: category.id, label: labels.get(category.id) ?? category.name }))
-    .sort((a, b) => a.label.localeCompare(b.label))
+    .sort((a, b) => a.label.localeCompare(b.label, currentLocale()))
 }

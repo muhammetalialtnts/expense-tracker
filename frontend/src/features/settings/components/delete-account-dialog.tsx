@@ -23,17 +23,17 @@ import { LOGIN_PATH } from '@/features/auth/return-path'
 
 import { useDeleteAccount } from '../api'
 import { type DeleteAccountFormValues, deleteAccountSchema } from '../schemas'
+import { useMessages } from '@/i18n/language-context'
 
 const DELETE_FIELDS = ['password'] as const
 const EMPTY_VALUES: DeleteAccountFormValues = { password: '' }
-const WRONG_PASSWORD = {
-  [AuthErrorCode.invalidPassword]: { field: 'password', message: 'Password is incorrect.' },
-} as const
 
 /** Asks for the password before permanently deleting the account, then signs out to /login. */
 export function DeleteAccountDialog() {
   const [isOpen, setIsOpen] = useState(false)
   const deleteAccount = useDeleteAccount()
+  const { common, auth, settings } = useMessages()
+  const { deleteAccount: messages } = settings
   const navigate = useNavigate()
   const form = useForm<DeleteAccountFormValues>({
     resolver: zodResolver(deleteAccountSchema),
@@ -53,42 +53,42 @@ export function DeleteAccountDialog() {
     try {
       await deleteAccount.mutateAsync(values)
     } catch (error) {
-      applyServerErrors(form.setError, error, DELETE_FIELDS, WRONG_PASSWORD)
+      applyServerErrors(form.setError, error, DELETE_FIELDS, {
+        [AuthErrorCode.invalidPassword]: { field: 'password', message: messages.passwordIncorrect },
+      })
       return
     }
-    toast.success('Your account has been deleted.')
+    toast.success(messages.deleted)
     await navigate(LOGIN_PATH, { replace: true })
   })
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Delete account</Button>
+        <Button variant="destructive">{messages.submit}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This permanently deletes your account and all of its data. It cannot be undone.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{messages.confirmTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{messages.confirmDescription}</AlertDialogDescription>
             </AlertDialogHeader>
             <TextField
               control={form.control}
               name="password"
-              label="Password"
+              label={auth.password}
               type="password"
               autoComplete="current-password"
-              description="Enter your password to confirm."
+              description={messages.passwordHint}
             />
             <FormError message={errors.root?.server?.message} />
             <AlertDialogFooter>
               <AlertDialogCancel type="button" disabled={isSubmitting}>
-                Cancel
+                {common.cancel}
               </AlertDialogCancel>
               <Button type="submit" variant="destructive" disabled={isSubmitting}>
-                {isSubmitting ? 'Deleting…' : 'Delete account'}
+                {isSubmitting ? common.deleting : messages.submit}
               </Button>
             </AlertDialogFooter>
           </FieldGroup>

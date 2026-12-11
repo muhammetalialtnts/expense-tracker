@@ -1,5 +1,7 @@
 /** Display rules for the dashboard cards: pure, so they are unit tested on their own. */
 
+import { currentLocale } from '@/i18n/current'
+
 export type KpiMetric = 'income' | 'expense' | 'net'
 
 /** Whether a change is good news, bad news, or neither. Drives the colour, never the only cue. */
@@ -17,7 +19,7 @@ export function formatPercent(
   signDisplay: Intl.NumberFormatOptions['signDisplay'] = 'auto',
 ): string {
   // Intl expects a ratio; dividing a whole percent is display only, never money.
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(locale ?? currentLocale(), {
     style: 'percent',
     signDisplay,
     maximumFractionDigits: 0,

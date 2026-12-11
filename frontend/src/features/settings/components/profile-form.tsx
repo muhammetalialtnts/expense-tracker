@@ -20,6 +20,7 @@ import {
   toProfileFormValues,
 } from '../profile-form-helpers'
 import { type ProfileFormValues, profileSchema } from '../schemas'
+import { useMessages } from '@/i18n/language-context'
 
 interface ProfileFormProps {
   user: User
@@ -27,6 +28,8 @@ interface ProfileFormProps {
 
 export function ProfileForm({ user }: ProfileFormProps) {
   const updateProfile = useUpdateProfile()
+  const { common, auth, settings } = useMessages()
+  const { profile } = settings
   const currencyOptions = useMemo(() => getCurrencyOptions(), [])
   const timeZoneOptions = useMemo(() => getTimeZoneOptions(user.timezone), [user.timezone])
   const form = useForm<ProfileFormValues>({
@@ -44,7 +47,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
     try {
       const updatedUser = await updateProfile.mutateAsync(changes)
       form.reset(toProfileFormValues(updatedUser))
-      toast.success('Profile saved.')
+      toast.success(profile.saved)
     } catch (error) {
       applyServerErrors(form.setError, error, PROFILE_FIELDS)
     }
@@ -53,29 +56,29 @@ export function ProfileForm({ user }: ProfileFormProps) {
   return (
     <form noValidate onSubmit={(event) => void onSubmit(event)}>
       <FieldGroup>
-        <TextField control={form.control} name="name" label="Name" autoComplete="name" />
+        <TextField control={form.control} name="name" label={auth.name} autoComplete="name" />
         <ComboboxField
           control={form.control}
           name="default_currency"
-          label="Default currency"
-          description="Used for new accounts and totals."
+          label={profile.defaultCurrency}
+          description={profile.defaultCurrencyHint}
           options={currencyOptions}
-          searchPlaceholder="Search currencies…"
-          emptyMessage="No currency found."
+          searchPlaceholder={profile.searchCurrencies}
+          emptyMessage={profile.noCurrency}
         />
         <ComboboxField
           control={form.control}
           name="timezone"
-          label="Time zone"
-          description="Decides when your days and months start."
+          label={profile.timeZone}
+          description={profile.timeZoneHint}
           options={timeZoneOptions}
-          searchPlaceholder="Search time zones…"
-          emptyMessage="No time zone found."
+          searchPlaceholder={profile.searchTimeZones}
+          emptyMessage={profile.noTimeZone}
         />
         <FormError message={errors.root?.server?.message} />
         <div>
           <Button type="submit" disabled={isSubmitting || !isDirty}>
-            {isSubmitting ? 'Saving…' : 'Save changes'}
+            {isSubmitting ? common.saving : common.saveChanges}
           </Button>
         </div>
       </FieldGroup>

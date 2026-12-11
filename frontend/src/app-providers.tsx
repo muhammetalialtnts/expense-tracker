@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/theme/theme-provider'
 import { useTheme } from '@/components/theme/theme-context'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { LanguageProvider } from '@/i18n/language-provider'
 
 interface AppProvidersProps {
   queryClient: QueryClient
@@ -17,14 +18,19 @@ function ThemedToaster() {
   return <Toaster richColors theme={resolvedTheme} />
 }
 
-/** App-wide providers (theme, queries, tooltips, toasts), shared by the real app and component tests. */
+/**
+ * App-wide providers (theme, language, queries, tooltips, toasts), shared by the real app and
+ * component tests.
+ */
 export function AppProviders({ queryClient, children }: AppProvidersProps) {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          {children}
-          <ThemedToaster />
+          <LanguageProvider>
+            {children}
+            <ThemedToaster />
+          </LanguageProvider>
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
