@@ -3,13 +3,17 @@ from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
 
+from app.core.clock import ClockDep
 from app.core.db import DbSession
 from app.core.openapi import NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
 from app.core.pagination import Page, PageMeta, PageParamsDep
+from app.domain.dates import parse_timezone, today_in
 from app.models import EntryType
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.transactions import service
+from app.modules.transactions.export import export_filename, iter_csv
 from app.modules.transactions.repository import TransactionView
 from app.modules.transactions.schemas import (
     TransactionCreate,
@@ -63,6 +67,38 @@ async def list_transactions(
     return Page(
         data=[to_transaction_read(view) for view in views],
         meta=PageMeta(page=page.page, page_size=page.page_size, total=total),
+    )
+
+
+CSV_MEDIA_TYPE = "text/csv"
+
+
+@router.get(
+    "/export.csv",
+    response_class=StreamingResponse,
+    responses={
+        200: {"content": {CSV_MEDIA_TYPE: {}}, "description": "The transactions as CSV."},
+        **UNAUTHORIZED,
+    },
+)
+async def export_transactions(
+    user: CurrentUser,
+    session: DbSession,
+    clock: ClockDep,
+    filters: Annotated[TransactionFilters, Query()],
+) -> StreamingResponse:
+    """All transactions matching the list's filters (no paging), as a CSV file for spreadsheets.
+
+    Columns: date, type, amount (positive; the direction is in `type`), currency, account,
+    to_account (transfers), category ("Parent > Child"), payee, note. UTF-8 with a BOM."""
+    # Rows are read here, inside the request's transaction; only the text is streamed.
+    rows = await service.list_export_rows(session, user, filters)
+    today = today_in(parse_timezone(user.timezone), clock.now())
+    filename = export_filename(today, filters.date_from, filters.date_to)
+    return StreamingResponse(
+        iter_csv(rows),
+        media_type=f"{CSV_MEDIA_TYPE}; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

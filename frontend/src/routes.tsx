@@ -8,6 +8,7 @@ import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { RecurringPage } from '@/features/recurring/pages/recurring-page'
+import { ReportsPage } from '@/features/reports/pages/reports-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
 import { LoginPage } from '@/features/auth/pages/login-page'
@@ -24,6 +25,7 @@ const builtPages: Partial<Record<string, ReactNode>> = {
   '/budgets': <BudgetsPage />,
   '/categories': <CategoriesPage />,
   '/recurring': <RecurringPage />,
+  '/reports': <ReportsPage />,
   '/transactions': <TransactionsPage />,
   '/settings': <SettingsPage />,
 }

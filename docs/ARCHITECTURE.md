@@ -321,6 +321,18 @@ Important constraints:
   labels from `formatIsoMonth` / `formatIsoDayMonth` in `lib/dates.ts`; an all-zero balance
   history shows the chart's empty state.
 
+### Reports in the frontend (`src/features/reports/`)
+
+- `/reports`: totals per top-level category (`/stats/by-category`) as the shared donut plus a table
+  with amounts, shares and a total, and a **Download CSV** link.
+- **Filters in the URL** (`report-filters.ts`): `?from&to` (inclusive; both or neither), `kind`
+  (`expense` default, `income`) and `currency` (default: the user's `default_currency`; the picker
+  offers every currency an account is in). Missing or invalid values fall back to the defaults, and
+  defaults are left out of the URL, so plain `/reports` always means this month. Clearing the date
+  range goes back to this month.
+- The CSV link is a plain `<a href download>` to `GET /transactions/export.csv` with the report's
+  date range (every account, type and currency), so the browser downloads it with the session cookie.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
@@ -364,6 +376,14 @@ Important constraints:
   `occurred_on`, `±amount`, `±created_at`; ties newest-created first), plus `page`/`page_size`.
 - Unusable references (missing or another user's account/category, wrong kind, same-account or
   cross-currency transfer) → `422 INVALID_TRANSACTION`.
+- `GET /transactions/export.csv`: every transaction matching the list's filters and sort (no
+  paging), as a streamed CSV download (`transactions/export.py`). UTF-8 with a BOM so Excel reads
+  non-ASCII names; columns `date,type,amount,currency,account,to_account,category,payee,note`; one
+  line per API transaction (a transfer is one line with both accounts); `amount` is a positive
+  decimal in the currency's precision and the direction is in `type`; subcategories read
+  `Parent > Child`. Text starting with `= + - @` (or a tab/CR) gets a leading `'` so a spreadsheet
+  never runs it as a formula. The filename is `transactions_<from>_<to>.csv`, or the export date
+  when the range is open. Rows are read inside the request's transaction; only the text is streamed.
 
 ## Recurring payments
 

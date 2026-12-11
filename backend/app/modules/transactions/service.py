@@ -18,7 +18,11 @@ from app.modules.transactions.errors import (
     OccurrenceAlreadyPostedError,
     TransactionNotFoundError,
 )
-from app.modules.transactions.repository import DuplicateOccurrenceError, TransactionView
+from app.modules.transactions.repository import (
+    DuplicateOccurrenceError,
+    ExportRow,
+    TransactionView,
+)
 from app.modules.transactions.schemas import (
     TransactionCreate,
     TransactionFilters,
@@ -71,6 +75,12 @@ async def list_transactions(
     session: AsyncSession, user: User, filters: TransactionFilters, *, limit: int, offset: int
 ) -> tuple[list[TransactionView], int]:
     return await repository.list_transactions(session, user.id, filters, limit=limit, offset=offset)
+
+
+async def list_export_rows(
+    session: AsyncSession, user: User, filters: TransactionFilters
+) -> list[ExportRow]:
+    return await repository.list_export_rows(session, user.id, filters)
 
 
 async def get_transaction(

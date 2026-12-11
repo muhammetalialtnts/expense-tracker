@@ -11,6 +11,8 @@ interface CategorySpendingChartProps {
   data: readonly CategorySpending[]
   currency: string
   title?: string
+  /** Shown instead of the chart when there is nothing to draw. */
+  emptyMessage?: string
   className?: string
 }
 
@@ -22,6 +24,7 @@ export function CategorySpendingChart({
   data,
   currency,
   title = 'Spending by category',
+  emptyMessage = 'Spending by category appears here once you record expenses.',
   className,
 }: CategorySpendingChartProps) {
   const slices = visibleSlices(data)
@@ -36,7 +39,7 @@ export function CategorySpendingChart({
     <ChartFigure
       title={title}
       isEmpty={slices.length === 0}
-      emptyMessage="Spending by category appears here once you record expenses."
+      emptyMessage={emptyMessage}
       rows={slices}
       columns={columns}
       rowKey={(slice) => slice.categoryId}
