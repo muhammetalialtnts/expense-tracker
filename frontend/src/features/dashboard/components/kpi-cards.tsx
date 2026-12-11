@@ -84,7 +84,9 @@ function metricValues(metric: KpiMetric, summary: Summary) {
 
 /** The arrow shows the direction; the colour (good or bad) is a second cue, not the only one. */
 function ChangeIcon({ percent }: { percent: number | null }) {
-  if (percent === null || percent === 0) return <Minus className="size-4" aria-hidden />
+  // The "—" text already says there is nothing to compare; a dash icon next to it would repeat it.
+  if (percent === null) return null
+  if (percent === 0) return <Minus className="size-4" aria-hidden />
   if (percent > 0) return <ArrowUpRight className="size-4" aria-hidden />
   return <ArrowDownRight className="size-4" aria-hidden />
 }

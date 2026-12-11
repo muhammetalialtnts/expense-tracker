@@ -207,7 +207,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     bar (income vs expense over time), area/line (balance trend). Theme-aware, responsive,
     accessible tooltips, empty states.
 
-- [ ] **T-052 Frontend: dashboard**
+- [x] **T-052 Frontend: dashboard**
   - Depends on: T-050, T-051, T-033, T-040
   - KPI cards (income/expense/net with % change), spending by category, income vs expense (6 months),
     balance trend, upcoming payments (7 days), budget status, recent transactions; period selector.

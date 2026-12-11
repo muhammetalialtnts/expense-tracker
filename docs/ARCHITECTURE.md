@@ -254,6 +254,31 @@ Important constraints:
   draw, and a screen-reader-only table with the exact values. The SVG is `aria-hidden` and Recharts'
   keyboard layer is off, since the table is the text alternative.
 
+### Dashboard in the frontend (`src/features/dashboard/`)
+
+- `/` (index route) is a grid of independent cards. Each card owns its query and its loading
+  (skeleton), empty and error (retry) states via `QueryContent` / `CardError` in
+  `components/dashboard-card.tsx`, so one failing request never blanks the page.
+- **Period in the URL** (`?period=this-month|last-month|last-3-months|year-to-date`, default
+  omitted). `dashboard-period.ts` turns it into an inclusive date range from "today" in the
+  **user's** time zone (`todayInTimeZone`); it is pure string/integer maths, no `new Date(iso)`.
+  Month periods are whole calendar months (like the API's default), year to date ends today.
+- What follows the period: the KPI cards (`/stats/summary`), spending by category
+  (`/stats/by-category`) and the balance trend (`/stats/balance-history`, clipped at today since
+  later days only repeat today's balance). Always fixed: income vs expense (last 6 whole months,
+  `/stats/timeseries?interval=month`), budgets (current month), upcoming payments
+  (`/recurring/upcoming?days=7`) and the 5 newest transactions. Stats use the user's
+  `default_currency`; other currencies are not shown (no FX).
+- KPI changes (`dashboard-display.ts`): `null` percent → "—"; colour by meaning, not sign — more
+  income or net is good, more expense is bad — plus an arrow, so colour is never the only cue.
+- Budget bars: warning at `percent_used ≥ 80`, danger when `remaining_minor < 0` (the percent is
+  rounded down). Bars use shadcn `Progress`, coloured from outside via the indicator's `data-slot`.
+- The upcoming-payments and budgets hooks live in `dashboard/api.ts` for now (query keys start with
+  `recurring` / `budgets`, so those features' mutations can invalidate them by prefix); recent
+  transactions sit under the `transactions` key. Chart data is mapped in `chart-data.ts`, with
+  labels from `formatIsoMonth` / `formatIsoDayMonth` in `lib/dates.ts`; an all-zero balance
+  history shows the chart's empty state.
+
 ## Accounts
 
 - `GET/POST /accounts`, `GET/PATCH/DELETE /accounts/{id}`. The list hides archived accounts unless
