@@ -1,4 +1,12 @@
-import { formatIsoDate, isIsoDate, isoToLocalDate, localDateToIso, todayInTimeZone } from './dates'
+import {
+  formatIsoDate,
+  formatIsoDayMonth,
+  formatIsoMonth,
+  isIsoDate,
+  isoToLocalDate,
+  localDateToIso,
+  todayInTimeZone,
+} from './dates'
 
 describe('isIsoDate', () => {
   it.each(['2026-03-31', '2028-02-29'])('accepts %s', (value) => {
@@ -30,5 +38,10 @@ describe('local dates', () => {
 
   it('formats a calendar date for people', () => {
     expect(formatIsoDate('2026-03-01', 'en-GB')).toBe('1 Mar 2026')
+  })
+
+  it('formats months and day-month labels for charts', () => {
+    expect(formatIsoMonth('2026-03-01', 'en-GB')).toBe('Mar 2026')
+    expect(formatIsoDayMonth('2026-03-31', 'en-GB')).toBe('31 Mar')
   })
 })

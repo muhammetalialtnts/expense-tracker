@@ -49,3 +49,17 @@ export function formatIsoDate(iso: string, locale?: string): string {
     year: 'numeric',
   }).format(isoToLocalDate(iso))
 }
+
+/** `"2026-03-01"` → `"Mar 2026"`, for monthly chart buckets. */
+export function formatIsoMonth(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
+    isoToLocalDate(iso),
+  )
+}
+
+/** `"2026-03-31"` → `"31 Mar"`, for daily chart points where the year is clear from context. */
+export function formatIsoDayMonth(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+    isoToLocalDate(iso),
+  )
+}
