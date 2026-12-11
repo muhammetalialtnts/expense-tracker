@@ -175,7 +175,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-031
   - `GET /recurring/upcoming?days=30`: occurrences due in the window with totals.
 
-- [ ] **T-034 Frontend: recurring payments page**
+- [x] **T-034 Frontend: recurring payments page**
   - Depends on: T-025, T-031, T-033
   - List with next due date, frequency label ("Every 2 weeks"), status badge; create/edit dialog;
     pause/resume; "Mark as paid"; upcoming 30-day view.
@@ -188,7 +188,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     returns `spent`, `remaining`, `percent_used` per budget (user timezone month boundaries).
   - Acceptance: tests for month boundaries and categories with no transactions.
 
-- [ ] **T-041 Frontend: budgets page**
+- [x] **T-041 Frontend: budgets page**
   - Depends on: T-025, T-040
   - Month switcher, progress bars (warning ≥ 80%, danger > 100%), create/edit budgets.
 

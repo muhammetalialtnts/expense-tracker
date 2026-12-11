@@ -237,6 +237,48 @@ Important constraints:
   `new Date(iso)` (UTC midnight shifts the day); pickers convert via local dates. Form date pickers use
   `components/form/DateField`.
 
+### Budgets in the frontend (`src/features/budgets/`)
+
+- `/budgets` shows one month's budgets as cards. **The month lives in the URL** (`?month=YYYY-MM`);
+  the current month is left out, so `/budgets` always means "now", and an invalid value falls back
+  to it. "This month" is today in the **user's** time zone (`todayInTimeZone`). Month arithmetic and
+  names are the pure helpers in `budget-month.ts` (string/integer maths, never a local `Date`).
+- Each card has a shadcn `Progress` bar coloured by `getBudgetStatus` (`budget-status.ts`): normal
+  below 80 %, warning from 80 %, danger once `remaining_minor < 0` (`percent_used` is rounded down,
+  so it can't tell 100 % from 100.4 %). The bar is capped at full and the text shows spent / budget
+  (amount + carry-over) / remaining or "over budget". Colours are theme variables
+  (`--budget-normal`, `--budget-warning`, `--budget-danger` in `index.css`, with `.dark` values). The
+  bar has an accessible name and `aria-valuetext` (shadcn's wrapper doesn't pass `value` to Radix).
+- A summary above the cards totals budgeted / spent / left **per currency** (`summarizeBudgets`).
+- `BudgetFormDialog` adds (category, amount, currency defaulting to the user's, rollover) and edits
+  (amount and rollover only). The category picker lists expense categories with subcategories
+  indented under their parent and leaves out those already budgeted that month;
+  `BUDGET_ALREADY_EXISTS` and `INVALID_BUDGET` still land on the category field.
+- `useBudgets(month)` loads every page of the month. Budget mutations invalidate every cached month
+  (rollover links months); transaction changes and category deletes invalidate budgets too.
+
+### Recurring payments in the frontend (`src/features/recurring/`)
+
+- `/recurring` lists every recurring payment (all pages; soonest due first, ended last) with its
+  signed amount, account and category, next due date, a frequency label from `formatFrequency`
+  (`"Every month"`, `"Every 2 weeks"`), a status badge and an "Auto-post" badge. The row menu only
+  offers what fits the status: "Mark as paid" and "Pause" for active, "Resume" for paused.
+- One `RecurringFormDialog` creates (Expense / Income tabs) and edits (type fixed); categories are
+  filtered to the type's kind and the amount is parsed with the account's currency. The interval is
+  typed as text and parsed by `parseInterval` (1–366); the optional end date sits behind an
+  "Ends on a date" switch (`components/form/SwitchField`), and edits send only changed fields
+  (`end_date: null` when switched off).
+- "Mark as paid" opens `PayRecurringDialog`, prefilled with the payment's amount and today in the
+  user's time zone, and always sends both.
+- The "Next 30 days" card (`GET /recurring/upcoming`) has its own loading and error states, highlights
+  overdue occurrences and shows per-currency totals. Only a payment's first listed occurrence offers
+  "Mark as paid", since paying always records the earliest unpaid due date.
+- Every mutation invalidates the `['recurring']` prefix (list and upcoming). Pay and delete also
+  refresh transactions and accounts. Pause, resume and pay refresh after failures too: their `409`s
+  (`RECURRING_PAYMENT_NOT_ACTIVE` / `_NOT_PAUSED`, `OCCURRENCE_ALREADY_POSTED`) mean the page was
+  out of date. `recurringErrorMessage` turns those codes into sentences, and
+  `INVALID_RECURRING_PAYMENT` shows the API's own message.
+
 ### Charts in the frontend (`src/components/charts/`)
 
 - shadcn/ui charts (`components/ui/chart.tsx`, Recharts 3). Three presentational charts take plain

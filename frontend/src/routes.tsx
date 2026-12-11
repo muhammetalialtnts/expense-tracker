@@ -4,8 +4,10 @@ import type { RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { navItems } from '@/config/navigation'
 import { AccountsPage } from '@/features/accounts/pages/accounts-page'
+import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
 import { LoginPage } from '@/features/auth/pages/login-page'
@@ -19,7 +21,9 @@ import { PlaceholderPage } from '@/pages/placeholder-page'
 const builtPages: Partial<Record<string, ReactNode>> = {
   '/': <DashboardPage />,
   '/accounts': <AccountsPage />,
+  '/budgets': <BudgetsPage />,
   '/categories': <CategoriesPage />,
+  '/recurring': <RecurringPage />,
   '/transactions': <TransactionsPage />,
   '/settings': <SettingsPage />,
 }

@@ -21,6 +21,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-budget-normal: var(--budget-normal);
+  --color-budget-warning: var(--budget-warning);
+  --color-budget-danger: var(--budget-danger);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -76,6 +79,10 @@
   --chart-income: oklch(0.627 0.194 149.214);
   --chart-expense: oklch(0.577 0.245 27.325);
   --chart-balance: oklch(0.546 0.245 262.881);
+  /* Budget progress bars (features/budgets): on track, 80 % or more used, overspent. */
+  --budget-normal: oklch(0.596 0.145 163.225);
+  --budget-warning: oklch(0.769 0.188 70.08);
+  --budget-danger: oklch(0.577 0.245 27.325);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -114,6 +121,9 @@
   --chart-income: oklch(0.723 0.219 149.579);
   --chart-expense: oklch(0.704 0.191 22.216);
   --chart-balance: oklch(0.623 0.214 259.815);
+  --budget-normal: oklch(0.696 0.17 162.48);
+  --budget-warning: oklch(0.828 0.189 84.429);
+  --budget-danger: oklch(0.704 0.191 22.216);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
