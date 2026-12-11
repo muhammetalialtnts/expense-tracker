@@ -1,5 +1,12 @@
+import { chartMessages } from '@/components/charts/messages'
+import { accountsMessages } from '@/features/accounts/messages'
 import { authMessages } from '@/features/auth/messages'
+import { budgetsMessages } from '@/features/budgets/messages'
+import { categoriesMessages } from '@/features/categories/messages'
+import { dashboardMessages } from '@/features/dashboard/messages'
+import { recurringMessages } from '@/features/recurring/messages'
 import { settingsMessages } from '@/features/settings/messages'
+import { transactionsMessages } from '@/features/transactions/messages'
 
 import { commonMessages } from './common-messages'
 import type { Language } from './language'
@@ -9,8 +16,15 @@ import type { Translation } from './types'
 const en = {
   common: commonMessages.en,
   shell: shellMessages.en,
+  charts: chartMessages.en,
   auth: authMessages.en,
   settings: settingsMessages.en,
+  accounts: accountsMessages.en,
+  categories: categoriesMessages.en,
+  transactions: transactionsMessages.en,
+  recurring: recurringMessages.en,
+  budgets: budgetsMessages.en,
+  dashboard: dashboardMessages.en,
 }
 
 /** Every interface text, by area. The English dictionary defines the shape the others follow. */
@@ -19,8 +33,15 @@ export type Messages = Translation<typeof en>
 const tr: Messages = {
   common: commonMessages.tr,
   shell: shellMessages.tr,
+  charts: chartMessages.tr,
   auth: authMessages.tr,
   settings: settingsMessages.tr,
+  accounts: accountsMessages.tr,
+  categories: categoriesMessages.tr,
+  transactions: transactionsMessages.tr,
+  recurring: recurringMessages.tr,
+  budgets: budgetsMessages.tr,
+  dashboard: dashboardMessages.tr,
 }
 
 export const MESSAGES: Record<Language, Messages> = { en, tr }

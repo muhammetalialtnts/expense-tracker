@@ -19,8 +19,9 @@ import {
 import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
-import { ACCOUNT_TYPE_INFO } from '../account-types'
+import { ACCOUNT_TYPE_ICONS } from '../account-types'
 import type { Account } from '../api'
+import { useMessages } from '@/i18n/language-context'
 
 interface AccountCardProps {
   account: Account
@@ -29,7 +30,9 @@ interface AccountCardProps {
 }
 
 export function AccountCard({ account, onEdit, onToggleArchived }: AccountCardProps) {
-  const { label, icon: TypeIcon } = ACCOUNT_TYPE_INFO[account.type]
+  const { common, accounts } = useMessages()
+  const TypeIcon = ACCOUNT_TYPE_ICONS[account.type]
+  const label = accounts.types[account.type]
   const isNegative = account.current_balance_minor < 0
 
   return (
@@ -45,12 +48,12 @@ export function AccountCard({ account, onEdit, onToggleArchived }: AccountCardPr
         </CardTitle>
         <CardDescription className="flex items-center gap-2">
           {label} · {account.currency}
-          {account.is_archived ? <Badge variant="secondary">Archived</Badge> : null}
+          {account.is_archived ? <Badge variant="secondary">{common.archived}</Badge> : null}
         </CardDescription>
         <CardAction>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${account.name}`}>
+              <Button variant="ghost" size="icon" aria-label={common.actionsFor(account.name)}>
                 <EllipsisVertical aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -61,7 +64,7 @@ export function AccountCard({ account, onEdit, onToggleArchived }: AccountCardPr
                 }}
               >
                 <Pencil aria-hidden />
-                Edit
+                {common.edit}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
@@ -69,14 +72,14 @@ export function AccountCard({ account, onEdit, onToggleArchived }: AccountCardPr
                 }}
               >
                 {account.is_archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                {account.is_archived ? 'Unarchive' : 'Archive'}
+                {account.is_archived ? accounts.unarchive : accounts.archive}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground">Current balance</p>
+        <p className="text-sm text-muted-foreground">{accounts.currentBalance}</p>
         <p className={cn('text-2xl font-semibold tabular-nums', isNegative && 'text-destructive')}>
           {formatMoney(account.current_balance_minor, account.currency)}
         </p>

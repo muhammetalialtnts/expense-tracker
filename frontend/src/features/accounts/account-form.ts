@@ -1,10 +1,12 @@
 import { z } from 'zod'
 
 import { isSupportedCurrency } from '@/lib/currencies'
-import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
 import { ACCOUNT_TYPES } from './account-types'
 import type { Account, AccountCreate, AccountUpdate } from './api'
+import { localized } from '@/i18n/current'
+import { amountFormatMessage } from '@/lib/amount-messages'
 
 /** Same limit as the backend's `ACCOUNT_NAME_MAX_LENGTH`. */
 export const ACCOUNT_NAME_MAX_LENGTH = 100
@@ -16,26 +18,29 @@ export const accountFormSchema = z
     name: z
       .string()
       .trim()
-      .min(1, 'Enter a name.')
-      .max(ACCOUNT_NAME_MAX_LENGTH, `Use at most ${String(ACCOUNT_NAME_MAX_LENGTH)} characters.`),
+      .min(
+        1,
+        localized((m) => m.common.validation.enterName),
+      )
+      .max(
+        ACCOUNT_NAME_MAX_LENGTH,
+        localized((m) => m.common.validation.maxCharacters(ACCOUNT_NAME_MAX_LENGTH)),
+      ),
     type: z.enum(ACCOUNT_TYPES),
-    currency: z
-      .string()
-      .refine((code): boolean => isSupportedCurrency(code), 'Choose a supported currency.'),
+    currency: z.string().refine(
+      (code): boolean => isSupportedCurrency(code),
+      localized((m) => m.common.validation.supportedCurrency),
+    ),
     /** As typed, e.g. "1250.50"; empty means zero. */
     opening_balance: z.string(),
   })
   .superRefine((values, context) => {
     if (!isSupportedCurrency(values.currency)) return
     if (parseAmountInput(values.opening_balance || '0', values.currency) !== null) return
-    const decimals = currencyExponent(values.currency)
     context.addIssue({
       code: 'custom',
       path: ['opening_balance'],
-      message:
-        decimals === 0
-          ? 'Enter a whole amount, like 1250 or -300.'
-          : `Enter an amount with up to ${String(decimals)} decimals, like 1250.50 or -300.`,
+      message: amountFormatMessage(values.currency),
     })
   })
 

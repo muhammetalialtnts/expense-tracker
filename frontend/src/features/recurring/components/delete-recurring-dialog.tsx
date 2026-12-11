@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 
 import { type RecurringPayment, useDeleteRecurringPayment } from '../api'
 import { recurringErrorMessage } from '../recurring-errors'
+import { useMessages } from '@/i18n/language-context'
 
 interface DeleteRecurringDialogProps {
   payment: RecurringPayment
@@ -22,6 +23,7 @@ interface DeleteRecurringDialogProps {
 }
 
 export function DeleteRecurringDialog({ payment, onOpenChange }: DeleteRecurringDialogProps) {
+  const { common, recurring: text } = useMessages()
   const deletePayment = useDeleteRecurringPayment()
   const [error, setError] = useState<string | null>(null)
   const isDeleting = deletePayment.isPending
@@ -34,7 +36,7 @@ export function DeleteRecurringDialog({ payment, onOpenChange }: DeleteRecurring
       setError(recurringErrorMessage(caught))
       return
     }
-    toast.success(`${payment.name} deleted.`)
+    toast.success(text.deletedToast(payment.name))
     onOpenChange(false)
   }
 
@@ -47,17 +49,14 @@ export function DeleteRecurringDialog({ payment, onOpenChange }: DeleteRecurring
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {payment.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It stops repeating and won’t be posted again. Transactions it already recorded are kept,
-            so your history and balances don’t change. This can’t be undone.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{text.remove.title(payment.name)}</AlertDialogTitle>
+          <AlertDialogDescription>{text.remove.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error ?? undefined} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>{common.cancel}</AlertDialogCancel>
           <Button variant="destructive" disabled={isDeleting} onClick={() => void onDelete()}>
-            {isDeleting ? 'Deleting…' : 'Delete'}
+            {isDeleting ? common.deleting : common.delete}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

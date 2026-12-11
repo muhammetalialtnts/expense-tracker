@@ -32,6 +32,7 @@ import {
   Wifi,
   Wrench,
 } from 'lucide-react'
+import { currentMessages } from '@/i18n/current'
 
 /**
  * Icons people can pick, keyed by the name the API stores (kebab-case, as in lucide).
@@ -79,24 +80,27 @@ export function getCategoryIcon(name: string): LucideIcon {
   return CATEGORY_ICONS[name] ?? FALLBACK_ICON
 }
 
-/** "heart-pulse" → "Heart pulse", for screen readers. */
+/** "heart-pulse" → "Heart pulse" (in the interface language), for screen readers. */
 export function getIconLabel(name: string): string {
+  const labels: Readonly<Record<string, string>> = currentMessages().categories.icons
+  const known = labels[name]
+  if (known !== undefined) return known
   const words = name.replaceAll('-', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** Colours people can pick (Tailwind 500 shades; the defaults use these too). */
+/** Colours people can pick (Tailwind 500 shades; the defaults use these too). Names key `messages.categories.colours`. */
 export const CATEGORY_COLORS = [
-  { value: '#ef4444', label: 'Red' },
-  { value: '#f97316', label: 'Orange' },
-  { value: '#eab308', label: 'Yellow' },
-  { value: '#22c55e', label: 'Green' },
-  { value: '#10b981', label: 'Emerald' },
-  { value: '#14b8a6', label: 'Teal' },
-  { value: '#0ea5e9', label: 'Sky' },
-  { value: '#3b82f6', label: 'Blue' },
-  { value: '#8b5cf6', label: 'Violet' },
-  { value: '#a855f7', label: 'Purple' },
-  { value: '#ec4899', label: 'Pink' },
-  { value: '#64748b', label: 'Slate' },
+  { value: '#ef4444', name: 'red' },
+  { value: '#f97316', name: 'orange' },
+  { value: '#eab308', name: 'yellow' },
+  { value: '#22c55e', name: 'green' },
+  { value: '#10b981', name: 'emerald' },
+  { value: '#14b8a6', name: 'teal' },
+  { value: '#0ea5e9', name: 'sky' },
+  { value: '#3b82f6', name: 'blue' },
+  { value: '#8b5cf6', name: 'violet' },
+  { value: '#a855f7', name: 'purple' },
+  { value: '#ec4899', name: 'pink' },
+  { value: '#64748b', name: 'slate' },
 ] as const

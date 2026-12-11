@@ -29,12 +29,9 @@ import {
   toAccountFormValues,
   toAccountUpdate,
 } from '../account-form'
-import { ACCOUNT_TYPE_OPTIONS } from '../account-types'
+import { accountTypeOptions } from '../account-types'
 import { type Account, useCreateAccount, useUpdateAccount } from '../api'
-
-const NAME_TAKEN: CodeFieldErrors<(typeof ACCOUNT_FIELDS)[number]> = {
-  ACCOUNT_NAME_TAKEN: { field: 'name', message: 'You already have an account with this name.' },
-}
+import { useMessages } from '@/i18n/language-context'
 
 interface AccountFormDialogProps {
   open: boolean
@@ -52,6 +49,11 @@ export function AccountFormDialog({
   defaultCurrency,
 }: AccountFormDialogProps) {
   const isEditing = account !== null
+  const { common, accounts } = useMessages()
+  const { form: text } = accounts
+  const nameTaken: CodeFieldErrors<(typeof ACCOUNT_FIELDS)[number]> = {
+    ACCOUNT_NAME_TAKEN: { field: 'name', message: text.nameTaken },
+  }
   const createAccount = useCreateAccount()
   const updateAccount = useUpdateAccount()
   const currencyOptions = useMemo(() => getCurrencyOptions(), [])
@@ -71,15 +73,15 @@ export function AccountFormDialog({
         const changes = toAccountUpdate(values, account)
         if (Object.keys(changes).length > 0) {
           await updateAccount.mutateAsync({ id: account.id, body: changes })
-          toast.success(`${values.name} saved.`)
+          toast.success(common.savedToast(values.name))
         }
       } else {
         await createAccount.mutateAsync(toAccountCreate(values))
-        toast.success(`${values.name} added.`)
+        toast.success(common.addedToast(values.name))
       }
       close()
     } catch (error) {
-      applyServerErrors(form.setError, error, ACCOUNT_FIELDS, NAME_TAKEN)
+      applyServerErrors(form.setError, error, ACCOUNT_FIELDS, nameTaken)
     }
   })
 
@@ -95,47 +97,45 @@ export function AccountFormDialog({
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <DialogHeader>
-              <DialogTitle>{isEditing ? 'Edit account' : 'New account'}</DialogTitle>
+              <DialogTitle>{isEditing ? text.editTitle : text.newTitle}</DialogTitle>
               <DialogDescription>
-                {isEditing
-                  ? `Amounts in this account are in ${account.currency}.`
-                  : 'Cash, a bank account, a card or savings.'}
+                {isEditing ? text.editDescription(account.currency) : text.newDescription}
               </DialogDescription>
             </DialogHeader>
-            <TextField control={form.control} name="name" label="Name" autoComplete="off" />
+            <TextField control={form.control} name="name" label={common.name} autoComplete="off" />
             <SelectField
               control={form.control}
               name="type"
-              label="Type"
-              options={ACCOUNT_TYPE_OPTIONS}
+              label={common.type}
+              options={accountTypeOptions(accounts.types)}
             />
             {isEditing ? null : (
               <ComboboxField
                 control={form.control}
                 name="currency"
-                label="Currency"
+                label={common.currency}
                 options={currencyOptions}
-                searchPlaceholder="Search currencies…"
-                emptyMessage="No currency found."
-                description="Can't be changed later."
+                searchPlaceholder={common.searchCurrencies}
+                emptyMessage={common.noCurrency}
+                description={text.currencyHint}
               />
             )}
             <TextField
               control={form.control}
               name="opening_balance"
-              label="Opening balance"
+              label={text.openingBalance}
               autoComplete="off"
-              description="What the account held before you started tracking it. Negative for debt."
+              description={text.openingBalanceHint}
             />
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" disabled={isSubmitting}>
-                  Cancel
+                  {common.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : isEditing ? 'Save changes' : 'Add account'}
+                {isSubmitting ? common.saving : isEditing ? common.saveChanges : text.submit}
               </Button>
             </DialogFooter>
           </FieldGroup>

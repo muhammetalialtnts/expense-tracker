@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { useMessages } from '@/i18n/language-context'
 
 interface CardLink {
   to: string
@@ -71,11 +72,12 @@ interface CardErrorProps {
 }
 
 export function CardError({ message, onRetry }: CardErrorProps) {
+  const { common } = useMessages()
   return (
     <div className="flex flex-col items-start gap-3">
       <FormError message={message} />
       <Button variant="outline" size="sm" onClick={onRetry}>
-        Try again
+        {common.tryAgain}
       </Button>
     </div>
   )

@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/api-client'
 
 import { type Category, useDeleteCategory } from '../api'
 import { getReplacementOptions } from '../category-form'
+import { useMessages } from '@/i18n/language-context'
 
 const HAS_TRANSACTIONS = 'CATEGORY_HAS_TRANSACTIONS'
 const NO_REPLACEMENT = ''
@@ -45,6 +46,8 @@ export function DeleteCategoryDialog({
   onOpenChange,
 }: DeleteCategoryDialogProps) {
   const deleteCategory = useDeleteCategory()
+  const { common, categories: text } = useMessages()
+  const { remove } = text
   const [needsReplacement, setNeedsReplacement] = useState(false)
   const form = useForm<DeleteValues>({
     resolver: zodResolver(deleteSchema),
@@ -60,7 +63,7 @@ export function DeleteCategoryDialog({
 
   const onSubmit = form.handleSubmit(async ({ replacement }) => {
     if (needsReplacement && replacement === NO_REPLACEMENT) {
-      form.setError('replacement', { message: 'Choose a category for its transactions.' })
+      form.setError('replacement', { message: remove.chooseReplacement })
       return
     }
     try {
@@ -76,7 +79,7 @@ export function DeleteCategoryDialog({
       applyServerErrors(form.setError, error, ['replacement'])
       return
     }
-    toast.success(`${category.name} deleted.`)
+    toast.success(text.deletedToast(category.name))
     onOpenChange(false)
   })
 
@@ -85,31 +88,28 @@ export function DeleteCategoryDialog({
       return (
         <AlertDialogDescription>
           {subcategoryCount === 1
-            ? `${category.name} has a subcategory. Delete it or move it to another parent first.`
-            : `${category.name} has ${String(subcategoryCount)} subcategories. Delete them or move them to another parent first.`}
+            ? remove.oneSubcategory(category.name)
+            : remove.manySubcategories(category.name, subcategoryCount)}
         </AlertDialogDescription>
       )
     }
     if (!needsReplacement) {
-      return <AlertDialogDescription>This can’t be undone.</AlertDialogDescription>
+      return <AlertDialogDescription>{remove.cannotUndo}</AlertDialogDescription>
     }
     if (replacements.length === 0) {
       return (
         <AlertDialogDescription>
-          {category.name} has transactions, and there is no other {category.kind} category to move
-          them to. Add one first.
+          {remove.noReplacement(category.name, text.kinds[category.kind].singular)}
         </AlertDialogDescription>
       )
     }
     return (
       <>
-        <AlertDialogDescription>
-          {category.name} has transactions. Choose a category to move them to; then it is deleted.
-        </AlertDialogDescription>
+        <AlertDialogDescription>{remove.hasTransactions(category.name)}</AlertDialogDescription>
         <SelectField
           control={form.control}
           name="replacement"
-          label="Move transactions to"
+          label={remove.moveTo}
           options={replacements}
         />
       </>
@@ -129,17 +129,21 @@ export function DeleteCategoryDialog({
         <form noValidate onSubmit={(event) => void onSubmit(event)}>
           <FieldGroup>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete {category.name}?</AlertDialogTitle>
+              <AlertDialogTitle>{remove.title(category.name)}</AlertDialogTitle>
             </AlertDialogHeader>
             {renderBody()}
             <FormError message={errors.root?.server?.message} />
             <AlertDialogFooter>
               <AlertDialogCancel type="button" disabled={isSubmitting}>
-                {canDelete ? 'Cancel' : 'Close'}
+                {canDelete ? common.cancel : common.close}
               </AlertDialogCancel>
               {canDelete ? (
                 <Button type="submit" variant="destructive" disabled={isSubmitting}>
-                  {isSubmitting ? 'Deleting…' : needsReplacement ? 'Move and delete' : 'Delete'}
+                  {isSubmitting
+                    ? common.deleting
+                    : needsReplacement
+                      ? remove.moveAndDelete
+                      : common.delete}
                 </Button>
               ) : null}
             </AlertDialogFooter>

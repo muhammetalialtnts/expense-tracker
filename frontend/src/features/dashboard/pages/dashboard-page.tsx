@@ -23,11 +23,13 @@ import {
   periodRange,
   trendRange,
 } from '../dashboard-period'
+import { useMessages } from '@/i18n/language-context'
 
 export function DashboardPage() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const period = parsePeriod(searchParams.get(PERIOD_PARAM))
+  const { dashboard } = useMessages()
 
   // Rendered under RequireAuth, so the user is known; this only narrows the type.
   if (!user) return null
@@ -49,7 +51,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{dashboard.title}</h1>
           <p className="text-muted-foreground">
             {formatIsoDate(range.dateFrom)} – {formatIsoDate(range.dateTo)} · {currency}
           </p>

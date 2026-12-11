@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Account } from '@/features/accounts/api'
 import { PAYEE_MAX_LENGTH } from '@/features/transactions/transaction-form'
 import { isIsoDate } from '@/lib/dates'
-import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
 import type {
   RecurringPayment,
@@ -12,6 +12,8 @@ import type {
   RecurringPaymentUpdate,
 } from './api'
 import { FREQUENCIES, RECURRING_TYPES } from './recurring-display'
+import { currentMessages, localized } from '@/i18n/current'
+import { positiveAmountMessage } from '@/lib/amount-messages'
 
 /** Same limits as the backend (`app/models/recurring_payment.py`, `app/domain/schedule.py`). */
 export const NAME_MAX_LENGTH = 100
@@ -46,26 +48,42 @@ const baseSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Enter a name.')
-    .max(NAME_MAX_LENGTH, `Use at most ${String(NAME_MAX_LENGTH)} characters.`),
+    .min(
+      1,
+      localized((m) => m.common.validation.enterName),
+    )
+    .max(
+      NAME_MAX_LENGTH,
+      localized((m) => m.common.validation.maxCharacters(NAME_MAX_LENGTH)),
+    ),
   type: z.enum(RECURRING_TYPES),
-  account_id: z.string().min(1, 'Choose an account.'),
-  category_id: z.string().min(1, 'Choose a category.'),
+  account_id: z.string().min(
+    1,
+    localized((m) => m.common.validation.chooseAccount),
+  ),
+  category_id: z.string().min(
+    1,
+    localized((m) => m.common.validation.chooseCategory),
+  ),
   /** As typed, e.g. "12.50". */
   amount: z.string(),
   payee: z
     .string()
     .trim()
-    .max(PAYEE_MAX_LENGTH, `Use at most ${String(PAYEE_MAX_LENGTH)} characters.`),
+    .max(
+      PAYEE_MAX_LENGTH,
+      localized((m) => m.common.validation.maxCharacters(PAYEE_MAX_LENGTH)),
+    ),
   frequency: z.enum(FREQUENCIES),
   /** As typed; a whole number from 1 to 366. */
-  interval: z
-    .string()
-    .refine(
-      (value) => parseInterval(value) !== null,
-      `Enter a whole number from ${String(MIN_INTERVAL)} to ${String(MAX_INTERVAL)}.`,
-    ),
-  start_date: z.string().refine(isIsoDate, 'Choose a date.'),
+  interval: z.string().refine(
+    (value) => parseInterval(value) !== null,
+    localized((m) => m.recurring.form.intervalError(MIN_INTERVAL, MAX_INTERVAL)),
+  ),
+  start_date: z.string().refine(
+    isIsoDate,
+    localized((m) => m.common.validation.chooseDate),
+  ),
   has_end_date: z.boolean(),
   /** Only used when `has_end_date` is on. */
   end_date: z.string(),
@@ -76,10 +94,7 @@ export type RecurringFormValues = z.infer<typeof baseSchema>
 
 /** Shared with the "Mark as paid" form. */
 export function amountMessage(currency: string): string {
-  const decimals = currencyExponent(currency)
-  return decimals === 0
-    ? 'Enter an amount above zero, like 1250.'
-    : `Enter an amount above zero with up to ${String(decimals)} decimals, like 12.50.`
+  return positiveAmountMessage(currency, { whole: '1250', decimal: '12.50' })
 }
 
 /** `null` unless `text` is an amount above zero in `currency`. */
@@ -101,13 +116,17 @@ export function makeRecurringSchema(accounts: readonly Account[]) {
     }
     if (!values.has_end_date) return
     if (!isIsoDate(values.end_date)) {
-      context.addIssue({ code: 'custom', path: ['end_date'], message: 'Choose a date.' })
+      context.addIssue({
+        code: 'custom',
+        path: ['end_date'],
+        message: currentMessages().common.validation.chooseDate,
+      })
     } else if (isIsoDate(values.start_date) && values.end_date < values.start_date) {
       // ISO dates sort as text.
       context.addIssue({
         code: 'custom',
         path: ['end_date'],
-        message: 'Choose a date on or after the start date.',
+        message: currentMessages().recurring.form.endBeforeStart,
       })
     }
   })
@@ -207,8 +226,13 @@ export function makePaySchema(currency: string) {
   return z.object({
     amount: z
       .string()
-      .refine((value) => parsePositiveAmount(value, currency) !== null, amountMessage(currency)),
-    occurred_on: z.string().refine(isIsoDate, 'Choose a date.'),
+      .refine((value) => parsePositiveAmount(value, currency) !== null, {
+        error: () => amountMessage(currency),
+      }),
+    occurred_on: z.string().refine(
+      isIsoDate,
+      localized((m) => m.common.validation.chooseDate),
+    ),
   })
 }
 

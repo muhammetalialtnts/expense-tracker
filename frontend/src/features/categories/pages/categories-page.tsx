@@ -8,10 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 import { type Category, type CategoryKind, useCategories } from '../api'
 import { groupCategories } from '../category-form'
-import { CATEGORY_KINDS, KIND_LABELS } from '../category-kinds'
+import { CATEGORY_KINDS } from '../category-kinds'
 import { CategoryFormDialog } from '../components/category-form-dialog'
 import { CategoryRow } from '../components/category-row'
 import { DeleteCategoryDialog } from '../components/delete-category-dialog'
+import { useMessages } from '@/i18n/language-context'
 
 const LOADING_ROW_COUNT = 4
 
@@ -26,6 +27,7 @@ const CLOSED: DialogState = { mode: 'closed' }
 
 export function CategoriesPage() {
   const categories = useCategories()
+  const { common, categories: text } = useMessages()
   const [dialog, setDialog] = useState<DialogState>(CLOSED)
   const closeDialog = (open: boolean) => {
     if (!open) setDialog(CLOSED)
@@ -40,7 +42,7 @@ export function CategoriesPage() {
   const renderList = (kind: CategoryKind) => {
     if (categories.isPending) {
       return (
-        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading categories">
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label={text.loading}>
           {Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-8" />
           ))}
@@ -51,13 +53,11 @@ export function CategoriesPage() {
     const groups = groupCategories(categories.data, kind)
     if (groups.length === 0) {
       return (
-        <p className="text-sm text-muted-foreground">
-          No {KIND_LABELS[kind].singular} categories yet.
-        </p>
+        <p className="text-sm text-muted-foreground">{text.emptyKind(text.kinds[kind].singular)}</p>
       )
     }
     return (
-      <ul className="divide-y" aria-label={`${KIND_LABELS[kind].title} categories`}>
+      <ul className="divide-y" aria-label={text.listLabel(text.kinds[kind].title)}>
         {groups.map(({ category, children }) => (
           <Fragment key={category.id}>
             <CategoryRow category={category} onEdit={edit} onDelete={remove} />
@@ -81,15 +81,15 @@ export function CategoriesPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Categories</h1>
-        <p className="text-muted-foreground">Group your spending and income.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+        <p className="text-muted-foreground">{text.description}</p>
       </div>
 
       {categories.isError ? (
         <div className="flex flex-col items-start gap-3">
-          <FormError message="Could not load your categories." />
+          <FormError message={text.loadFailed} />
           <Button variant="outline" onClick={() => void categories.refetch()}>
-            Try again
+            {common.tryAgain}
           </Button>
         </div>
       ) : (
@@ -98,7 +98,7 @@ export function CategoriesPage() {
             <Card key={kind}>
               <CardHeader>
                 <CardTitle>
-                  <h2>{KIND_LABELS[kind].title}</h2>
+                  <h2>{text.kinds[kind].title}</h2>
                 </CardTitle>
                 <CardAction>
                   <Button
@@ -110,7 +110,7 @@ export function CategoriesPage() {
                     }}
                   >
                     <Plus aria-hidden />
-                    New {KIND_LABELS[kind].singular} category
+                    {text.newOfKind(text.kinds[kind].singular)}
                   </Button>
                 </CardAction>
               </CardHeader>

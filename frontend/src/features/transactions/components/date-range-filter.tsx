@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatIsoDate, isoToLocalDate, localDateToIso } from '@/lib/dates'
+import { useMessages } from '@/i18n/language-context'
+import type { Messages } from '@/i18n/messages'
+import { useCalendarLocale } from '@/i18n/calendar-locale'
 
 interface DateRangeFilterProps {
   dateFrom?: string
@@ -15,15 +18,19 @@ interface DateRangeFilterProps {
 
 const CALENDAR_MONTHS = 2
 
-function describe(dateFrom?: string, dateTo?: string): string {
+function describe(
+  text: Messages['transactions']['dateRange'],
+  dateFrom?: string,
+  dateTo?: string,
+): string {
   if (dateFrom && dateTo) {
     return dateFrom === dateTo
       ? formatIsoDate(dateFrom)
       : `${formatIsoDate(dateFrom)} – ${formatIsoDate(dateTo)}`
   }
-  if (dateFrom) return `From ${formatIsoDate(dateFrom)}`
-  if (dateTo) return `Until ${formatIsoDate(dateTo)}`
-  return 'Any date'
+  if (dateFrom) return text.from(formatIsoDate(dateFrom))
+  if (dateTo) return text.until(formatIsoDate(dateTo))
+  return text.any
 }
 
 /**
@@ -31,6 +38,8 @@ function describe(dateFrom?: string, dateTo?: string): string {
  * day, the second extends it to a range.
  */
 export function DateRangeFilter({ dateFrom, dateTo, onChange }: DateRangeFilterProps) {
+  const text = useMessages().transactions.dateRange
+  const calendarLocale = useCalendarLocale()
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState<DateRange | undefined>()
   const hasRange = Boolean(dateFrom ?? dateTo)
@@ -62,14 +71,15 @@ export function DateRangeFilter({ dateFrom, dateTo, onChange }: DateRangeFilterP
         <Button
           variant="outline"
           className="justify-start font-normal"
-          aria-label={`Date range: ${describe(dateFrom, dateTo)}`}
+          aria-label={text.label(describe(text, dateFrom, dateTo))}
         >
           <CalendarIcon aria-hidden />
-          <span>{describe(dateFrom, dateTo)}</span>
+          <span>{describe(text, dateFrom, dateTo)}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
+          locale={calendarLocale}
           mode="range"
           numberOfMonths={CALENDAR_MONTHS}
           selected={draft}
@@ -87,7 +97,7 @@ export function DateRangeFilter({ dateFrom, dateTo, onChange }: DateRangeFilterP
                 setIsOpen(false)
               }}
             >
-              Any date
+              {text.any}
             </Button>
           </div>
         ) : null}

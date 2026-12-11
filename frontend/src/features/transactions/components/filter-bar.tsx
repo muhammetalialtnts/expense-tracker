@@ -6,7 +6,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import type { Account } from '@/features/accounts/api'
 import type { Category } from '@/features/categories/api'
 
-import { getCategoryLabels, TYPE_LABELS } from '../transaction-display'
+import { getCategoryLabels } from '../transaction-display'
 import {
   hasActiveFilters,
   SEARCH_MAX_LENGTH,
@@ -15,11 +15,10 @@ import {
 } from '../transaction-filters'
 import { DateRangeFilter } from './date-range-filter'
 import { FilterSelect } from './filter-select'
+import { useMessages } from '@/i18n/language-context'
 
 /** Wait this long after the last keystroke before searching, so typing doesn't fire a request per letter. */
 const SEARCH_DEBOUNCE_MS = 300
-
-const TYPE_OPTIONS = TRANSACTION_TYPES.map((type) => ({ value: type, label: TYPE_LABELS[type] }))
 
 interface FilterBarProps {
   filters: TransactionFilters
@@ -30,6 +29,8 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ filters, accounts, categories, onChange, onClear }: FilterBarProps) {
+  const { common, transactions: text } = useMessages()
+  const typeOptions = TRANSACTION_TYPES.map((type) => ({ value: type, label: text.types[type] }))
   const [search, setSearch] = useState(filters.search ?? '')
   const [appliedSearch, setAppliedSearch] = useState(filters.search)
   // Follow the URL when it changes from outside (back button, "Clear filters").
@@ -69,8 +70,8 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
         </InputGroupAddon>
         <InputGroupInput
           type="search"
-          aria-label="Search payee and note"
-          placeholder="Search payee or note…"
+          aria-label={text.filters.search}
+          placeholder={text.filters.searchPlaceholder}
           maxLength={SEARCH_MAX_LENGTH}
           value={search}
           onChange={(event) => {
@@ -80,10 +81,10 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
       </InputGroup>
       <DateRangeFilter dateFrom={filters.dateFrom} dateTo={filters.dateTo} onChange={onChange} />
       <FilterSelect
-        label="Type"
-        allLabel="All types"
+        label={common.type}
+        allLabel={text.filters.allTypes}
         value={filters.type}
-        options={TYPE_OPTIONS}
+        options={typeOptions}
         onChange={(type) => {
           onChange({
             type: TRANSACTION_TYPES.find((candidate) => candidate === type),
@@ -91,8 +92,8 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
         }}
       />
       <FilterSelect
-        label="Account"
-        allLabel="All accounts"
+        label={text.filters.account}
+        allLabel={text.filters.allAccounts}
         value={filters.accountId}
         options={accountOptions}
         onChange={(accountId) => {
@@ -100,8 +101,8 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
         }}
       />
       <FilterSelect
-        label="Category"
-        allLabel="All categories"
+        label={text.filters.category}
+        allLabel={text.filters.allCategories}
         value={filters.categoryId}
         options={categoryOptions}
         onChange={(categoryId) => {
@@ -111,7 +112,7 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
       {hasActiveFilters(filters) ? (
         <Button variant="ghost" onClick={onClear}>
           <X aria-hidden />
-          Clear filters
+          {text.filters.clear}
         </Button>
       ) : null}
     </div>

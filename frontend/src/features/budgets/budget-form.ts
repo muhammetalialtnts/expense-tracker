@@ -3,36 +3,38 @@ import { z } from 'zod'
 import type { Category } from '@/features/categories/api'
 import { groupCategories } from '@/features/categories/category-form'
 import { isSupportedCurrency } from '@/lib/currencies'
-import { currencyExponent, minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
+import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
 import type { Budget, BudgetCreate, BudgetUpdate } from './api'
+import { localized } from '@/i18n/current'
+import { positiveAmountMessage } from '@/lib/amount-messages'
 
 export const BUDGET_FIELDS = ['category_id', 'amount', 'currency', 'rollover'] as const
 
 export const budgetFormSchema = z
   .object({
     /** Fixed once the budget exists. */
-    category_id: z.string().min(1, 'Choose a category.'),
+    category_id: z.string().min(
+      1,
+      localized((m) => m.common.validation.chooseCategory),
+    ),
     /** As typed, e.g. "250.00". */
     amount: z.string(),
     /** Fixed once the budget exists. */
-    currency: z
-      .string()
-      .refine((code): boolean => isSupportedCurrency(code), 'Choose a supported currency.'),
+    currency: z.string().refine(
+      (code): boolean => isSupportedCurrency(code),
+      localized((m) => m.common.validation.supportedCurrency),
+    ),
     rollover: z.boolean(),
   })
   .superRefine((values, context) => {
     if (!isSupportedCurrency(values.currency)) return
     const amount = parseAmountInput(values.amount, values.currency)
     if (amount !== null && amount > 0) return
-    const decimals = currencyExponent(values.currency)
     context.addIssue({
       code: 'custom',
       path: ['amount'],
-      message:
-        decimals === 0
-          ? 'Enter an amount above zero, like 500.'
-          : `Enter an amount above zero with up to ${String(decimals)} decimals, like 250.00.`,
+      message: positiveAmountMessage(values.currency, { whole: '500', decimal: '250.00' }),
     })
   })
 

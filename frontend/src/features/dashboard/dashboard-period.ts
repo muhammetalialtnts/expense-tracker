@@ -17,13 +17,6 @@ export const DEFAULT_PERIOD: DashboardPeriod = 'this-month'
 /** The URL query parameter that holds the period (`/?period=last-month`). */
 export const PERIOD_PARAM = 'period'
 
-export const PERIOD_LABELS: Record<DashboardPeriod, string> = {
-  'this-month': 'This month',
-  'last-month': 'Last month',
-  'last-3-months': 'Last 3 months',
-  'year-to-date': 'Year to date',
-}
-
 /** Months shown in the income vs expense chart, whatever the selected period. */
 export const TREND_MONTHS = 6
 

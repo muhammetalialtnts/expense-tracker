@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 
 import type { Category } from '../api'
 import { CategoryIcon } from './category-icon'
+import { useMessages } from '@/i18n/language-context'
 
 interface CategoryRowProps {
   category: Category
@@ -25,6 +26,7 @@ export function CategoryRow({
   onEdit,
   onDelete,
 }: CategoryRowProps) {
+  const { common } = useMessages()
   return (
     <li
       aria-label={category.name}
@@ -40,7 +42,7 @@ export function CategoryRow({
       <span className="flex-1 truncate">{category.name}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Actions for ${category.name}`}>
+          <Button variant="ghost" size="icon" aria-label={common.actionsFor(category.name)}>
             <EllipsisVertical aria-hidden />
           </Button>
         </DropdownMenuTrigger>
@@ -51,7 +53,7 @@ export function CategoryRow({
             }}
           >
             <Pencil aria-hidden />
-            Edit
+            {common.edit}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -60,7 +62,7 @@ export function CategoryRow({
             }}
           >
             <Trash2 aria-hidden />
-            Delete
+            {common.delete}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

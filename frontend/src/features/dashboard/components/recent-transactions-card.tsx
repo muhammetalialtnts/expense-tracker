@@ -15,13 +15,13 @@ import type { Transaction } from '@/features/transactions/api'
 import {
   formatTransactionAmount,
   getCategoryLabels,
-  TYPE_LABELS,
 } from '@/features/transactions/transaction-display'
 import { formatIsoDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 
 import { useRecentTransactions } from '../api'
 import { CardError, CardLoading, DashboardCard } from './dashboard-card'
+import { useMessages } from '@/i18n/language-context'
 
 interface RecentTransactionsCardProps {
   className?: string
@@ -30,12 +30,13 @@ interface RecentTransactionsCardProps {
 export function RecentTransactionsCard({ className }: RecentTransactionsCardProps) {
   const transactions = useRecentTransactions()
   const categories = useCategories()
+  const text = useMessages().dashboard.recent
 
   const renderContent = () => {
     if (transactions.isError || categories.isError) {
       return (
         <CardError
-          message="Could not load your recent transactions."
+          message={text.loadFailed}
           onRetry={() => {
             void transactions.refetch()
             void categories.refetch()
@@ -44,7 +45,7 @@ export function RecentTransactionsCard({ className }: RecentTransactionsCardProp
       )
     }
     if (transactions.isPending || categories.isPending) {
-      return <CardLoading label="Loading recent transactions" />
+      return <CardLoading label={text.loading} />
     }
     if (transactions.data.data.length === 0) return <NoTransactions />
     return (
@@ -57,8 +58,8 @@ export function RecentTransactionsCard({ className }: RecentTransactionsCardProp
 
   return (
     <DashboardCard
-      title="Recent transactions"
-      link={{ to: '/transactions', label: 'All transactions' }}
+      title={text.title}
+      link={{ to: '/transactions', label: text.all }}
       className={className}
     >
       {renderContent()}
@@ -67,18 +68,19 @@ export function RecentTransactionsCard({ className }: RecentTransactionsCardProp
 }
 
 function NoTransactions() {
+  const text = useMessages().dashboard.recent
   return (
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <ArrowLeftRight aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>No transactions yet</EmptyTitle>
-        <EmptyDescription>What you spend and earn shows up here.</EmptyDescription>
+        <EmptyTitle>{text.emptyTitle}</EmptyTitle>
+        <EmptyDescription>{text.emptyDescription}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button asChild variant="outline" size="sm">
-          <Link to="/transactions">Add a transaction</Link>
+          <Link to="/transactions">{text.add}</Link>
         </Button>
       </EmptyContent>
     </Empty>
@@ -91,13 +93,14 @@ interface TransactionListProps {
 }
 
 function TransactionList({ transactions, categoryLabels }: TransactionListProps) {
+  const { types } = useMessages().transactions
   return (
     <ul className="divide-y">
       {transactions.map((transaction) => {
         const categoryLabel = transaction.category_id
           ? categoryLabels.get(transaction.category_id)
           : undefined
-        const kindLabel = categoryLabel ?? TYPE_LABELS[transaction.type]
+        const kindLabel = categoryLabel ?? types[transaction.type]
         return (
           <li key={transaction.id} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0">

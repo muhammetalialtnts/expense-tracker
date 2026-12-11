@@ -6,6 +6,7 @@ import { formatMoney } from '@/lib/money'
 import { ChartFigure, type ChartTableColumn } from './chart-figure'
 import { type CategorySpending, formatShare, sumMinor, visibleSlices } from './chart-format'
 import { MoneyTooltip } from './money-tooltip'
+import { useMessages } from '@/i18n/language-context'
 
 interface CategorySpendingChartProps {
   data: readonly CategorySpending[]
@@ -23,23 +24,24 @@ const EMPTY_CONFIG: ChartConfig = {}
 export function CategorySpendingChart({
   data,
   currency,
-  title = 'Spending by category',
-  emptyMessage = 'Spending by category appears here once you record expenses.',
+  title,
+  emptyMessage,
   className,
 }: CategorySpendingChartProps) {
+  const { charts } = useMessages()
   const slices = visibleSlices(data)
   const total = sumMinor(slices.map((slice) => slice.amountMinor))
   const columns: ChartTableColumn<CategorySpending>[] = [
-    { header: 'Category', cell: (slice) => slice.name },
-    { header: 'Amount', cell: (slice) => formatMoney(slice.amountMinor, currency) },
-    { header: 'Share', cell: (slice) => formatShare(slice.amountMinor, total) },
+    { header: charts.category, cell: (slice) => slice.name },
+    { header: charts.amount, cell: (slice) => formatMoney(slice.amountMinor, currency) },
+    { header: charts.share, cell: (slice) => formatShare(slice.amountMinor, total) },
   ]
 
   return (
     <ChartFigure
-      title={title}
+      title={title ?? charts.spendingByCategory}
       isEmpty={slices.length === 0}
-      emptyMessage={emptyMessage}
+      emptyMessage={emptyMessage ?? charts.spendingEmpty}
       rows={slices}
       columns={columns}
       rowKey={(slice) => slice.categoryId}
@@ -65,7 +67,7 @@ export function CategorySpendingChart({
               <span className="text-lg font-semibold tabular-nums">
                 {formatMoney(total, currency)}
               </span>
-              <span className="text-xs text-muted-foreground">Total</span>
+              <span className="text-xs text-muted-foreground">{charts.total}</span>
             </div>
           </div>
           <ul className="grid w-full min-w-0 gap-2 text-sm">

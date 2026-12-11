@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { cn } from '@/lib/utils'
+import { useMessages } from '@/i18n/language-context'
 
 export interface ChartTableColumn<Row> {
   header: string
@@ -36,6 +37,7 @@ export function ChartFigure<Row>({
   className,
   children,
 }: ChartFigureProps<Row>) {
+  const { charts } = useMessages()
   if (isEmpty) {
     return (
       <Empty className={cn('border', className)} role="figure" aria-label={title}>
@@ -43,7 +45,7 @@ export function ChartFigure<Row>({
           <EmptyMedia variant="icon">
             <ChartNoAxesColumn aria-hidden />
           </EmptyMedia>
-          <EmptyTitle>No data yet</EmptyTitle>
+          <EmptyTitle>{charts.noData}</EmptyTitle>
           <EmptyDescription>{emptyMessage}</EmptyDescription>
         </EmptyHeader>
       </Empty>

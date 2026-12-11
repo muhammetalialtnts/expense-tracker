@@ -6,12 +6,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import {
-  DASHBOARD_PERIODS,
-  type DashboardPeriod,
-  parsePeriod,
-  PERIOD_LABELS,
-} from '../dashboard-period'
+import { DASHBOARD_PERIODS, type DashboardPeriod, parsePeriod } from '../dashboard-period'
+import { useMessages } from '@/i18n/language-context'
 
 interface PeriodSelectProps {
   value: DashboardPeriod
@@ -19,6 +15,7 @@ interface PeriodSelectProps {
 }
 
 export function PeriodSelect({ value, onChange }: PeriodSelectProps) {
+  const text = useMessages().dashboard
   return (
     <Select
       value={value}
@@ -26,13 +23,13 @@ export function PeriodSelect({ value, onChange }: PeriodSelectProps) {
         onChange(parsePeriod(next))
       }}
     >
-      <SelectTrigger aria-label="Period" className="w-full sm:w-44">
+      <SelectTrigger aria-label={text.period} className="w-full sm:w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {DASHBOARD_PERIODS.map((period) => (
           <SelectItem key={period} value={period}>
-            {PERIOD_LABELS[period]}
+            {text.periods[period]}
           </SelectItem>
         ))}
       </SelectContent>

@@ -6,6 +6,8 @@ import { useBalanceHistory, useMonthlyTimeseries, useSpendingByCategory } from '
 import { toBalancePoints, toCategorySpending, toIncomeExpensePeriods } from '../chart-data'
 import type { DateRange } from '../dashboard-period'
 import { DashboardCard, QueryContent } from './dashboard-card'
+import { useMessages } from '@/i18n/language-context'
+import { TREND_MONTHS } from '../dashboard-period'
 
 interface ChartCardProps {
   range: DateRange
@@ -14,16 +16,16 @@ interface ChartCardProps {
 }
 
 const CHART_LOADING_CLASS = 'h-64'
-const INCOME_EXPENSE_TITLE = 'Income vs expense (6 months)'
 
 export function SpendingByCategoryCard({ range, currency, className }: ChartCardProps) {
+  const text = useMessages().dashboard.charts
   const spending = useSpendingByCategory({ ...range, currency })
   return (
-    <DashboardCard title="Spending by category" className={className}>
+    <DashboardCard title={text.spending} className={className}>
       <QueryContent
         query={spending}
-        loadingLabel="Loading spending by category"
-        errorMessage="Could not load spending by category."
+        loadingLabel={text.spendingLoading}
+        errorMessage={text.spendingFailed}
         loadingRows={1}
         loadingClassName={CHART_LOADING_CLASS}
       >
@@ -40,19 +42,21 @@ export function SpendingByCategoryCard({ range, currency, className }: ChartCard
 
 /** Fed the last six months, whatever the period selector says: it shows the trend. */
 export function IncomeExpenseCard({ range, currency, className }: ChartCardProps) {
+  const text = useMessages().dashboard.charts
+  const title = text.incomeExpense(TREND_MONTHS)
   const timeseries = useMonthlyTimeseries({ ...range, currency })
   return (
-    <DashboardCard title={INCOME_EXPENSE_TITLE} className={className}>
+    <DashboardCard title={title} className={className}>
       <QueryContent
         query={timeseries}
-        loadingLabel="Loading income vs expense"
-        errorMessage="Could not load income vs expense."
+        loadingLabel={text.incomeExpenseLoading}
+        errorMessage={text.incomeExpenseFailed}
         loadingRows={1}
         loadingClassName={CHART_LOADING_CLASS}
       >
         {(data) => (
           <IncomeExpenseChart
-            title={INCOME_EXPENSE_TITLE}
+            title={title}
             data={toIncomeExpensePeriods(data.points)}
             currency={data.currency}
           />
@@ -63,13 +67,14 @@ export function IncomeExpenseCard({ range, currency, className }: ChartCardProps
 }
 
 export function BalanceTrendCard({ range, currency, className }: ChartCardProps) {
+  const text = useMessages().dashboard.charts
   const history = useBalanceHistory({ ...range, currency })
   return (
-    <DashboardCard title="Balance trend" className={className}>
+    <DashboardCard title={text.balance} className={className}>
       <QueryContent
         query={history}
-        loadingLabel="Loading balance trend"
-        errorMessage="Could not load your balance trend."
+        loadingLabel={text.balanceLoading}
+        errorMessage={text.balanceFailed}
         loadingRows={1}
         loadingClassName={CHART_LOADING_CLASS}
       >

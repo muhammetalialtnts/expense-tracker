@@ -14,7 +14,8 @@ import { formatIsoDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 
 import type { RecurringPayment, RecurringStatus } from '../api'
-import { formatFrequency, STATUS_LABELS } from '../recurring-display'
+import { formatFrequency } from '../recurring-display'
+import { useMessages } from '@/i18n/language-context'
 
 const STATUS_VARIANTS = {
   active: 'default',
@@ -49,6 +50,7 @@ export function RecurringPaymentRow({
   onResume,
   onDelete,
 }: RecurringPaymentRowProps) {
+  const { common, recurring: text } = useMessages()
   const { status } = payment
   return (
     <li aria-label={payment.name} className="flex items-center gap-3 py-3">
@@ -56,11 +58,11 @@ export function RecurringPaymentRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate font-medium">{payment.name}</span>
-            <Badge variant={STATUS_VARIANTS[status]}>{STATUS_LABELS[status]}</Badge>
+            <Badge variant={STATUS_VARIANTS[status]}>{text.statuses[status]}</Badge>
             {payment.auto_post ? (
-              <Badge variant="outline" title="Posted automatically on each due date">
+              <Badge variant="outline" title={text.row.autoPostHint}>
                 <Zap aria-hidden />
-                Auto-post
+                {text.row.autoPost}
               </Badge>
             ) : null}
           </div>
@@ -79,8 +81,8 @@ export function RecurringPaymentRow({
           </div>
           <div className="text-sm whitespace-nowrap text-muted-foreground">
             {payment.next_due_date
-              ? `Next: ${formatIsoDate(payment.next_due_date)}`
-              : 'No more due dates'}
+              ? text.row.next(formatIsoDate(payment.next_due_date))
+              : text.row.noMoreDueDates}
           </div>
         </div>
       </div>
@@ -90,7 +92,7 @@ export function RecurringPaymentRow({
             variant="ghost"
             size="icon"
             disabled={isBusy}
-            aria-label={`Actions for ${payment.name}`}
+            aria-label={common.actionsFor(payment.name)}
           >
             <EllipsisVertical aria-hidden />
           </Button>
@@ -103,7 +105,7 @@ export function RecurringPaymentRow({
               }}
             >
               <CircleCheck aria-hidden />
-              Mark as paid
+              {text.row.markAsPaid}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem
@@ -112,7 +114,7 @@ export function RecurringPaymentRow({
             }}
           >
             <Pencil aria-hidden />
-            Edit
+            {common.edit}
           </DropdownMenuItem>
           {status === 'active' ? (
             <DropdownMenuItem
@@ -121,7 +123,7 @@ export function RecurringPaymentRow({
               }}
             >
               <Pause aria-hidden />
-              Pause
+              {text.row.pause}
             </DropdownMenuItem>
           ) : null}
           {status === 'paused' ? (
@@ -131,7 +133,7 @@ export function RecurringPaymentRow({
               }}
             >
               <Play aria-hidden />
-              Resume
+              {text.row.resume}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
@@ -142,7 +144,7 @@ export function RecurringPaymentRow({
             }}
           >
             <Trash2 aria-hidden />
-            Delete
+            {common.delete}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

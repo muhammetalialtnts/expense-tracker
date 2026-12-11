@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/money'
 
 import { UPCOMING_DAYS, type UpcomingOccurrence, useUpcomingPayments } from '../api'
 import { DashboardCard, QueryContent } from './dashboard-card'
+import { useMessages } from '@/i18n/language-context'
 
 /** Enough to fill the card next to its neighbours; the full list is on /recurring. */
 const MAX_UPCOMING_ROWS = 6
@@ -17,17 +18,14 @@ interface UpcomingPaymentsCardProps {
 
 export function UpcomingPaymentsCard({ className }: UpcomingPaymentsCardProps) {
   const upcoming = useUpcomingPayments()
+  const text = useMessages().dashboard.upcoming
   return (
     <DashboardCard
-      title="Upcoming payments"
-      link={{ to: '/recurring', label: 'All recurring' }}
+      title={text.title}
+      link={{ to: '/recurring', label: text.all }}
       className={className}
     >
-      <QueryContent
-        query={upcoming}
-        loadingLabel="Loading upcoming payments"
-        errorMessage="Could not load your upcoming payments."
-      >
+      <QueryContent query={upcoming} loadingLabel={text.loading} errorMessage={text.loadFailed}>
         {({ occurrences }) =>
           occurrences.length === 0 ? (
             <Empty className="border">
@@ -35,10 +33,8 @@ export function UpcomingPaymentsCard({ className }: UpcomingPaymentsCardProps) {
                 <EmptyMedia variant="icon">
                   <CalendarCheck aria-hidden />
                 </EmptyMedia>
-                <EmptyTitle>Nothing due</EmptyTitle>
-                <EmptyDescription>
-                  No recurring payments are due in the next {UPCOMING_DAYS} days.
-                </EmptyDescription>
+                <EmptyTitle>{text.emptyTitle}</EmptyTitle>
+                <EmptyDescription>{text.emptyDescription(UPCOMING_DAYS)}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : (
@@ -53,6 +49,7 @@ export function UpcomingPaymentsCard({ className }: UpcomingPaymentsCardProps) {
 function UpcomingList({ occurrences }: { occurrences: readonly UpcomingOccurrence[] }) {
   const shown = occurrences.slice(0, MAX_UPCOMING_ROWS)
   const hiddenCount = occurrences.length - shown.length
+  const { common, dashboard } = useMessages()
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground">Next {UPCOMING_DAYS} days</p>
@@ -66,7 +63,9 @@ function UpcomingList({ occurrences }: { occurrences: readonly UpcomingOccurrenc
               <p className="truncate font-medium">{occurrence.name}</p>
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 {formatIsoDate(occurrence.due_date)}
-                {occurrence.is_overdue ? <Badge variant="destructive">Overdue</Badge> : null}
+                {occurrence.is_overdue ? (
+                  <Badge variant="destructive">{dashboard.upcoming.overdue}</Badge>
+                ) : null}
               </p>
             </div>
             <span className="shrink-0 font-medium tabular-nums">
@@ -80,7 +79,7 @@ function UpcomingList({ occurrences }: { occurrences: readonly UpcomingOccurrenc
         ))}
       </ul>
       {hiddenCount > 0 ? (
-        <p className="text-sm text-muted-foreground">and {hiddenCount} more</p>
+        <p className="text-sm text-muted-foreground">{common.andMore(hiddenCount)}</p>
       ) : null}
     </div>
   )

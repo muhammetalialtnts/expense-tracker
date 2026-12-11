@@ -6,6 +6,7 @@ import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 import type { UpcomingOccurrence, UpcomingPayments as Upcoming } from '../api'
+import { useMessages } from '@/i18n/language-context'
 
 interface UpcomingPaymentsProps {
   upcoming: Upcoming
@@ -19,9 +20,10 @@ interface UpcomingPaymentsProps {
 
 /** The occurrences of the upcoming window, overdue ones first and highlighted, with totals. */
 export function UpcomingPayments({ upcoming, payableIds, onPay }: UpcomingPaymentsProps) {
+  const text = useMessages().recurring.upcoming
   const { occurrences, totals } = upcoming
   if (occurrences.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing is due in this period.</p>
+    return <p className="text-sm text-muted-foreground">{text.nothingDue}</p>
   }
   const seen = new Set<string>()
   return (
@@ -73,6 +75,7 @@ interface OccurrenceRowProps {
 }
 
 function OccurrenceRow({ occurrence, onPay }: OccurrenceRowProps) {
+  const { upcoming: text, row } = useMessages().recurring
   const { is_overdue: isOverdue } = occurrence
   return (
     <li
@@ -85,7 +88,7 @@ function OccurrenceRow({ occurrence, onPay }: OccurrenceRowProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate">{occurrence.name}</span>
-          {isOverdue ? <Badge variant="destructive">Overdue</Badge> : null}
+          {isOverdue ? <Badge variant="destructive">{text.overdue}</Badge> : null}
         </div>
         <div
           className={cn(
@@ -109,10 +112,10 @@ function OccurrenceRow({ occurrence, onPay }: OccurrenceRowProps) {
           <Button
             variant="outline"
             size="sm"
-            aria-label={`Mark ${occurrence.name} as paid`}
+            aria-label={text.markAsPaidLabel(occurrence.name)}
             onClick={onPay}
           >
-            Mark as paid
+            {row.markAsPaid}
           </Button>
         ) : null}
       </div>

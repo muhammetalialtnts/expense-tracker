@@ -7,6 +7,8 @@ import { Calendar } from '@/components/ui/calendar'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatIsoDate, isIsoDate, isoToLocalDate, localDateToIso } from '@/lib/dates'
+import { useMessages } from '@/i18n/language-context'
+import { useCalendarLocale } from '@/i18n/calendar-locale'
 
 interface DateFieldProps<Values extends FieldValues> {
   control: Control<Values>
@@ -23,6 +25,8 @@ export function DateField<Values extends FieldValues>({
 }: DateFieldProps<Values>) {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
+  const { common } = useMessages()
+  const calendarLocale = useCalendarLocale()
   const errorId = `${id}-error`
 
   return (
@@ -49,11 +53,12 @@ export function DateField<Values extends FieldValues>({
                   className="w-full justify-start font-normal"
                 >
                   <CalendarIcon aria-hidden />
-                  {value ? formatIsoDate(value) : 'Pick a date'}
+                  {value ? formatIsoDate(value) : common.pickDate}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
+                  locale={calendarLocale}
                   mode="single"
                   selected={value ? isoToLocalDate(value) : undefined}
                   defaultMonth={value ? isoToLocalDate(value) : undefined}

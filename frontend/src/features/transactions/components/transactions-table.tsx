@@ -30,6 +30,8 @@ import { cn } from '@/lib/utils'
 
 import type { Transaction, TransactionSort } from '../api'
 import { formatTransactionAmount } from '../transaction-display'
+import { useMessages } from '@/i18n/language-context'
+import type { Messages } from '@/i18n/messages'
 
 /** Sorting and paging happen on the server, so the table needs no optional features. */
 const features = tableFeatures({})
@@ -45,8 +47,6 @@ interface TableContext {
   onEdit: (transaction: Transaction) => void
   onDelete: (transaction: Transaction) => void
 }
-
-const UNKNOWN = 'Unknown'
 
 function ariaSort(sort: TransactionSort, column: SortableColumn) {
   if (sort === column) return 'ascending'
@@ -83,18 +83,25 @@ function SortButton({
   )
 }
 
-function makeColumns(context: TableContext) {
+function makeColumns(
+  context: TableContext,
+  text: Messages['transactions']['table'],
+  common: Messages['common'],
+) {
   const { accountNames, categoryLabels, sort, onSort, onEdit, onDelete } = context
-  const accountName = (id: string | null) => (id ? (accountNames.get(id) ?? UNKNOWN) : UNKNOWN)
+  const unknown = text.unknown
+  const accountName = (id: string | null) => (id ? (accountNames.get(id) ?? unknown) : unknown)
   return helper.columns([
     helper.accessor('occurred_on', {
       id: 'occurred_on',
-      header: () => <SortButton label="Date" column="occurred_on" sort={sort} onSort={onSort} />,
+      header: () => (
+        <SortButton label={text.date} column="occurred_on" sort={sort} onSort={onSort} />
+      ),
       cell: (info) => <span className="whitespace-nowrap">{formatIsoDate(info.getValue())}</span>,
     }),
     helper.display({
       id: 'description',
-      header: 'Description',
+      header: text.description,
       cell: ({ row }) => {
         const { payee, note } = row.original
         return (
@@ -107,18 +114,18 @@ function makeColumns(context: TableContext) {
     }),
     helper.display({
       id: 'category',
-      header: 'Category',
+      header: text.category,
       cell: ({ row }) => {
         const { category_id: categoryId } = row.original
         if (row.original.type === 'transfer') {
-          return <span className="text-muted-foreground">Transfer</span>
+          return <span className="text-muted-foreground">{text.transfer}</span>
         }
-        return categoryId ? (categoryLabels.get(categoryId) ?? UNKNOWN) : UNKNOWN
+        return categoryId ? (categoryLabels.get(categoryId) ?? unknown) : unknown
       },
     }),
     helper.display({
       id: 'account',
-      header: 'Account',
+      header: text.account,
       cell: ({ row }) => {
         const { account_id: from, to_account_id: to } = row.original
         if (!to) return accountName(from)
@@ -135,7 +142,7 @@ function makeColumns(context: TableContext) {
       id: 'amount',
       header: () => (
         <div className="text-end">
-          <SortButton label="Amount" column="amount" sort={sort} onSort={onSort} />
+          <SortButton label={text.amount} column="amount" sort={sort} onSort={onSort} />
         </div>
       ),
       cell: ({ row }) => (
@@ -151,11 +158,11 @@ function makeColumns(context: TableContext) {
     }),
     helper.display({
       id: 'actions',
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{text.actions}</span>,
       cell: ({ row }) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Transaction actions">
+            <Button variant="ghost" size="icon" aria-label={text.rowActions}>
               <EllipsisVertical aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -166,7 +173,7 @@ function makeColumns(context: TableContext) {
               }}
             >
               <Pencil aria-hidden />
-              Edit
+              {common.edit}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -175,7 +182,7 @@ function makeColumns(context: TableContext) {
               }}
             >
               <Trash2 aria-hidden />
-              Delete
+              {common.delete}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -190,9 +197,15 @@ interface TransactionsTableProps extends TableContext {
 
 export function TransactionsTable({ transactions, ...context }: TransactionsTableProps) {
   const { accountNames, categoryLabels, sort, onSort, onEdit, onDelete } = context
+  const { common, transactions: text } = useMessages()
   const columns = useMemo(
-    () => makeColumns({ accountNames, categoryLabels, sort, onSort, onEdit, onDelete }),
-    [accountNames, categoryLabels, sort, onSort, onEdit, onDelete],
+    () =>
+      makeColumns(
+        { accountNames, categoryLabels, sort, onSort, onEdit, onDelete },
+        text.table,
+        common,
+      ),
+    [accountNames, categoryLabels, sort, onSort, onEdit, onDelete, text.table, common],
   )
   const table = useTable({
     features,
