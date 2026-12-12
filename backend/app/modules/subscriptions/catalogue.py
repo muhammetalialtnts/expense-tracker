@@ -221,7 +221,7 @@ CATALOGUE: tuple[Service, ...] = (
             Plan("super-lig", LocalizedName("Süper Lig", "Süper Lig"), 159_000),
         ),
     ),
-    # The price is only shown to people who sign up.
+    # No price found on www.exxen.com, so it is left to the user.
     Service(
         "exxen",
         "Exxen",
@@ -393,7 +393,7 @@ CATALOGUE: tuple[Service, ...] = (
             ),
         ),
     ),
-    # The App Store lists several prices without saying which plan each one is for.
+    # The plans the iPhone app offers in Turkey (screenshot from the owner).
     Service(
         "duolingo",
         "Duolingo",
@@ -401,8 +401,35 @@ CATALOGUE: tuple[Service, ...] = (
         "#3f7d00",
         _CHECKED_2026_12_12,
         (
-            Plan("super", _same("Super"), None),
-            Plan("super-family", LocalizedName("Super Family", "Super Aile"), None),
+            Plan("super", _same("Super"), 13_999),
+            Plan("max", _same("Max"), 29_999),
+            Plan(
+                "super-yearly",
+                LocalizedName("Super, yearly", "Super, yıllık"),
+                96_999,
+                Frequency.YEARLY,
+            ),
+            Plan(
+                "super-student-yearly",
+                LocalizedName("Super Student, yearly", "Super Öğrenci, yıllık"),
+                96_999,
+                Frequency.YEARLY,
+            ),
+            Plan(
+                "super-family-yearly",
+                LocalizedName("Super Family, yearly", "Super Aile, yıllık"),
+                143_999,
+                Frequency.YEARLY,
+            ),
+            Plan(
+                "max-yearly", LocalizedName("Max, yearly", "Max, yıllık"), 193_999, Frequency.YEARLY
+            ),
+            Plan(
+                "max-family-yearly",
+                LocalizedName("Max Family, yearly", "Max Aile, yıllık"),
+                274_999,
+                Frequency.YEARLY,
+            ),
         ),
     ),
     # www.storytel.com/tr/subscriptions (the regular price, not the offer for new members)
