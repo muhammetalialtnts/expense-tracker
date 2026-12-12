@@ -13,6 +13,10 @@ const en = {
     reports: 'Reports',
     settings: 'Settings',
   },
+  navGroups: {
+    spending: 'Spending',
+    setup: 'Setup',
+  },
   toggleNavigation: 'Toggle navigation',
   theme: {
     title: 'Theme',
@@ -50,6 +54,10 @@ const tr: Translation<typeof en> = {
     categories: 'Kategoriler',
     reports: 'Raporlar',
     settings: 'Ayarlar',
+  },
+  navGroups: {
+    spending: 'Harcamalar',
+    setup: 'Düzen',
   },
   toggleNavigation: 'Menüyü aç/kapat',
   theme: {

@@ -258,7 +258,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 The owner's goal: the app is mainly a **subscription tracker**. You pick a service and a plan, and the
 app shows what you pay each month, by category. These tasks build on recurring payments (Phase 3).
-They come before the open Phase 5 and 6 tasks, in this order, at the owner's request.
+They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 8 for the order.
 
 - [ ] **T-070 Subscription catalogue**
   - Depends on: T-034, T-065
@@ -281,13 +281,47 @@ They come before the open Phase 5 and 6 tasks, in this order, at the owner's req
   - Sign-up creates the default categories, including the subscription ones, in the chosen language.
 
 - [ ] **T-073 Price change notice**
-  - Depends on: T-070
-  - When a plan's catalogue price differs from what a subscription pays, show a notice and update it in
-    one click. Never change an amount without the user's confirmation; past transactions stay as is.
+  - Depends on: T-070, T-079
+  - When a plan's catalogue price differs from what a subscription pays, send a notification and update it
+    in one click. Never change an amount without the user's confirmation; past transactions stay as is.
 
 - [ ] **T-074 Renewal reminders**
-  - Depends on: T-071
-  - In-app reminder a few days before a subscription renews (email stays in the backlog).
+  - Depends on: T-071, T-079
+  - A notification a few days before a subscription renews (email stays in the backlog).
+
+## Phase 8 — Owner feedback
+
+Requested by the owner after using the app. Work order across Phases 7 and 8: T-075, T-076, T-077,
+T-070, T-071, T-072, T-078, T-079, T-073, T-074.
+
+- [x] **T-075 Tidier sidebar**
+  - Depends on: T-065
+  - More space between links and labelled groups; Transactions and Budgets next to each other.
+
+- [ ] **T-076 Simpler dashboard**
+  - Depends on: T-052
+  - Upcoming payments move up, directly below Spending by category. Less clutter: the cards that
+    matter most come first and the rest are less prominent (agree with the owner before removing any).
+
+- [ ] **T-077 Budgets that repeat every month**
+  - Depends on: T-041
+  - A "Repeat every month" switch on a budget, in the form and the three-dot menu. While it is on, the
+    next month gets the same category and limit automatically, with spending starting from zero.
+  - Turning it off stops future months and keeps existing ones. Editing or deleting one month's budget
+    has a defined, tested effect on later months.
+  - Acceptance: tests for month boundaries in the user's timezone, no duplicate budgets, months in
+    which the app was not opened, and turning it off.
+
+- [ ] **T-078 Notifications API**
+  - Depends on: T-077, T-032
+  - Stored notifications with a read state: budget almost used (80%), budget exceeded, payment due
+    today (subscriptions included), payment posted automatically. The same event notifies only once.
+  - List, unread count, mark as read, delete one, delete selected.
+
+- [ ] **T-079 Frontend: notifications page**
+  - Depends on: T-078
+  - "Notifications" in the sidebar with an unread count. Read notifications look faded. Select one,
+    several or all, and delete them. Each links to the budget or payment it is about.
 
 ---
 

@@ -21,16 +21,45 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-export const navItems: readonly NavItem[] = [
-  { page: 'dashboard', path: '/', icon: LayoutDashboard },
-  { page: 'transactions', path: '/transactions', icon: ArrowLeftRight },
-  { page: 'recurring', path: '/recurring', icon: Repeat },
-  { page: 'budgets', path: '/budgets', icon: PiggyBank },
-  { page: 'accounts', path: '/accounts', icon: Wallet },
-  { page: 'categories', path: '/categories', icon: Tags },
-  { page: 'reports', path: '/reports', icon: ChartColumn },
-  { page: 'settings', path: '/settings', icon: Settings },
+export type NavGroupLabel = keyof Messages['shell']['navGroups']
+
+export interface NavGroup {
+  id: string
+  /** Key of the heading in `messages.shell.navGroups`; groups without one show only their links. */
+  label?: NavGroupLabel
+  items: readonly NavItem[]
+}
+
+export const navGroups: readonly NavGroup[] = [
+  {
+    id: 'overview',
+    items: [
+      { page: 'dashboard', path: '/', icon: LayoutDashboard },
+      { page: 'reports', path: '/reports', icon: ChartColumn },
+    ],
+  },
+  {
+    id: 'spending',
+    label: 'spending',
+    // Transactions fill up budgets, so people move between these two: keep them together.
+    items: [
+      { page: 'transactions', path: '/transactions', icon: ArrowLeftRight },
+      { page: 'budgets', path: '/budgets', icon: PiggyBank },
+      { page: 'recurring', path: '/recurring', icon: Repeat },
+    ],
+  },
+  {
+    id: 'setup',
+    label: 'setup',
+    items: [
+      { page: 'accounts', path: '/accounts', icon: Wallet },
+      { page: 'categories', path: '/categories', icon: Tags },
+      { page: 'settings', path: '/settings', icon: Settings },
+    ],
+  },
 ]
+
+export const navItems: readonly NavItem[] = navGroups.flatMap((group) => group.items)
 
 export function isNavItemActive(pathname: string, itemPath: string): boolean {
   if (itemPath === '/') return pathname === '/'
