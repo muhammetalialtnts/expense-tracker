@@ -176,7 +176,8 @@ def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> NewNotification | 
     )
 
 
-async def _price_change_events(session: AsyncSession, user: User) -> list[NewNotification]:
+async def find_price_changes(session: AsyncSession, user: User) -> list[NewNotification]:
+    """Active subscriptions whose price differs from the catalogue's (see `_price_change`)."""
     tz = parse_timezone(user.timezone)
     subscriptions = await recurring.list_current_subscriptions(session, user.id)
     changes = (
@@ -195,5 +196,5 @@ async def find_events(session: AsyncSession, user: User, clock: Clock) -> list[N
         *await _due_payment_events(session, user, today),
         *await _renewal_events(session, user, today),
         *await _summary_events(session, user, today),
-        *await _price_change_events(session, user),
+        *await find_price_changes(session, user),
     ]
