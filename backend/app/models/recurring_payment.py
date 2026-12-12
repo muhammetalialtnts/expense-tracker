@@ -2,7 +2,17 @@ import uuid
 from datetime import date
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, Enum, ForeignKey, Index, String
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    Enum,
+    ForeignKey,
+    Index,
+    String,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.domain.schedule import MAX_INTERVAL, Frequency
@@ -11,6 +21,7 @@ from app.models.transaction import PAYEE_MAX_LENGTH
 
 RECURRING_NAME_MAX_LENGTH = 100
 ENUM_MAX_LENGTH = 10
+CATALOGUE_ID_MAX_LENGTH = 50
 
 
 class RecurringType(StrEnum):
@@ -49,6 +60,11 @@ class RecurringPayment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("char_length(btrim(name)) > 0", name="name_not_blank"),
         # Ended ⇔ nothing left to pay.
         CheckConstraint("(status = 'ended') = (next_due_date IS NULL)", name="ended_has_no_due"),
+        CheckConstraint(
+            "(catalogue_service_id IS NULL) = (catalogue_plan_id IS NULL)"
+            " AND (is_subscription OR catalogue_service_id IS NULL)",
+            name="catalogue_ids",
+        ),
         # The job looks up active payments that are due.
         Index("ix_recurring_payments_status_next_due_date", "status", "next_due_date"),
     )
@@ -72,3 +88,7 @@ class RecurringPayment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     next_due_date: Mapped[date | None] = mapped_column(Date)
     auto_post: Mapped[bool] = mapped_column(Boolean)
     status: Mapped[RecurringStatus] = mapped_column(_string_enum(RecurringStatus, "status"))
+    is_subscription: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Ids from the catalogue in the code (`app/modules/subscriptions/catalogue.py`), so no FK.
+    catalogue_service_id: Mapped[str | None] = mapped_column(String(CATALOGUE_ID_MAX_LENGTH))
+    catalogue_plan_id: Mapped[str | None] = mapped_column(String(CATALOGUE_ID_MAX_LENGTH))

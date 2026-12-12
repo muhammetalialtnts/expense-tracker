@@ -7,14 +7,17 @@ import {
   Car,
   CircleEllipsis,
   Clapperboard,
+  Cloud,
   Coffee,
   Dumbbell,
   Fuel,
+  Gamepad2,
   Gift,
   GraduationCap,
   HeartPulse,
   House,
   type LucideIcon,
+  Music,
   Pill,
   PawPrint,
   Phone,
@@ -26,8 +29,10 @@ import {
   Shirt,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   Tag,
   TrendingUp,
+  Tv,
   Utensils,
   Wifi,
   Wrench,
@@ -36,7 +41,8 @@ import { currentMessages } from '@/i18n/current'
 
 /**
  * Icons people can pick, keyed by the name the API stores (kebab-case, as in lucide).
- * Includes every icon the backend's default categories use (`categories/defaults.py`).
+ * Includes every icon the backend's own categories use (`categories/defaults.py` and
+ * `subscriptions/catalogue.py`).
  */
 export const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
   utensils: Utensils,
@@ -52,6 +58,11 @@ export const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
   phone: Phone,
   repeat: Repeat,
   clapperboard: Clapperboard,
+  tv: Tv,
+  music: Music,
+  'gamepad-2': Gamepad2,
+  cloud: Cloud,
+  sparkles: Sparkles,
   'heart-pulse': HeartPulse,
   pill: Pill,
   dumbbell: Dumbbell,

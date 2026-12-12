@@ -1,6 +1,7 @@
 """Database access for categories. Every query is scoped to one user."""
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
@@ -50,6 +51,24 @@ async def get_category(
             select(Category).where(Category.user_id == user_id, Category.id == category_id)
         )
     ).one_or_none()
+
+
+async def find_top_level_by_name(
+    session: AsyncSession, user_id: uuid.UUID, kind: CategoryKind, names: Collection[str]
+) -> Category | None:
+    """The oldest top-level category with one of the names, ignoring case."""
+    statement = (
+        select(Category)
+        .where(
+            Category.user_id == user_id,
+            Category.kind == kind,
+            Category.parent_id.is_(None),
+            func.lower(Category.name).in_([func.lower(name) for name in names]),
+        )
+        .order_by(Category.created_at, Category.id)
+        .limit(1)
+    )
+    return (await session.scalars(statement)).one_or_none()
 
 
 async def has_subcategories(session: AsyncSession, category_id: uuid.UUID) -> bool:

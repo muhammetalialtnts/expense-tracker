@@ -49,7 +49,7 @@ update this file in the same PR.
 │   │   ├── domain/               # pure logic: money.py, schedule.py, dates.py (no I/O)
 │   │   └── modules/
 │   │       └── <feature>/        # auth, users, accounts, categories, transactions,
-│   │           ├── router.py     #   recurring, budgets, stats
+│   │           ├── router.py     #   recurring, subscriptions, budgets, stats
 │   │           ├── schemas.py    # Pydantic request/response models
 │   │           ├── service.py    # business logic
 │   │           └── repository.py # DB queries
@@ -97,7 +97,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
-| `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`) |
+| `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 
@@ -459,6 +459,26 @@ Important constraints:
   - Sorted by due date, then name.
   - `totals` sum every listed occurrence (overdue included) per currency, split into `expense_minor`
     and `income_minor`, with no FX conversion.
+
+## Subscriptions (`app/modules/subscriptions/`)
+
+- A subscription is a recurring payment with `is_subscription = true`. `catalogue_service_id` and
+  `catalogue_plan_id` say which catalogue plan it is, and are both `null` for a service of the user's own.
+- `catalogue.py` holds the services, plans and prices in Turkey (TRY), in English and Turkish where a
+  name differs. Prices are typed in from the services' own websites (or their Turkish App
+  Store page when the website has no price in lira) and dated with `prices_checked_on`;
+  nothing is fetched at run time. A price that could not be confirmed is `None`. **To update prices:**
+  check the page named above each service, change `amount_minor` and the date. Never change or reuse an
+  id, because payments store them.
+- `GET /subscriptions/catalogue` → `{currency, categories, services}`.
+- `POST /subscriptions` takes `service_id` + `plan_id`, or `category` for the user's own service, plus
+  the name, account, amount and schedule, and returns the recurring payment. The amount always comes
+  from the user; catalogue prices are only suggestions. It goes to the user's top-level expense category
+  with the matching name in either language (ignoring case), created in `language` if there is none.
+  Unknown service or plan → `422 INVALID_SUBSCRIPTION`.
+- Frontend (`src/features/subscriptions/`): "Add subscription" on `/recurring` opens
+  `SubscriptionDialog`: `ServicePicker`, then `SubscriptionForm`. The price is filled in only when the
+  account is in the catalogue's currency. Services show a coloured initial, not the brands' logos.
 
 ## Recurring job (`app/jobs/`)
 

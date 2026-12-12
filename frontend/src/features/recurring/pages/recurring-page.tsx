@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useCategories } from '@/features/categories/api'
+import { SubscriptionDialog } from '@/features/subscriptions/components/subscription-dialog'
 import { getCategoryLabels } from '@/features/transactions/transaction-display'
 import { todayInTimeZone } from '@/lib/dates'
 
@@ -44,6 +45,7 @@ const INCLUDE_ARCHIVED = true
 type DialogState =
   | { mode: 'closed' }
   | { mode: 'create' }
+  | { mode: 'subscribe' }
   | { mode: 'edit'; payment: RecurringPayment }
   | { mode: 'pay'; payment: RecurringPayment }
   | { mode: 'undo'; payment: RecurringPayment; lastPayment: LastPayment }
@@ -52,7 +54,7 @@ type DialogState =
 const CLOSED: DialogState = { mode: 'closed' }
 
 export function RecurringPage() {
-  const { common, recurring: text } = useMessages()
+  const { common, recurring: text, subscriptions } = useMessages()
   const { user } = useAuth()
   const payments = useRecurringPayments()
   const accounts = useAccounts(INCLUDE_ARCHIVED)
@@ -172,15 +174,27 @@ export function RecurringPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
           <p className="text-muted-foreground">{text.description}</p>
         </div>
-        <Button
-          disabled={isLoading || !hasActiveAccount}
-          onClick={() => {
-            setDialog({ mode: 'create' })
-          }}
-        >
-          <Plus aria-hidden />
-          {text.newPayment}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={isLoading || !hasActiveAccount}
+            onClick={() => {
+              setDialog({ mode: 'create' })
+            }}
+          >
+            <Plus aria-hidden />
+            {text.newPayment}
+          </Button>
+          <Button
+            disabled={isLoading || !hasActiveAccount}
+            onClick={() => {
+              setDialog({ mode: 'subscribe' })
+            }}
+          >
+            <Plus aria-hidden />
+            {subscriptions.add}
+          </Button>
+        </div>
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-5">
@@ -196,6 +210,9 @@ export function RecurringPage() {
         <UpcomingSection className="xl:col-span-2" payments={paymentList} onPay={openPay} />
       </div>
 
+      {dialog.mode === 'subscribe' ? (
+        <SubscriptionDialog accounts={accountList} today={today} onOpenChange={closeDialog} />
+      ) : null}
       {dialog.mode === 'create' || dialog.mode === 'edit' ? (
         <RecurringFormDialog
           key={dialog.mode === 'edit' ? dialog.payment.id : 'new'}

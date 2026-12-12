@@ -53,6 +53,14 @@ class PaidOccurrence:
     transaction: TransactionView
 
 
+@dataclass(frozen=True)
+class SubscriptionLink:
+    """Marks a payment as a subscription; both ids are `None` for a service of the user's own."""
+
+    service_id: str | None
+    plan_id: str | None
+
+
 def _today(user: User, clock: Clock) -> date:
     return today_in(parse_timezone(user.timezone), clock.now())
 
@@ -133,7 +141,12 @@ async def get_payment(session: AsyncSession, user: User, payment_id: uuid.UUID) 
 
 
 async def create_payment(
-    session: AsyncSession, user: User, clock: Clock, data: RecurringPaymentCreate
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    data: RecurringPaymentCreate,
+    *,
+    subscription: SubscriptionLink | None = None,
 ) -> RecurringPayment:
     account = await _own_account(session, user, data.account_id)
     await _check_category(session, user, data.category_id, data.type)
@@ -142,6 +155,9 @@ async def create_payment(
         user_id=user.id,
         currency=account.currency,
         status=RecurringStatus.ACTIVE,
+        is_subscription=subscription is not None,
+        catalogue_service_id=subscription.service_id if subscription else None,
+        catalogue_plan_id=subscription.plan_id if subscription else None,
     )
     schedule = _checked_schedule(payment)
     # Occurrences before today are not posted: they are history the user records themselves.
