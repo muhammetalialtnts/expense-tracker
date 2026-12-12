@@ -45,6 +45,8 @@ interface RecurringPaymentRowProps extends RecurringPaymentActions {
   payment: RecurringPayment
   accountName: string
   categoryLabel: string
+  /** An extra line under the amount. */
+  note?: string
   /** A pause or resume for this payment is in flight. */
   isBusy: boolean
 }
@@ -53,6 +55,7 @@ export function RecurringPaymentRow({
   payment,
   accountName,
   categoryLabel,
+  note,
   isBusy,
   onPay,
   onUndo,
@@ -90,6 +93,11 @@ export function RecurringPaymentRow({
           >
             {formatSignedAmount(payment.amount_minor, payment.currency, payment.type)}
           </div>
+          {note ? (
+            <div className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+              {note}
+            </div>
+          ) : null}
           <div className="text-sm whitespace-nowrap text-muted-foreground">
             {payment.next_due_date
               ? text.row.next(formatIsoDate(payment.next_due_date))

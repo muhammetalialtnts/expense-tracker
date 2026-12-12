@@ -448,6 +448,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description Average cost per month and year. Paused subscriptions are listed but not in the totals.
+         */
+        get: operations["get_summary_api_v1_subscriptions_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions": {
         parameters: {
             query?: never;
@@ -833,6 +853,16 @@ export interface components {
             /** Services */
             services: components["schemas"]["ServiceRead"][];
         };
+        /** CategoryCostRead */
+        CategoryCostRead: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Monthly Minor */
+            monthly_minor: number;
+        };
         /** CategoryCreate */
         CategoryCreate: {
             /** Name */
@@ -909,6 +939,25 @@ export interface components {
             icon?: string;
             /** Parent Id */
             parent_id?: string | null;
+        };
+        /**
+         * CurrencyCostRead
+         * @description What the active subscriptions in one currency cost on average.
+         */
+        CurrencyCostRead: {
+            /** Currency */
+            currency: string;
+            /** Monthly Minor */
+            monthly_minor: number;
+            /** Yearly Minor */
+            yearly_minor: number;
+            /** Subscription Count */
+            subscription_count: number;
+            /**
+             * Categories
+             * @description Most expensive first.
+             */
+            categories: components["schemas"]["CategoryCostRead"][];
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -1313,6 +1362,21 @@ export interface components {
             /** Icon */
             icon: string;
         };
+        /** SubscriptionCostRead */
+        SubscriptionCostRead: {
+            /**
+             * Recurring Payment Id
+             * Format: uuid
+             */
+            recurring_payment_id: string;
+            /**
+             * Monthly Minor
+             * @description Its amount converted to an average month.
+             */
+            monthly_minor: number;
+            /** Yearly Minor */
+            yearly_minor: number;
+        };
         /**
          * SubscriptionCreate
          * @description A catalogue plan (`service_id` and `plan_id`), or a service of the user's own (`category`).
@@ -1356,6 +1420,19 @@ export interface components {
              * @default false
              */
             auto_post: boolean;
+        };
+        /** SubscriptionSummaryRead */
+        SubscriptionSummaryRead: {
+            /**
+             * Totals
+             * @description Active subscriptions, by currency code.
+             */
+            totals: components["schemas"]["CurrencyCostRead"][];
+            /**
+             * Subscriptions
+             * @description Active, then paused; each most expensive first within its currency.
+             */
+            subscriptions: components["schemas"]["SubscriptionCostRead"][];
         };
         /**
          * SummaryRead
@@ -3372,6 +3449,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogueRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_subscriptions_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionSummaryRead"];
                 };
             };
             /** @description Unauthorized */

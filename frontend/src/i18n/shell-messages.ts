@@ -5,6 +5,7 @@ const en = {
   nav: {
     label: 'Main',
     dashboard: 'Dashboard',
+    subscriptions: 'Subscriptions',
     transactions: 'Transactions',
     recurring: 'Recurring',
     budgets: 'Budgets',
@@ -47,6 +48,7 @@ const tr: Translation<typeof en> = {
   nav: {
     label: 'Ana menü',
     dashboard: 'Ana sayfa',
+    subscriptions: 'Abonelikler',
     transactions: 'İşlemler',
     recurring: 'Düzenli ödemeler',
     budgets: 'Bütçeler',

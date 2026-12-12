@@ -9,6 +9,7 @@ import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
+import { SubscriptionsPage } from '@/features/subscriptions/pages/subscriptions-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
 import { LoginPage } from '@/features/auth/pages/login-page'
@@ -24,6 +25,7 @@ const pages: Record<NavPage, ReactNode> = {
   categories: <CategoriesPage />,
   recurring: <RecurringPage />,
   reports: <ReportsPage />,
+  subscriptions: <SubscriptionsPage />,
   transactions: <TransactionsPage />,
   settings: <SettingsPage />,
 }
