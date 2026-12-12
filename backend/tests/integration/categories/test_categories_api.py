@@ -44,7 +44,7 @@ async def test_defaults_exist_after_register(ada: AsyncClient) -> None:
     categories = await _all(ada)
 
     assert {(c["name"], c["kind"]) for c in categories} == {
-        (d.name, d.kind.value) for d in DEFAULT_CATEGORIES
+        (d.name.en, d.kind.value) for d in DEFAULT_CATEGORIES
     }
     assert {"Food", "Transport", "Rent", "Utilities", "Subscriptions"} <= {
         c["name"] for c in categories if c["kind"] == "expense"

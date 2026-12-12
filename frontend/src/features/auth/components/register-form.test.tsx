@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { setActiveLanguage } from '@/i18n/current'
 import { errorResult, mockSignedOut, okResult, testUser } from '@/test/api-mock'
 import { renderApp } from '@/test/render'
 
@@ -55,7 +56,31 @@ describe('register form', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(await screen.findByText('Welcome, Ada Lovelace!')).toBeInTheDocument()
     expect(postSpy).toHaveBeenCalledWith(REGISTER_URL, {
-      body: { name: 'Ada Lovelace', email: 'ada@example.com', password: 'long enough' },
+      body: {
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        password: 'long enough',
+        language: 'en',
+      },
+    })
+  })
+
+  it('sends the interface language so the default categories match it', async () => {
+    setActiveLanguage('tr')
+    const { postSpy } = mockSignedOut({ [REGISTER_URL]: okResult(testUser, 201) })
+    const user = userEvent.setup()
+    renderApp('/register')
+
+    await user.type(await screen.findByLabelText('Ad'), 'Ada Lovelace')
+    await user.type(screen.getByLabelText('E-posta'), 'ada@example.com')
+    await user.type(screen.getByLabelText('Şifre'), 'long enough')
+    await user.click(screen.getByRole('button', { name: 'Hesap oluştur' }))
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalled()
+    })
+    expect(postSpy).toHaveBeenCalledWith(REGISTER_URL, {
+      body: expect.objectContaining({ language: 'tr' }) as unknown,
     })
   })
 

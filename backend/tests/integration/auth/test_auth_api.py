@@ -38,6 +38,44 @@ async def _count_sessions(db_session: AsyncSession) -> int:
 # --- register ------------------------------------------------------------------------------------
 
 
+async def _category_names(client: AsyncClient) -> set[str]:
+    response = await client.get("/api/v1/categories", params={"page_size": 100})
+    return {category["name"] for category in response.json()["data"]}
+
+
+async def test_register_creates_english_categories_by_default(client: AsyncClient) -> None:
+    await _register(client)
+
+    names = await _category_names(client)
+    assert {"Food", "Subscriptions", "Music", "Streaming", "Salary"} <= names
+    assert "Yemek" not in names
+
+
+async def test_register_creates_turkish_categories_when_asked(client: AsyncClient) -> None:
+    response = await _register(client, language="tr")
+
+    assert response.status_code == HTTPStatus.CREATED
+    names = await _category_names(client)
+    assert {"Yemek", "Abonelikler", "Müzik", "Dizi ve film", "Maaş", "Diğer"} <= names
+    assert not {"Food", "Subscriptions", "Music"} & names
+
+
+async def test_register_creates_the_same_number_of_categories_in_both_languages(
+    app: FastAPI,
+) -> None:
+    async with await make_client(app) as english, await make_client(app) as turkish:
+        await _register(english, language="en")
+        await _register(turkish, email="eda@example.com", language="tr")
+
+        assert len(await _category_names(english)) == len(await _category_names(turkish))
+
+
+async def test_register_rejects_an_unknown_language(client: AsyncClient) -> None:
+    response = await _register(client, language="de")
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
 async def test_register_creates_user_and_signs_in(
     client: AsyncClient, settings: Settings, db_session: AsyncSession
 ) -> None:

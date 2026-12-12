@@ -55,7 +55,7 @@ async def test_the_catalogue_lists_services_with_dated_prices(ada: AsyncClient) 
     assert {item["key"] for item in body["categories"]} >= {"streaming", "music", "other"}
 
 
-async def test_adding_a_plan_creates_the_payment_and_its_category(
+async def test_adding_a_plan_creates_the_payment_in_the_sign_up_category(
     ada: AsyncClient, lira: str
 ) -> None:
     before = await expense_categories(ada)
@@ -72,9 +72,10 @@ async def test_adding_a_plan_creates_the_payment_and_its_category(
     assert payment["is_subscription"] is True
     assert payment["catalogue_service_id"] == "spotify"
     assert payment["catalogue_plan_id"] == "individual"
-    assert payment["category_id"] not in before
-    category = (await expense_categories(ada))[payment["category_id"]]
-    assert (category["name"], category["icon"]) == ("Müzik", "music")
+    # Sign-up made the category in English; the payment's language does not add another.
+    assert await expense_categories(ada) == before
+    category = before[payment["category_id"]]
+    assert (category["name"], category["icon"]) == ("Music", "music")
 
 
 async def test_its_transactions_show_under_the_category_in_the_stats(
@@ -107,8 +108,10 @@ async def test_the_category_is_reused_in_either_language(ada: AsyncClient, lira:
 async def test_a_category_of_the_users_own_is_matched_ignoring_case(
     ada: AsyncClient, lira: str
 ) -> None:
-    body = {"name": "MUSIC", "kind": "expense", "color": "#123456", "icon": "gift"}
-    own = await post_json(ada, CATEGORIES, body)
+    music = next(c for c in (await expense_categories(ada)).values() if c["name"] == "Music")
+    renamed = await ada.patch(f"{CATEGORIES}/{music['id']}", json={"name": "MUSIC"})
+    assert renamed.status_code == HTTPStatus.OK
+    own = renamed.json()
 
     payment = await post_json(ada, SUBSCRIPTIONS, spotify(lira))
 
@@ -174,3 +177,25 @@ async def test_signing_in_is_required(client: AsyncClient) -> None:
     assert (await client.get(f"{SUBSCRIPTIONS}/catalogue")).status_code == HTTPStatus.UNAUTHORIZED
     response = await client.post(SUBSCRIPTIONS, json=spotify(str(uuid.uuid4())))
     assert response.status_code == HTTPStatus.UNAUTHORIZED
+
+
+async def test_a_subscription_after_a_turkish_sign_up_reuses_the_category(
+    client: AsyncClient,
+) -> None:
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "eda@example.com",
+            "password": "correct horse battery",
+            "name": "Eda",
+            "language": "tr",
+        },
+    )
+    account = {"name": "Kart", "type": "bank", "currency": "TRY"}
+    lira_id = str((await post_json(client, "/api/v1/accounts", account))["id"])
+    before = await expense_categories(client)
+
+    payment = await post_json(client, SUBSCRIPTIONS, spotify(lira_id, language="en"))
+
+    assert await expense_categories(client) == before
+    assert before[payment["category_id"]]["name"] == "Müzik"
