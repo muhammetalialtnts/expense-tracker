@@ -181,6 +181,8 @@ Important constraints:
 - Long option lists use `components/form/ComboboxField` (shadcn Popover + Command, searchable).
 - Each sidebar item (`config/navigation.ts`) maps to its page through the `pages` record in `routes.tsx`.
   Items are listed in `navGroups`, in sidebar order; a group may have a heading (`shell.navGroups`).
+  The item under the mouse is shaded with `--sidebar-accent`, the current page with the stronger
+  `--sidebar-active` (`index.css`).
 
 ### Theme and responsive layout (`src/components/theme/`, `src/components/layout/`)
 

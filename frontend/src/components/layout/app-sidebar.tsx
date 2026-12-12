@@ -52,7 +52,7 @@ export function AppSidebar() {
                           asChild
                           isActive={isNavItemActive(pathname, item.path)}
                           tooltip={shell.nav[item.page]}
-                          className="h-9"
+                          className="h-9 data-active:bg-sidebar-active data-active:hover:bg-sidebar-active"
                         >
                           <NavLink
                             to={item.path}
