@@ -19,7 +19,7 @@ const en = {
     payment_posted: (name: string) => `Payment added: ${name}`,
     subscription_summary: (month: string) => `Your subscriptions in ${month}`,
     subscription_renewal: (name: string) => `Renews soon: ${name}`,
-    price_changed: (name: string) => `Price changed: ${name}`,
+    price_changed: (name: string) => `Check the price: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent: string, limit: string, month: string) =>
@@ -37,7 +37,7 @@ const en = {
     subscription_renewal: (name: string, amount: string, date: string) =>
       `${name} renews on ${date} and costs ${amount}.`,
     price_changed: (current: string, price: string) =>
-      `The listed price is now ${price}, but you pay ${current}. Payments you already made stay as they are.`,
+      `The listed price is ${price}, but you pay ${current}. Payments you already made stay as they are.`,
   },
   links: {
     budget: 'Go to the budget',
@@ -81,7 +81,7 @@ const tr: Translation<typeof en> = {
     payment_posted: (name) => `Ödeme kaydedildi: ${name}`,
     subscription_summary: (month) => `Abonelik özetin: ${month}`,
     subscription_renewal: (name) => `Abonelik yenileniyor: ${name}`,
-    price_changed: (name) => `Fiyat değişti: ${name}`,
+    price_changed: (name) => `Fiyatı kontrol et: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent, limit, month) =>
@@ -99,7 +99,7 @@ const tr: Translation<typeof en> = {
     subscription_renewal: (name, amount, date) =>
       `Abonelik: ${name}. Yenilenme tarihi: ${date}. Tutar: ${amount}.`,
     price_changed: (current, price) =>
-      `Listelenen fiyat artık ${price}, sen ise ${current} ödüyorsun. Daha önce yaptığın ödemeler olduğu gibi kalır.`,
+      `Listelenen fiyat ${price}, sen ise ${current} ödüyorsun. Daha önce yaptığın ödemeler olduğu gibi kalır.`,
   },
   links: {
     budget: 'Bütçeye git',

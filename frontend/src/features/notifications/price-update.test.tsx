@@ -77,11 +77,11 @@ describe('price change notification', () => {
     renderApp('/notifications/price')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Price changed: Netflix' }),
+      await screen.findByRole('heading', { level: 1, name: 'Check the price: Netflix' }),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'The listed price is now TRY 299.99, but you pay TRY 259.99. Payments you already made stay as they are.',
+        'The listed price is TRY 299.99, but you pay TRY 259.99. Payments you already made stay as they are.',
       ),
     ).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: UPDATE_BUTTON })).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('price change notification', () => {
     mockPrice({ ...netflix, status })
     renderApp('/notifications/price')
 
-    await screen.findByRole('heading', { level: 1, name: 'Price changed: Netflix' })
+    await screen.findByRole('heading', { level: 1, name: 'Check the price: Netflix' })
     await screen.findByRole('link', { name: 'Go to subscriptions' })
     expect(screen.queryByRole('button', { name: /Update to/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/already pays/)).not.toBeInTheDocument()
@@ -129,7 +129,7 @@ describe('price change notification', () => {
     mockPrice(netflix, { ...priceChanged, recurring_payment_id: null })
     renderApp('/notifications/price')
 
-    await screen.findByRole('heading', { level: 1, name: 'Price changed: Netflix' })
+    await screen.findByRole('heading', { level: 1, name: 'Check the price: Netflix' })
     expect(screen.queryByRole('button', { name: /Update to/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Go to subscriptions' })).not.toBeInTheDocument()
   })

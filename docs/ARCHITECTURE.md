@@ -515,6 +515,7 @@ Important constraints:
   A subscription added on or after the plan's `prices_checked_on` (day in the user's timezone, from
   `created_at`) never notifies for that price: the user typed their amount while that price was current.
   Updating prices in the catalogue with a newer date makes everything added before it comparable again.
+  Old prices are not kept, so the text says the listed price differs, not that it changed.
   Later edits of the amount do not count as "typed after the check" (`updated_at` also changes whenever
   the job posts a payment). No automatic change: the notification page offers "Update to X", which
   sends `PATCH /recurring/{id}` with `amount_minor` = the price shown. That changes future payments
@@ -598,7 +599,8 @@ Important constraints:
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
 - Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and
   opens the list in a popover; `/notifications/:notificationId` shows one, marks it as read and can
-  delete it; for `price_changed` it also shows the update button (`PriceUpdate`). It has no sidebar item, so it is added to `routes.tsx` directly. `notification-display.ts`
+  delete it; for `price_changed` it also shows the update button (`PriceUpdate`). It has no sidebar
+  item, so it is added to `routes.tsx` directly. `notification-display.ts`
   turns a notification into text and a link. The count is refetched every minute and after every
   successful mutation in the app, because any change to money or payments can cause a notification.
 
