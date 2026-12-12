@@ -28,7 +28,7 @@ const food: Category = {
 }
 const rent: Category = { ...food, id: id(11), name: 'Rent', color: '#3b82f6' }
 
-const range = { date_from: '2026-03-01', date_to: '2026-03-31', currency: 'EUR' }
+const range = { date_from: '2026-03-01', date_to: '2026-03-31', currency: 'EUR', conversion: null }
 
 const summary: Summary = {
   ...range,

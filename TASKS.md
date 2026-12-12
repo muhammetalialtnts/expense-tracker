@@ -378,7 +378,7 @@ Where a task says "agree with the owner", ask before writing code.
     check the content, not just the file name. Deleting the transaction deletes its files.
   - Only the owner of the transaction can open a file. Agree with the owner where files are stored.
 
-- [ ] **T-087 Exchange rates API**
+- [x] **T-087 Exchange rates API**
   - Depends on: T-079
   - Stored daily rates and totals converted to the user's default currency. Original amounts never
     change, and past transactions use the rate of their own day. Rates are `Decimal`, never `float`.

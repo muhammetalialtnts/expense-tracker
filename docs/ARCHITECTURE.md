@@ -45,11 +45,12 @@ update this file in the same PR.
 │   │   ├── core/                 # config.py (Settings), db.py (engine/session), security.py,
 │   │   │                         # errors.py (exception handlers), clock.py, logging_config.py
 │   │   ├── models/               # SQLAlchemy ORM models (one file per aggregate)
-│   │   ├── jobs/                 # scheduler.py (APScheduler), recurring.py (post_due_payments)
-│   │   ├── domain/               # pure logic: money.py, schedule.py, dates.py (no I/O)
+│   │   ├── jobs/                 # scheduler.py (APScheduler), recurring.py (post_due_payments),
+│   │   │                         # exchange_rates.py (daily fetch)
+│   │   ├── domain/               # pure logic: money.py, exchange.py, schedule.py, dates.py (no I/O)
 │   │   └── modules/
 │   │       └── <feature>/        # auth, users, accounts, categories, transactions,
-│   │           ├── router.py     #   recurring, subscriptions, budgets, stats
+│   │           ├── router.py     #   recurring, subscriptions, budgets, stats, exchange_rates
 │   │           ├── schemas.py    # Pydantic request/response models
 │   │           ├── service.py    # business logic
 │   │           └── repository.py # DB queries
@@ -101,6 +102,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 | `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor, currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
+| `exchange_rates`     | currency, rate_date, lira_per_unit (`NUMERIC(20, 10)`, >0); unique (currency, rate_date). Shared: no user_id |
 
 Important constraints:
 
@@ -408,7 +410,7 @@ Important constraints:
 - `GET/POST /transactions`, `GET/PATCH/DELETE /transactions/{id}`. API types: `expense`, `income`,
   `transfer`. Expenses and income need a `category_id` of the matching kind; transfers need
   `to_account_id` (a different account in the same currency) and have no category.
-- The currency always comes from the account (no FX yet). The type is fixed after creation.
+- The currency always comes from the account (never converted). The type is fixed after creation.
 - A transfer is stored as two rows (see data model) but is **one** API resource: the `transfer_out` row's
   id, with `to_account_id` from its partner. Create, update and delete always touch both rows.
 - `GET /transactions` filters (all optional, combined with AND): `date_from`/`date_to` (inclusive),
@@ -479,11 +481,12 @@ Important constraints:
   from the user; catalogue prices are only suggestions. It goes to the user's top-level expense category
   with the matching name in either language (ignoring case), created in `language` if there is none.
   Unknown service or plan → `422 INVALID_SUBSCRIPTION`.
-- `GET /subscriptions/summary` (`summary.py`) → `{totals, subscriptions}`: the average cost per month and
-  year of each subscription that has not ended, and per-currency totals with the monthly cost per category
-  (no conversion between currencies). Paused ones are listed but not in the totals. Other schedules are
-  converted by `domain/recurring_cost.py` (365 days a year, rounded half up). Totals add up the rounded
-  costs, so the parts always match the total. Order: active, then paused; most expensive first.
+- `GET /subscriptions/summary` (`summary.py`) → `{totals, subscriptions, conversion}`: the average cost
+  per month and year of each subscription that has not ended, and per-currency totals with the monthly
+  cost per category (with `convert=true`, one total in the default currency: see Exchange rates). Paused
+  ones are listed but not in the totals. Other schedules are converted by `domain/recurring_cost.py`
+  (365 days a year, rounded half up). Totals add up the rounded costs, so the parts always match the
+  total. Order: active, then paused; most expensive first.
 - `/subscriptions` (`SubscriptionsPage`) shows the totals, a donut by category, renewals in the next 30
   days (`GET /recurring/upcoming`, subscriptions only) and the list. The summary has ids only and is joined
   with the recurring payments and categories. Its query is under the `['recurring']` prefix, so every
@@ -509,10 +512,30 @@ Important constraints:
 - `run_recurring_job(session_factory, clock)` is one scheduler tick: its own session and transaction,
   guarded by `pg_try_advisory_xact_lock(RECURRING_JOB_LOCK_KEY)`. If another process holds the lock
   the tick is skipped (returns `None`); the lock is released when the transaction ends.
-- `jobs/scheduler.py` builds an APScheduler `AsyncIOScheduler` that runs the tick every
+- `jobs/scheduler.py` builds an APScheduler `AsyncIOScheduler`; `add_recurring_job` runs the tick every
   `RECURRING_JOB_INTERVAL_SECONDS` (first right after startup; no overlapping runs). The app lifespan
-  starts it only when `RECURRING_JOB_ENABLED=true` (default off, so tests and CI never run it) and
-  shuts it down on exit.
+  adds it only when `RECURRING_JOB_ENABLED=true` (default off, so tests and CI never run it) and
+  shuts the scheduler down on exit. The exchange rates job runs on the same scheduler.
+
+## Exchange rates (`app/modules/exchange_rates/`)
+
+- **Source:** EVDS, the data service of the central bank of Türkiye (`evds.py`), indicative buying rates
+  in lira. It needs a free personal key, `EVDS_API_KEY`, sent as a header. Without a key nothing is
+  fetched. EVDS has no rate for BHD, BRL, CLP, CZK, INR, JOD, MXN, NZD, OMR, PLN, SGD, TND, VND and ZAR.
+- **Daily job** (`jobs/exchange_rates.py`): at startup and every day at 17:00 in Istanbul (the bank
+  publishes around 15:30). It fetches only what is missing, from 15 days before the oldest transaction
+  of any user through today, so it also catches up after downtime. Stored rates never change, and storing
+  is idempotent, so no lock is needed. If EVDS fails, a warning is logged, the stored rates stay in use
+  and the next run tries again.
+- **Which rate:** the latest one on or before the day, because weekends and holidays have none. Other
+  pairs go through the lira. `domain/exchange.py` (`convert_minor`) and the SQL `converted()` in
+  `repository.py` do the same calculation; a test compares them.
+- **Amounts in the database are never converted**, only responses of `GET /stats/*` and
+  `GET /subscriptions/summary` with `convert=true`. Income and expenses use the rate of their own day,
+  balances the rate of each day shown, subscriptions the newest rate.
+- Such a response has `conversion: {rate_date, missing_currencies}` (`null` otherwise): the day of the
+  newest rate, and the currencies that were left out because a rate is missing. Amounts already in the
+  target currency always count.
 
 ## Notifications (`app/modules/notifications/`)
 
@@ -581,7 +604,8 @@ Important constraints:
 - Shared query parameters (`StatsFilters`): `date_from`/`date_to` (inclusive calendar dates; each
   defaults to the current month's first/last day in the user's timezone; at most 3660 days, else
   `422 INVALID_STATS_QUERY`) and `currency` (default: the user's `default_currency`).
-- **One currency per response, no FX:** only transactions in that currency count. Each response
+- **One currency per response:** only transactions in that currency count, or with `convert=true` those
+  in every currency, converted (see Exchange rates; not for one account's balance). Each response
   echoes `date_from`, `date_to` and `currency`.
 - **Income and expense** are `income`/`expense` rows only; transfers never count. Balances include
   every row (transfers too), via `transactions.repository.signed_amount()`.

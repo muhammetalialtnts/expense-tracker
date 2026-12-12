@@ -93,6 +93,7 @@ def settings(test_database_url: str) -> Settings:
         environment=Environment.TEST,
         database_url=test_database_url,  # type: ignore[arg-type]
         recurring_job_enabled=False,
+        evds_api_key=None,
     )
 
 

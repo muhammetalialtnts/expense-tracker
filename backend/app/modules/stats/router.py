@@ -7,6 +7,8 @@ from app.core.db import DbSession
 from app.core.openapi import NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
 from app.domain.stats import percent_change
 from app.modules.auth.dependencies import CurrentUser
+from app.modules.exchange_rates.schemas import ConversionRead
+from app.modules.exchange_rates.service import Conversion
 from app.modules.stats import service
 from app.modules.stats.repository import Totals
 from app.modules.stats.schemas import (
@@ -31,11 +33,12 @@ router = APIRouter(prefix="/stats", tags=["stats"])
 _RESPONSES = {**UNAUTHORIZED, **UNPROCESSABLE}
 
 
-def _scope_fields(scope: StatsScope) -> dict[str, object]:
+def _scope_fields(scope: StatsScope, conversion: Conversion | None) -> dict[str, object]:
     return {
         "date_from": scope.period.start,
         "date_to": scope.period.end,
         "currency": scope.currency,
+        "conversion": ConversionRead.model_validate(conversion) if conversion else None,
     }
 
 
@@ -65,9 +68,12 @@ async def get_summary(
     same length (e.g. 1 to 31 March against 29 January to 28 February)."""
     result = await service.summary(session, user, service.resolve_scope(user, clock, filters))
     previous = result.previous
+    conversion = await service.conversion(
+        session, user, result.scope, start=result.previous_period.start
+    )
     return SummaryRead.model_validate(
         {
-            **_scope_fields(result.scope),
+            **_scope_fields(result.scope, conversion),
             "income_minor": result.current.income_minor,
             "expense_minor": result.current.expense_minor,
             "net_minor": _net(result.current),
@@ -96,7 +102,7 @@ async def get_by_category(
     categories = [CategoryTotal.model_validate(row, from_attributes=True) for row in rows]
     return ByCategoryRead.model_validate(
         {
-            **_scope_fields(scope),
+            **_scope_fields(scope, await service.conversion(session, user, scope)),
             "kind": filters.kind,
             "total_minor": sum(category.total_minor for category in categories),
             "categories": categories,
@@ -124,7 +130,11 @@ async def get_timeseries(
         for bucket in buckets
     ]
     return TimeseriesRead.model_validate(
-        {**_scope_fields(scope), "interval": filters.interval, "points": points}
+        {
+            **_scope_fields(scope, await service.conversion(session, user, scope)),
+            "interval": filters.interval,
+            "points": points,
+        }
     )
 
 
@@ -140,8 +150,9 @@ async def get_balance_history(
     filters: Annotated[BalanceHistoryFilters, Query()],
 ) -> BalanceHistoryRead:
     """End-of-day balance for each day (opening balance plus every transaction, transfers
-    included), for one account or the total of all accounts in the currency."""
-    scope, points = await service.balance_history(
+    included), for one account or the total of all accounts in the currency. With `convert`, the
+    total of all accounts, each balance at the rate of the day."""
+    scope, points, conversion = await service.balance_history(
         session,
         user,
         service.resolve_scope(user, clock, filters),
@@ -150,7 +161,7 @@ async def get_balance_history(
     )
     return BalanceHistoryRead.model_validate(
         {
-            **_scope_fields(scope),
+            **_scope_fields(scope, conversion),
             "account_id": filters.account_id,
             "points": [BalancePoint(day=p.day, balance_minor=p.balance_minor) for p in points],
         }

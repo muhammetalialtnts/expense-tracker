@@ -6,6 +6,7 @@ from app.core.clock import ClockDep
 from app.core.db import DbSession
 from app.core.openapi import UNAUTHORIZED, UNPROCESSABLE
 from app.modules.auth.dependencies import CurrentUser
+from app.modules.exchange_rates.schemas import ConversionRead
 from app.modules.recurring.schemas import RecurringPaymentRead
 from app.modules.subscriptions import service
 from app.modules.subscriptions.catalogue import CATALOGUE, CATALOGUE_CURRENCY, CATEGORY_TEMPLATES
@@ -43,9 +44,13 @@ async def get_catalogue(_user: CurrentUser) -> CatalogueRead:
 
 
 @router.get("/summary", response_model=SubscriptionSummaryRead, responses=UNAUTHORIZED)
-async def get_summary(user: CurrentUser, session: DbSession) -> SubscriptionSummaryRead:
-    """Average cost per month and year. Paused subscriptions are listed but not in the totals."""
-    summary = await summarize_subscriptions(session, user)
+async def get_summary(
+    user: CurrentUser, session: DbSession, clock: ClockDep, convert: bool = False
+) -> SubscriptionSummaryRead:
+    """Average cost per month and year. Paused subscriptions are listed but not in the totals.
+
+    `convert` gives one total in the user's default currency, at the newest exchange rates."""
+    summary = await summarize_subscriptions(session, user, clock, convert=convert)
     return SubscriptionSummaryRead(
         totals=[CurrencyCostRead.model_validate(total) for total in summary.totals],
         subscriptions=[
@@ -56,6 +61,9 @@ async def get_summary(user: CurrentUser, session: DbSession) -> SubscriptionSumm
             )
             for item in summary.subscriptions
         ],
+        conversion=(
+            ConversionRead.model_validate(summary.conversion) if summary.conversion else None
+        ),
     )
 
 

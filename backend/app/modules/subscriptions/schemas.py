@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.fields import PositiveAmountMinor
 from app.domain.schedule import Frequency
+from app.modules.exchange_rates.schemas import ConversionRead
 from app.modules.recurring.schemas import Interval, RecurringName
 from app.modules.subscriptions.catalogue import Language, SubscriptionCategory
 
@@ -111,7 +112,12 @@ class SubscriptionCostRead(BaseModel):
 
 
 class SubscriptionSummaryRead(BaseModel):
-    totals: list[CurrencyCostRead] = Field(description="Active subscriptions, by currency code.")
-    subscriptions: list[SubscriptionCostRead] = Field(
-        description="Active, then paused; each most expensive first within its currency."
+    totals: list[CurrencyCostRead] = Field(
+        description="Active subscriptions, by currency code. With `convert`, at most one entry, in "
+        "the user's default currency."
     )
+    subscriptions: list[SubscriptionCostRead] = Field(
+        description="Active, then paused; each most expensive first within its currency. Always in "
+        "the subscription's own currency."
+    )
+    conversion: ConversionRead | None = Field(description="`null` unless `convert` was set.")

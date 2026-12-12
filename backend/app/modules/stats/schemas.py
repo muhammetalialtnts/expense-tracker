@@ -5,6 +5,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from app.models import CategoryKind
+from app.modules.exchange_rates.schemas import ConversionRead
 from app.modules.users.schemas import CurrencyCode
 
 
@@ -27,8 +28,12 @@ class StatsFilters(BaseModel):
     )
     currency: CurrencyCode | None = Field(
         default=None,
-        description="Only amounts in this currency are counted (no conversion). Defaults to the "
-        "user's default currency.",
+        description="The currency of the response. Defaults to the user's default currency.",
+    )
+    convert: bool = Field(
+        default=False,
+        description="Also count amounts in other currencies, converted at the rate of their day. "
+        "Otherwise only amounts in `currency` are counted.",
     )
 
 
@@ -36,6 +41,7 @@ class StatsPeriodRead(BaseModel):
     date_from: date
     date_to: date
     currency: str
+    conversion: ConversionRead | None = Field(description="`null` unless `convert` was set.")
 
 
 class PeriodTotals(BaseModel):
