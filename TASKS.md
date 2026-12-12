@@ -340,10 +340,10 @@ T-080, T-081, T-070, T-071, T-083, T-082, T-072, T-078, T-079, T-073, T-074.
   - After signing up, a welcome message names the app, thanks the user and explains the first steps
     (add an account, then a subscription). It shows once and can be closed.
 
-- [ ] **T-083 A more colourful look**
+- [x] **T-083 Clearer menu highlight**
   - Depends on: T-071
-  - Colours for the menu, per group, in the theme the owner picks from a few samples. Works in light and
-    dark mode with enough contrast; the current page stays recognisable without relying on colour.
+  - The menu item under the mouse and the current page have a clearly visible shade, in light and dark
+    mode; the current page's is the stronger one. (The owner saw colour themes and decided against them.)
 
 ---
 
