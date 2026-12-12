@@ -82,3 +82,12 @@ export function formatIsoYearDay(iso: string, locale?: string): string {
     month: 'long',
   }).format(isoToLocalDate(iso))
 }
+
+/** A timestamp in the user's time zone: `"2026-12-12T13:40:00Z"` → `"Dec 12, 2026, 4:40 PM"`. */
+export function formatTimestamp(timestamp: string, timeZone: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(timestamp))
+}

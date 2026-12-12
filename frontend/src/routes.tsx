@@ -7,6 +7,7 @@ import { AccountsPage } from '@/features/accounts/pages/accounts-page'
 import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { NotificationPage } from '@/features/notifications/pages/notification-page'
 import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
 import { SubscriptionsPage } from '@/features/subscriptions/pages/subscriptions-page'
@@ -51,7 +52,12 @@ export const routes: RouteObject[] = [
       {
         path: '/',
         element: <AppLayout />,
-        children: [...pageRoutes, { path: '*', element: <NotFoundPage /> }],
+        children: [
+          ...pageRoutes,
+          // Opened from the bell in the header, so it has no sidebar item.
+          { path: 'notifications/:notificationId', element: <NotificationPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
     ],
   },

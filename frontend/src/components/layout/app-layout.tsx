@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { NotificationBell } from '@/features/notifications/components/notification-bell'
 import { useMessages } from '@/i18n/language-context'
 
 import { AppSidebar } from './app-sidebar'
@@ -22,6 +23,7 @@ export function AppLayout() {
           <span className="font-semibold md:hidden">{shell.appName}</span>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>

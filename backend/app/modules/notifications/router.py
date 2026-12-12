@@ -48,6 +48,19 @@ async def delete_notifications(
     await service.delete_notifications(session, user, clock, data.ids)
 
 
+@router.get(
+    "/{notification_id}",
+    response_model=NotificationRead,
+    responses={**UNAUTHORIZED, **NOT_FOUND},
+)
+async def get_notification(
+    notification_id: uuid.UUID, user: CurrentUser, session: DbSession
+) -> NotificationRead:
+    """One notification. Reading it here does not mark it as read."""
+    notification = await service.get_notification(session, user, notification_id)
+    return NotificationRead.model_validate(notification)
+
+
 @router.post(
     "/{notification_id}/read",
     response_model=NotificationRead,
