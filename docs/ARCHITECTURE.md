@@ -229,7 +229,7 @@ Important constraints:
   react-day-picker's locale from `useCalendarLocale()`. Currency names come from
   `Intl.DisplayNames` in the active language.
 - Not translated: data people typed (account and category names, payees, including the default
-  categories created in English at sign-up) and error messages written by the API itself (e.g.
+  categories, which are created in the interface language chosen at sign-up) and error messages written by the API itself (e.g.
   `INVALID_TRANSACTION` details), which stay in English.
 - Tests run in English: `test/setup.ts` resets the language after every test.
 
@@ -401,7 +401,14 @@ Important constraints:
 
 - `GET/POST /categories` (`?kind=expense|income`), `GET/PATCH/DELETE /categories/{id}`.
   The list is flat: expense categories first, then income, by name; group by `parent_id`.
-- Registration creates the defaults in `app/modules/categories/defaults.py` for the new user.
+- Registration creates the defaults in `app/modules/categories/defaults.py` for the new user, named in
+  the `language` sent with `POST /auth/register` (`en` or `tr`, default `en`). Only new users get them;
+  existing users' categories are never changed. Each default has an English and a Turkish name
+  (`LocalizedName`, `Language` in `app/domain/localization.py`).
+- The defaults include the subscription categories, built from `CATEGORY_TEMPLATES` in the
+  subscription catalogue (`Streaming`, `Music`, ..., and `Subscriptions`, the catalogue's "other"
+  template), next to the general ones such as `Entertainment`. A subscription finds its category by
+  name in either language, so it reuses the one made at sign-up.
 - One level of nesting: a parent must be the user's own **top-level** category of the **same kind**
   (`422 INVALID_PARENT_CATEGORY`). `PATCH {"parent_id": null}` moves a category to the top level.
 - Names are unique per user, kind and parent (`409 CATEGORY_NAME_TAKEN`), so "Other" can exist for both
