@@ -9,7 +9,7 @@ import type { Budget, BudgetCreate, BudgetUpdate } from './api'
 import { localized } from '@/i18n/current'
 import { positiveAmountMessage } from '@/lib/amount-messages'
 
-export const BUDGET_FIELDS = ['category_id', 'amount', 'currency', 'rollover'] as const
+export const BUDGET_FIELDS = ['category_id', 'amount', 'currency', 'rollover', 'repeats'] as const
 
 export const budgetFormSchema = z
   .object({
@@ -26,6 +26,7 @@ export const budgetFormSchema = z
       localized((m) => m.common.validation.supportedCurrency),
     ),
     rollover: z.boolean(),
+    repeats: z.boolean(),
   })
   .superRefine((values, context) => {
     if (!isSupportedCurrency(values.currency)) return
@@ -45,13 +46,20 @@ export function toBudgetFormValues(
   defaultCurrency: string,
 ): BudgetFormValues {
   if (!budget) {
-    return { category_id: '', amount: '', currency: defaultCurrency, rollover: false }
+    return {
+      category_id: '',
+      amount: '',
+      currency: defaultCurrency,
+      rollover: false,
+      repeats: false,
+    }
   }
   return {
     category_id: budget.category_id,
     amount: minorUnitsToDecimalString(budget.amount_minor, budget.currency),
     currency: budget.currency,
     rollover: budget.rollover,
+    repeats: budget.repeats,
   }
 }
 
@@ -67,6 +75,7 @@ export function toBudgetCreate(values: BudgetFormValues, month: string): BudgetC
     amount_minor: amountMinor(values),
     currency: values.currency,
     rollover: values.rollover,
+    repeats: values.repeats,
   }
 }
 
@@ -76,6 +85,7 @@ export function toBudgetUpdate(values: BudgetFormValues, budget: Budget): Budget
   const amount = parseAmountInput(values.amount, budget.currency) ?? 0
   if (amount !== budget.amount_minor) update.amount_minor = amount
   if (values.rollover !== budget.rollover) update.rollover = values.rollover
+  if (values.repeats !== budget.repeats) update.repeats = values.repeats
   return update
 }
 

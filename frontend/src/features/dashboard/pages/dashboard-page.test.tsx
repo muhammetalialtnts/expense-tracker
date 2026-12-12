@@ -108,6 +108,7 @@ function makeBudget(n: number, overrides: Partial<Budget>): Budget {
     amount_minor: 10_000,
     currency: 'EUR',
     rollover: false,
+    repeats: false,
     carried_over_minor: 0,
     spent_minor: 5_000,
     remaining_minor: 5_000,

@@ -1,10 +1,12 @@
-import { CircleAlert, EllipsisVertical, Pencil, Trash2 } from 'lucide-react'
+import { CircleAlert, EllipsisVertical, Pencil, Repeat, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Category } from '@/features/categories/api'
@@ -28,10 +30,18 @@ interface BudgetCardProps {
   label: string
   onEdit: (budget: Budget) => void
   onDelete: (budget: Budget) => void
+  onRepeatsChange: (budget: Budget, repeats: boolean) => void
 }
 
 /** One budget: its category, a coloured progress bar, and spent / budget / remaining. */
-export function BudgetCard({ budget, category, label, onEdit, onDelete }: BudgetCardProps) {
+export function BudgetCard({
+  budget,
+  category,
+  label,
+  onEdit,
+  onDelete,
+  onRepeatsChange,
+}: BudgetCardProps) {
   const { currency, spent_minor: spent, remaining_minor: remaining, percent_used } = budget
   const status = getBudgetStatus(budget)
   const total = getBudgetTotal(budget)
@@ -59,6 +69,12 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-medium">{label}</h3>
+          {budget.repeats ? (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Repeat className="size-3" aria-hidden />
+              {text.repeats}
+            </p>
+          ) : null}
           {budget.rollover ? (
             <p className="text-xs text-muted-foreground">
               {budget.carried_over_minor > 0
@@ -82,6 +98,15 @@ export function BudgetCard({ budget, category, label, onEdit, onDelete }: Budget
               <Pencil aria-hidden />
               {common.edit}
             </DropdownMenuItem>
+            <DropdownMenuCheckboxItem
+              checked={budget.repeats}
+              onCheckedChange={(checked) => {
+                onRepeatsChange(budget, checked)
+              }}
+            >
+              {text.repeatMonthly}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
               onSelect={() => {

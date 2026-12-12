@@ -63,6 +63,7 @@ export function DeleteBudgetDialog({
               formatMoney(budget.amount_minor, budget.currency),
               formatMonth(budget.month),
             )}
+            {budget.repeats ? ` ${budgets.remove.stopsRepeating}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error ?? undefined} />
