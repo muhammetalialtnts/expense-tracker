@@ -458,6 +458,8 @@ export interface paths {
         /**
          * Get Summary
          * @description Average cost per month and year. Paused subscriptions are listed but not in the totals.
+         *
+         *     `convert` gives one total in the user's default currency, at the newest exchange rates.
          */
         get: operations["get_summary_api_v1_subscriptions_summary_get"];
         put?: never;
@@ -711,7 +713,8 @@ export interface paths {
         /**
          * Get Balance History
          * @description End-of-day balance for each day (opening balance plus every transaction, transfers
-         *     included), for one account or the total of all accounts in the currency.
+         *     included), for one account or the total of all accounts in the currency. With `convert`, the
+         *     total of all accounts, each balance at the rate of the day.
          */
         get: operations["get_balance_history_api_v1_stats_balance_history_get"];
         put?: never;
@@ -806,6 +809,8 @@ export interface components {
             date_to: string;
             /** Currency */
             currency: string;
+            /** @description `null` unless `convert` was set. */
+            conversion: components["schemas"]["ConversionRead"] | null;
             /** Account Id */
             account_id: string | null;
             /** Points */
@@ -947,6 +952,8 @@ export interface components {
             date_to: string;
             /** Currency */
             currency: string;
+            /** @description `null` unless `convert` was set. */
+            conversion: components["schemas"]["ConversionRead"] | null;
             kind: components["schemas"]["CategoryKind"];
             /** Total Minor */
             total_minor: number;
@@ -1051,6 +1058,22 @@ export interface components {
             icon?: string;
             /** Parent Id */
             parent_id?: string | null;
+        };
+        /**
+         * ConversionRead
+         * @description How amounts in other currencies were converted. Converted amounts are approximate.
+         */
+        ConversionRead: {
+            /**
+             * Rate Date
+             * @description Day of the newest rate that could be used; `null` if there is none.
+             */
+            rate_date: string | null;
+            /**
+             * Missing Currencies
+             * @description Currencies left out because a rate is missing for them or for the target.
+             */
+            missing_currencies: string[];
         };
         /**
          * CurrencyCostRead
@@ -1602,14 +1625,16 @@ export interface components {
         SubscriptionSummaryRead: {
             /**
              * Totals
-             * @description Active subscriptions, by currency code.
+             * @description Active subscriptions, by currency code. With `convert`, at most one entry, in the user's default currency.
              */
             totals: components["schemas"]["CurrencyCostRead"][];
             /**
              * Subscriptions
-             * @description Active, then paused; each most expensive first within its currency.
+             * @description Active, then paused; each most expensive first within its currency. Always in the subscription's own currency.
              */
             subscriptions: components["schemas"]["SubscriptionCostRead"][];
+            /** @description `null` unless `convert` was set. */
+            conversion: components["schemas"]["ConversionRead"] | null;
         };
         /**
          * SummaryRead
@@ -1629,6 +1654,8 @@ export interface components {
             date_to: string;
             /** Currency */
             currency: string;
+            /** @description `null` unless `convert` was set. */
+            conversion: components["schemas"]["ConversionRead"] | null;
             /** Income Minor */
             income_minor: number;
             /** Expense Minor */
@@ -1667,6 +1694,8 @@ export interface components {
             date_to: string;
             /** Currency */
             currency: string;
+            /** @description `null` unless `convert` was set. */
+            conversion: components["schemas"]["ConversionRead"] | null;
             interval: components["schemas"]["StatsInterval"];
             /** Points */
             points: components["schemas"]["TimeseriesPoint"][];
@@ -3646,7 +3675,9 @@ export interface operations {
     };
     get_summary_api_v1_subscriptions_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                convert?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3669,6 +3700,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4247,8 +4287,10 @@ export interface operations {
                 date_from?: string | null;
                 /** @description Defaults to the last day of the current month (user timezone). */
                 date_to?: string | null;
-                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                /** @description The currency of the response. Defaults to the user's default currency. */
                 currency?: string | null;
+                /** @description Also count amounts in other currencies, converted at the rate of their day. Otherwise only amounts in `currency` are counted. */
+                convert?: boolean;
             };
             header?: never;
             path?: never;
@@ -4292,8 +4334,10 @@ export interface operations {
                 date_from?: string | null;
                 /** @description Defaults to the last day of the current month (user timezone). */
                 date_to?: string | null;
-                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                /** @description The currency of the response. Defaults to the user's default currency. */
                 currency?: string | null;
+                /** @description Also count amounts in other currencies, converted at the rate of their day. Otherwise only amounts in `currency` are counted. */
+                convert?: boolean;
                 kind?: components["schemas"]["CategoryKind"];
             };
             header?: never;
@@ -4338,8 +4382,10 @@ export interface operations {
                 date_from?: string | null;
                 /** @description Defaults to the last day of the current month (user timezone). */
                 date_to?: string | null;
-                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                /** @description The currency of the response. Defaults to the user's default currency. */
                 currency?: string | null;
+                /** @description Also count amounts in other currencies, converted at the rate of their day. Otherwise only amounts in `currency` are counted. */
+                convert?: boolean;
                 interval?: components["schemas"]["StatsInterval"];
             };
             header?: never;
@@ -4384,8 +4430,10 @@ export interface operations {
                 date_from?: string | null;
                 /** @description Defaults to the last day of the current month (user timezone). */
                 date_to?: string | null;
-                /** @description Only amounts in this currency are counted (no conversion). Defaults to the user's default currency. */
+                /** @description The currency of the response. Defaults to the user's default currency. */
                 currency?: string | null;
+                /** @description Also count amounts in other currencies, converted at the rate of their day. Otherwise only amounts in `currency` are counted. */
+                convert?: boolean;
                 /** @description One account (its own currency). Without it: every account in `currency`, archived ones included. */
                 account_id?: string | null;
             };

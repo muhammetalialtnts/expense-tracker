@@ -1,4 +1,4 @@
-"""Aggregations for statistics. Every query is scoped to one user and one currency.
+"""Aggregations for statistics. Every query is scoped to one user and gives one currency.
 
 All sums happen in SQL. Income and expense come from `income`/`expense` rows only, so transfers
 never count; balances use every row (transfers included) through `signed_amount()`.
@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.stats import Period
 from app.models import Account, Category, CategoryKind, EntryType, Transaction
+from app.modules.exchange_rates.repository import converted
 from app.modules.stats.schemas import StatsInterval
 from app.modules.transactions.repository import signed_amount
 
@@ -77,8 +78,35 @@ def _timestamp(day: date) -> ColumnElement[date]:
     return cast(literal(day, Date), DateTime)
 
 
-def _sum_of(entry_type: EntryType, *conditions: ColumnElement[bool]) -> ColumnElement[int]:
-    total = func.sum(Transaction.amount_minor).filter(Transaction.type == entry_type, *conditions)
+@dataclass(frozen=True)
+class Amounts:
+    """Which transactions count: those in `currency`, or with `convert` those in every currency,
+    converted at the rate of their own day. Ones without a rate are left out."""
+
+    currency: str
+    convert: bool = False
+
+    @property
+    def minor(self) -> ColumnElement[int]:
+        amount = Transaction.amount_minor.expression
+        if not self.convert:
+            return amount
+        return converted(
+            amount,
+            Transaction.currency.expression,
+            self.currency,
+            Transaction.occurred_on.expression,
+        )
+
+    @property
+    def conditions(self) -> list[ColumnElement[bool]]:
+        return [] if self.convert else [Transaction.currency == self.currency]
+
+
+def _sum_of(
+    amounts: Amounts, entry_type: EntryType, *conditions: ColumnElement[bool]
+) -> ColumnElement[int]:
+    total = func.sum(amounts.minor).filter(Transaction.type == entry_type, *conditions)
     # SUM(bigint) is numeric in Postgres; amounts are bounded, so bigint is safe.
     return cast(func.coalesce(total, 0), BigInteger)
 
@@ -87,46 +115,49 @@ def _in_period(period: Period) -> ColumnElement[bool]:
     return Transaction.occurred_on.between(period.start, period.end)
 
 
-def _income_and_expense(user_id: uuid.UUID, currency: str) -> list[ColumnElement[bool]]:
+def _income_and_expense(user_id: uuid.UUID, amounts: Amounts) -> list[ColumnElement[bool]]:
     return [
         Transaction.user_id == user_id,
-        Transaction.currency == currency,
+        *amounts.conditions,
         Transaction.type.in_((EntryType.INCOME, EntryType.EXPENSE)),
     ]
 
 
 async def period_totals(
-    session: AsyncSession, user_id: uuid.UUID, currency: str, current: Period, previous: Period
+    session: AsyncSession, user_id: uuid.UUID, amounts: Amounts, current: Period, previous: Period
 ) -> tuple[Totals, Totals]:
     """Income and expense of two periods in one scan."""
     statement = select(
-        _sum_of(EntryType.INCOME, _in_period(current)),
-        _sum_of(EntryType.EXPENSE, _in_period(current)),
-        _sum_of(EntryType.INCOME, _in_period(previous)),
-        _sum_of(EntryType.EXPENSE, _in_period(previous)),
-    ).where(*_income_and_expense(user_id, currency), or_(_in_period(current), _in_period(previous)))
+        _sum_of(amounts, EntryType.INCOME, _in_period(current)),
+        _sum_of(amounts, EntryType.EXPENSE, _in_period(current)),
+        _sum_of(amounts, EntryType.INCOME, _in_period(previous)),
+        _sum_of(amounts, EntryType.EXPENSE, _in_period(previous)),
+    ).where(*_income_and_expense(user_id, amounts), or_(_in_period(current), _in_period(previous)))
     income, expense, previous_income, previous_expense = (await session.execute(statement)).one()
     return Totals(income, expense), Totals(previous_income, previous_expense)
 
 
 async def category_totals(
-    session: AsyncSession, user_id: uuid.UUID, currency: str, period: Period, kind: CategoryKind
+    session: AsyncSession, user_id: uuid.UUID, amounts: Amounts, period: Period, kind: CategoryKind
 ) -> list[CategoryTotalRow]:
     """Totals per top-level category (subcategories roll up into their parent), largest first."""
     top_level_id = func.coalesce(Category.parent_id, Category.id)
+    total = func.sum(amounts.minor)
     totals = (
         select(
             top_level_id.label("category_id"),
-            func.sum(Transaction.amount_minor).label("total_minor"),
+            total.label("total_minor"),
         )
         .join(Category, Category.id == Transaction.category_id)
         .where(
             Transaction.user_id == user_id,
-            Transaction.currency == currency,
+            *amounts.conditions,
             Transaction.type == _KIND_TO_ENTRY[kind],
             _in_period(period),
         )
         .group_by(top_level_id)
+        # Nothing is left of a category if none of its amounts could be converted.
+        .having(total > 0)
         .subquery()
     )
     rows = await session.execute(
@@ -157,7 +188,7 @@ def _buckets(period: Period, interval: StatsInterval) -> Select[date]:
 async def timeseries(
     session: AsyncSession,
     user_id: uuid.UUID,
-    currency: str,
+    amounts: Amounts,
     period: Period,
     interval: StatsInterval,
 ) -> list[BucketTotals]:
@@ -168,10 +199,10 @@ async def timeseries(
     sums = (
         select(
             bucket_of.label("period_start"),
-            _sum_of(EntryType.INCOME).label("income_minor"),
-            _sum_of(EntryType.EXPENSE).label("expense_minor"),
+            _sum_of(amounts, EntryType.INCOME).label("income_minor"),
+            _sum_of(amounts, EntryType.EXPENSE).label("expense_minor"),
         )
-        .where(*_income_and_expense(user_id, currency), _in_period(period))
+        .where(*_income_and_expense(user_id, amounts), _in_period(period))
         .group_by(bucket_of)
         .subquery()
     )
@@ -188,14 +219,9 @@ async def timeseries(
     return [BucketTotals(*row) for row in rows]
 
 
-async def balance_history(
-    session: AsyncSession,
-    user_id: uuid.UUID,
-    period: Period,
-    *,
-    currency: str,
-    account_id: uuid.UUID | None,
-) -> list[BalancePoint]:
+def _balance_history(
+    user_id: uuid.UUID, period: Period, *, currency: str, account_id: uuid.UUID | None
+) -> Select[date, int]:
     """End-of-day balance for each day: opening balances plus every transaction up to that day,
     for one account or for all of the user's accounts in `currency`."""
     accounts = select(Account.id).where(
@@ -221,12 +247,61 @@ async def balance_history(
     )
     days = _buckets(period, StatsInterval.DAY).subquery()
     running = func.sum(func.coalesce(daily.c.net, 0)).over(order_by=days.c.period_start)
-    rows = await session.execute(
-        select(days.c.period_start, cast(opening + before + running, BigInteger))
+    balance = cast(opening + before + running, BigInteger).label("balance_minor")
+    return (
+        select(days.c.period_start, balance)
         .outerjoin(daily, daily.c.day == days.c.period_start)
         .order_by(days.c.period_start)
     )
+
+
+async def balance_history(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    period: Period,
+    *,
+    currency: str,
+    account_id: uuid.UUID | None,
+) -> list[BalancePoint]:
+    rows = await session.execute(
+        _balance_history(user_id, period, currency=currency, account_id=account_id)
+    )
     return [BalancePoint(*row) for row in rows]
+
+
+async def converted_balance_history(
+    session: AsyncSession, user_id: uuid.UUID, period: Period, *, source: str, target: str
+) -> list[int | None]:
+    """The balance of all accounts in `source` for each day, in `target` at that day's rate.
+
+    Unlike income and expense, a balance is worth a different amount every day. `None` where there
+    is no rate."""
+    days = _balance_history(user_id, period, currency=source, account_id=None).subquery()
+    statement = select(
+        converted(days.c.balance_minor, literal(source), target, days.c.period_start)
+    ).order_by(days.c.period_start)
+    return list((await session.execute(statement)).scalars())
+
+
+async def account_currencies(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
+    statement = select(Account.currency).where(Account.user_id == user_id).distinct()
+    return sorted((await session.execute(statement)).scalars())
+
+
+async def unconverted_currencies(
+    session: AsyncSession, user_id: uuid.UUID, amounts: Amounts, start: date, end: date
+) -> list[str]:
+    """Currencies of the income and expenses that were left out for want of a rate."""
+    statement = (
+        select(Transaction.currency)
+        .where(
+            *_income_and_expense(user_id, amounts),
+            Transaction.occurred_on.between(start, end),
+            amounts.minor.is_(None),
+        )
+        .distinct()
+    )
+    return sorted((await session.execute(statement)).scalars())
 
 
 async def account_currency(

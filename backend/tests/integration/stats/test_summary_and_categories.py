@@ -23,6 +23,7 @@ async def test_summary_of_the_current_month_against_the_previous_one(
         "date_from": "2026-01-01",
         "date_to": "2026-01-31",
         "currency": "USD",
+        "conversion": None,
         "income_minor": 325_000,
         "expense_minor": 135_000,
         "net_minor": 190_000,

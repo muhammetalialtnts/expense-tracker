@@ -12,7 +12,8 @@ from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimiter
-from app.jobs.scheduler import create_scheduler
+from app.jobs.exchange_rates import evds_fetcher
+from app.jobs.scheduler import add_exchange_rates_job, add_recurring_job, create_scheduler
 from app.modules.accounts.router import router as accounts_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
@@ -31,17 +32,25 @@ API_V1_PREFIX = "/api/v1"
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
-    scheduler = None
+    scheduler = create_scheduler()
     if settings.recurring_job_enabled:
-        scheduler = create_scheduler(
+        add_recurring_job(
+            scheduler,
             interval=settings.recurring_job_interval,
             session_factory=app.state.session_factory,
             clock=app.state.clock,
         )
-        scheduler.start()
+    # An empty EVDS_API_KEY in .env means "no key" too.
+    if settings.evds_api_key and (api_key := settings.evds_api_key.get_secret_value()):
+        add_exchange_rates_job(
+            scheduler,
+            fetch=evds_fetcher(api_key),
+            session_factory=app.state.session_factory,
+            clock=app.state.clock,
+        )
+    scheduler.start()
     yield
-    if scheduler is not None:
-        scheduler.shutdown(wait=False)
+    scheduler.shutdown(wait=False)
     await app.state.engine.dispose()
 
 

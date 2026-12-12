@@ -5,13 +5,16 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.exchange_rates.repository import add_rates
 from tests.integration.conftest import Book, post_json
+from tests.support.rates import rate
 
 SUBSCRIPTIONS = "/api/v1/subscriptions"
 SUMMARY = f"{SUBSCRIPTIONS}/summary"
 RECURRING = "/api/v1/recurring"
-NOTHING: dict[str, Any] = {"totals": [], "subscriptions": []}
+NOTHING: dict[str, Any] = {"totals": [], "subscriptions": [], "conversion": None}
 
 
 @pytest.fixture
@@ -34,8 +37,8 @@ async def subscribe(
     return await post_json(client, SUBSCRIPTIONS, body)
 
 
-async def get_summary(client: AsyncClient) -> dict[str, Any]:
-    response = await client.get(SUMMARY)
+async def get_summary(client: AsyncClient, **params: Any) -> dict[str, Any]:
+    response = await client.get(SUMMARY, params=params)
     assert response.status_code == HTTPStatus.OK, response.text
     body: dict[str, Any] = response.json()
     return body
@@ -84,6 +87,51 @@ async def test_currencies_are_kept_apart(ada: AsyncClient, lira: str, book: Book
         ("EUR", 1_500),
         ("TRY", 25_999),
     ]
+
+
+async def test_one_total_in_the_default_currency(
+    ada: AsyncClient, lira: str, book: Book, db_session: AsyncSession
+) -> None:
+    await add_rates(
+        db_session,
+        [
+            rate("EUR", "2026-01-13", "90"),
+            rate("EUR", "2026-01-14", "44"),
+            rate("USD", "2026-01-14", "40"),
+        ],
+    )
+    await db_session.commit()
+    real = {"name": "Reais", "type": "cash", "currency": "BRL"}
+    real_id = (await post_json(ada, "/api/v1/accounts", real))["id"]
+    await subscribe(ada, lira, "Netflix", "streaming", 24_000)
+    await subscribe(ada, book.euro, "Figma", "other", 1_500)
+    await subscribe(ada, book.wallet, "iCloud", "other", 299)
+    await subscribe(ada, real_id, "Globoplay", "streaming", 2_290)
+
+    body = await get_summary(ada, convert=True)
+
+    (total,) = body["totals"]
+    assert total["currency"] == "USD"
+    assert total["monthly_minor"] == 600 + 1_650 + 299
+    assert total["yearly_minor"] == 12 * (600 + 1_650 + 299)
+    assert total["subscription_count"] == 3
+    assert sum(item["monthly_minor"] for item in total["categories"]) == total["monthly_minor"]
+    assert body["conversion"] == {"rate_date": "2026-01-14", "missing_currencies": ["BRL"]}
+    # The subscriptions themselves keep their original amounts.
+    assert {item["monthly_minor"] for item in body["subscriptions"]} == {24_000, 1_500, 299, 2_290}
+
+
+async def test_without_rates_only_the_default_currency_is_totalled(
+    ada: AsyncClient, lira: str, book: Book
+) -> None:
+    await subscribe(ada, lira, "Netflix", "streaming", 24_000)
+    assert (await get_summary(ada, convert=True))["totals"] == []
+
+    await subscribe(ada, book.wallet, "iCloud", "other", 299)
+    body = await get_summary(ada, convert=True)
+
+    assert [total["monthly_minor"] for total in body["totals"]] == [299]
+    assert body["conversion"] == {"rate_date": None, "missing_currencies": ["TRY"]}
 
 
 async def test_paused_ones_are_listed_last_but_not_counted(ada: AsyncClient, lira: str) -> None:

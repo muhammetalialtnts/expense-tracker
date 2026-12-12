@@ -10,7 +10,7 @@ from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import Depends, Request
-from pydantic import AnyHttpUrl, Field, PostgresDsn
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # CI and one-off commands never post transactions in the background.
     recurring_job_enabled: bool = False
     recurring_job_interval_seconds: int = Field(default=300, ge=10)
+
+    # Key for the central bank's exchange rates (EVDS). Without one no rates are fetched.
+    evds_api_key: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:
