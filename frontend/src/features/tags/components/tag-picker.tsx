@@ -101,7 +101,7 @@ export function TagPicker({ id, value, onChange }: TagPickerProps) {
                     onChange(value.filter((tagId) => tagId !== tag.id))
                   }}
                 >
-                  <X aria-hidden />
+                  <X className="size-3" aria-hidden />
                 </button>
               </Badge>
             </li>
