@@ -4,6 +4,7 @@ from http import HTTPStatus
 
 from fastapi import APIRouter, Depends, Response
 
+from app.core.clock import ClockDep
 from app.core.config import SettingsDep
 from app.core.db import DbSession
 from app.core.openapi import BAD_REQUEST, RATE_LIMITED, UNAUTHORIZED
@@ -18,6 +19,13 @@ router = APIRouter(prefix="/me", tags=["users"])
 @router.patch("", response_model=UserRead, responses=UNAUTHORIZED)
 async def update_me(data: UserUpdate, user: CurrentUser, session: DbSession) -> UserRead:
     updated = await service.update_profile(session, user, data)
+    return UserRead.model_validate(updated)
+
+
+@router.post("/setup-complete", response_model=UserRead, responses=UNAUTHORIZED)
+async def complete_my_setup(user: CurrentUser, session: DbSession, clock: ClockDep) -> UserRead:
+    """Marks the first-time setup as finished or skipped. Safe to call more than once."""
+    updated = await service.complete_setup(session, user, clock)
     return UserRead.model_validate(updated)
 
 

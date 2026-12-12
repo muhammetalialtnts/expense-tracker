@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import Clock
 from app.core.security import hash_password, hash_session_token, verify_password
 from app.models import User
 from app.modules.auth import repository as sessions
@@ -22,6 +23,15 @@ async def update_profile(session: AsyncSession, user: User, data: UserUpdate) ->
     await session.flush()
     # `updated_at` is set by the database, so reload it rather than leave it expired.
     await session.refresh(user)
+    return user
+
+
+async def complete_setup(session: AsyncSession, user: User, clock: Clock) -> User:
+    """Mark the first-time setup as done. Calling it again keeps the first completion time."""
+    if user.setup_completed_at is None:
+        user.setup_completed_at = clock.now()
+        await session.flush()
+        await session.refresh(user)
     return user
 
 
