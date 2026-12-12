@@ -56,6 +56,7 @@ const en = {
     transfer: 'Transfer',
     unknown: 'Unknown',
     to: 'to',
+    receiptCount: (count: number) => (count === 1 ? '1 receipt' : `${String(count)} receipts`),
   },
   remove: {
     title: (typeNoun: string) => `Delete this ${typeNoun}?`,
@@ -145,6 +146,7 @@ const tr: Translation<typeof en> = {
     transfer: 'Transfer',
     unknown: 'Bilinmiyor',
     to: 'hesabına',
+    receiptCount: (count) => `${String(count)} fiş`,
   },
   remove: {
     title: (typeNoun) => `Bu ${typeNoun} silinsin mi?`,

@@ -47,6 +47,7 @@ const expense: Transaction = {
   recurring_payment_id: null,
   occurrence_date: null,
   tags: [],
+  receipt_count: 0,
   created_at: '2026-03-01T10:00:00Z',
   updated_at: '2026-03-01T10:00:00Z',
 }

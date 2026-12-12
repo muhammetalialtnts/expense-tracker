@@ -7,6 +7,7 @@ import { dashboardMessages } from '@/features/dashboard/messages'
 import { exchangeRatesMessages } from '@/features/exchange-rates/messages'
 import { goalsMessages } from '@/features/goals/messages'
 import { notificationsMessages } from '@/features/notifications/messages'
+import { receiptsMessages } from '@/features/receipts/messages'
 import { recurringMessages } from '@/features/recurring/messages'
 import { reportsMessages } from '@/features/reports/messages'
 import { settingsMessages } from '@/features/settings/messages'
@@ -31,6 +32,7 @@ const en = {
   categories: categoriesMessages.en,
   transactions: transactionsMessages.en,
   tags: tagsMessages.en,
+  receipts: receiptsMessages.en,
   exchangeRates: exchangeRatesMessages.en,
   notifications: notificationsMessages.en,
   recurring: recurringMessages.en,
@@ -55,6 +57,7 @@ const tr: Messages = {
   categories: categoriesMessages.tr,
   transactions: transactionsMessages.tr,
   tags: tagsMessages.tr,
+  receipts: receiptsMessages.tr,
   exchangeRates: exchangeRatesMessages.tr,
   notifications: notificationsMessages.tr,
   recurring: recurringMessages.tr,

@@ -72,6 +72,7 @@ function makeTransaction(n: number, overrides: Partial<Transaction>): Transactio
     recurring_payment_id: null,
     occurrence_date: null,
     tags: [],
+    receipt_count: 0,
     created_at: '2026-03-02T10:00:00Z',
     updated_at: '2026-03-02T10:00:00Z',
     ...overrides,
@@ -162,6 +163,33 @@ describe('transactions page', () => {
     expect(transfer).toHaveTextContent('BankCash')
     expect(within(transfer).getByLabelText('to')).toBeInTheDocument()
     expect(screen.getByText('1–3 of 3')).toBeInTheDocument()
+  })
+
+  it('shows a paperclip with the count only for transactions that have receipts', async () => {
+    mockTransactions(() => page([{ ...bakery, receipt_count: 2 }, pay]))
+    await openTransactions()
+
+    await screen.findByRole('row', { name: /Bakery/ })
+    expect(rowFor('Bakery')).toHaveTextContent('2 receipts')
+    expect(rowFor('Acme')).not.toHaveTextContent('receipt')
+  })
+
+  it('offers receipts when editing, and a hint when adding', async () => {
+    mockTransactions(() => page([bakery]))
+    const { user } = await openTransactions()
+    await screen.findByRole('row', { name: /Bakery/ })
+
+    await user.click(within(rowFor('Bakery')).getByRole('button', { name: 'Transaction actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    const editing = await screen.findByRole('dialog', { name: 'Edit expense' })
+    expect(within(editing).getByRole('heading', { name: 'Receipts' })).toBeInTheDocument()
+    expect(within(editing).getByRole('button', { name: 'Add receipt' })).toBeInTheDocument()
+    await user.click(within(editing).getByRole('button', { name: 'Cancel' }))
+
+    await user.click(screen.getByRole('button', { name: 'New transaction' }))
+    const adding = await screen.findByRole('dialog', { name: 'New transaction' })
+    expect(within(adding).queryByRole('heading', { name: 'Receipts' })).not.toBeInTheDocument()
+    expect(within(adding).getByText(/Save the transaction first/)).toBeInTheDocument()
   })
 
   it('sends the filters in the URL to the API', async () => {
