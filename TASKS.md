@@ -285,7 +285,7 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
   - When a plan's catalogue price differs from what a subscription pays, send a notification and update it
     in one click. Never change an amount without the user's confirmation; past transactions stay as is.
 
-- [ ] **T-074 Renewal reminders**
+- [x] **T-074 Renewal reminders**
   - Depends on: T-071, T-079
   - A notification a few days before a subscription renews (email stays in the backlog).
 

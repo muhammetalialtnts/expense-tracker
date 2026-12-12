@@ -207,6 +207,33 @@ describe('notification page', () => {
     )
   })
 
+  it('tells what renews, when and for how much, and links to subscriptions', async () => {
+    mockNotifications([
+      makeNotification('renewal', {
+        kind: 'subscription_renewal',
+        event_date: '2026-12-15',
+      }),
+    ])
+    renderApp('/notifications/renewal')
+
+    await screen.findByRole('heading', { level: 1, name: 'Renews soon: Netflix' })
+    expect(screen.getByText(/Netflix renews on .*15.* and costs TRY 389.99\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to subscriptions' })).toHaveAttribute(
+      'href',
+      '/subscriptions',
+    )
+  })
+
+  it('does not link a renewal to a subscription that was deleted', async () => {
+    mockNotifications([
+      makeNotification('renewal', { kind: 'subscription_renewal', recurring_payment_id: null }),
+    ])
+    renderApp('/notifications/renewal')
+
+    await screen.findByRole('heading', { level: 1, name: 'Renews soon: Netflix' })
+    expect(screen.queryByRole('link', { name: 'Go to subscriptions' })).not.toBeInTheDocument()
+  })
+
   it('does not link to a payment that was deleted', async () => {
     mockNotifications([makeNotification('old', { recurring_payment_id: null })])
     renderApp('/notifications/old')

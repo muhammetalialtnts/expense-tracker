@@ -18,6 +18,7 @@ const en = {
     payment_due: (name: string) => `Payment due: ${name}`,
     payment_posted: (name: string) => `Payment added: ${name}`,
     subscription_summary: (month: string) => `Your subscriptions in ${month}`,
+    subscription_renewal: (name: string) => `Renews soon: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent: string, limit: string, month: string) =>
@@ -32,6 +33,8 @@ const en = {
       `The ${amount} payment due on ${date} was added to your transactions automatically.`,
     subscription_summary: (amount: string, month: string) =>
       `You spent ${amount} on subscriptions in ${month}.`,
+    subscription_renewal: (name: string, amount: string, date: string) =>
+      `${name} renews on ${date} and costs ${amount}.`,
   },
   links: {
     budget: 'Go to the budget',
@@ -69,6 +72,7 @@ const tr: Translation<typeof en> = {
     payment_due: (name) => `Ödeme günü geldi: ${name}`,
     payment_posted: (name) => `Ödeme kaydedildi: ${name}`,
     subscription_summary: (month) => `Abonelik özetin: ${month}`,
+    subscription_renewal: (name) => `Abonelik yenileniyor: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent, limit, month) =>
@@ -83,6 +87,8 @@ const tr: Translation<typeof en> = {
       `${date} tarihli ${amount} tutarındaki ödeme işlemlerine otomatik olarak eklendi.`,
     subscription_summary: (amount, month) =>
       `${month} döneminde aboneliklere toplam ${amount} harcadın.`,
+    subscription_renewal: (name, amount, date) =>
+      `Abonelik: ${name}. Yenilenme tarihi: ${date}. Tutar: ${amount}.`,
   },
   links: {
     budget: 'Bütçeye git',

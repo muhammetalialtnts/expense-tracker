@@ -1229,7 +1229,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary";
+        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary" | "subscription_renewal";
         /** NotificationRead */
         NotificationRead: {
             /**
@@ -1268,7 +1268,7 @@ export interface components {
             /**
              * Event Date
              * Format: date
-             * @description The payment's due date, or the first day of the month it is about
+             * @description The payment's due or renewal date, or the first day of the month it is about
              */
             event_date: string;
             /** Read At */
