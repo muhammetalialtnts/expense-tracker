@@ -3,19 +3,23 @@ from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import ClockDep
 from app.core.db import DbSession
 from app.core.openapi import CONFLICT, NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
 from app.core.pagination import Page, PageMeta, PageParamsDep
+from app.models import RecurringPayment, Transaction, User
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.recurring import service
 from app.modules.recurring.schemas import (
+    LastPaymentRead,
     RecurringPaymentCreate,
     RecurringPaymentFilters,
     RecurringPaymentPaid,
     RecurringPaymentPay,
     RecurringPaymentRead,
+    RecurringPaymentUndo,
     RecurringPaymentUpdate,
     UpcomingFilters,
     UpcomingOccurrenceRead,
@@ -25,6 +29,34 @@ from app.modules.recurring.schemas import (
 from app.modules.transactions.router import to_transaction_read
 
 router = APIRouter(prefix="/recurring", tags=["recurring"])
+
+
+async def _to_reads(
+    session: AsyncSession, user: User, payments: list[RecurringPayment]
+) -> list[RecurringPaymentRead]:
+    last_payments = await service.list_last_payments(session, user, payments)
+    return [_to_read(payment, last_payments.get(payment.id)) for payment in payments]
+
+
+async def _to_one_read(
+    session: AsyncSession, user: User, payment: RecurringPayment
+) -> RecurringPaymentRead:
+    return (await _to_reads(session, user, [payment]))[0]
+
+
+def _to_read(payment: RecurringPayment, last: Transaction | None) -> RecurringPaymentRead:
+    read = RecurringPaymentRead.model_validate(payment)
+    if last is None:
+        return read
+    assert last.occurrence_date is not None  # set on every linked transaction
+    last_payment = LastPaymentRead(
+        transaction_id=last.id,
+        occurrence_date=last.occurrence_date,
+        occurred_on=last.occurred_on,
+        amount_minor=last.amount_minor,
+        currency=last.currency,
+    )
+    return read.model_copy(update={"last_payment": last_payment})
 
 
 @router.get("", response_model=Page[RecurringPaymentRead], responses=UNAUTHORIZED)
@@ -39,7 +71,7 @@ async def list_recurring_payments(
         session, user, status=filters.status, limit=page.page_size, offset=page.offset
     )
     return Page(
-        data=[RecurringPaymentRead.model_validate(payment) for payment in payments],
+        data=await _to_reads(session, user, payments),
         meta=PageMeta(page=page.page, page_size=page.page_size, total=total),
     )
 
@@ -54,7 +86,7 @@ async def create_recurring_payment(
     data: RecurringPaymentCreate, user: CurrentUser, session: DbSession, clock: ClockDep
 ) -> RecurringPaymentRead:
     payment = await service.create_payment(session, user, clock, data)
-    return RecurringPaymentRead.model_validate(payment)
+    return await _to_one_read(session, user, payment)
 
 
 # Registered before `/{payment_id}` so "upcoming" is not read as a payment id.
@@ -107,7 +139,7 @@ def _to_occurrence_read(item: service.UpcomingOccurrence) -> UpcomingOccurrenceR
 async def get_recurring_payment(
     payment_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> RecurringPaymentRead:
-    return RecurringPaymentRead.model_validate(await service.get_payment(session, user, payment_id))
+    return await _to_one_read(session, user, await service.get_payment(session, user, payment_id))
 
 
 @router.patch(
@@ -123,7 +155,7 @@ async def update_recurring_payment(
     clock: ClockDep,
 ) -> RecurringPaymentRead:
     payment = await service.update_payment(session, user, clock, payment_id, data)
-    return RecurringPaymentRead.model_validate(payment)
+    return await _to_one_read(session, user, payment)
 
 
 @router.delete(
@@ -146,9 +178,7 @@ async def delete_recurring_payment(
 async def pause_recurring_payment(
     payment_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> RecurringPaymentRead:
-    return RecurringPaymentRead.model_validate(
-        await service.pause_payment(session, user, payment_id)
-    )
+    return await _to_one_read(session, user, await service.pause_payment(session, user, payment_id))
 
 
 @router.post(
@@ -161,7 +191,7 @@ async def resume_recurring_payment(
 ) -> RecurringPaymentRead:
     """Occurrences that fell due while paused are skipped."""
     payment = await service.resume_payment(session, user, clock, payment_id)
-    return RecurringPaymentRead.model_validate(payment)
+    return await _to_one_read(session, user, payment)
 
 
 @router.post(
@@ -182,6 +212,25 @@ async def pay_recurring_payment(
         session, user, clock, payment_id, data or RecurringPaymentPay()
     )
     return RecurringPaymentPaid(
-        recurring_payment=RecurringPaymentRead.model_validate(paid.payment),
+        recurring_payment=await _to_one_read(session, user, paid.payment),
         transaction=to_transaction_read(paid.transaction),
     )
+
+
+@router.post(
+    "/{payment_id}/undo-pay",
+    response_model=RecurringPaymentRead,
+    responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT, **UNPROCESSABLE},
+)
+async def undo_recurring_payment(
+    payment_id: uuid.UUID,
+    data: RecurringPaymentUndo,
+    user: CurrentUser,
+    session: DbSession,
+    clock: ClockDep,
+) -> RecurringPaymentRead:
+    """Delete the latest payment's transaction and make that occurrence due again.
+
+    If it was due today or earlier, `auto_post` is turned off so it isn't posted again."""
+    payment = await service.undo_payment(session, user, clock, payment_id, data.transaction_id)
+    return await _to_one_read(session, user, payment)

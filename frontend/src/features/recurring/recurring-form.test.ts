@@ -40,6 +40,7 @@ const rent: RecurringPayment = {
   start_date: '2026-01-01',
   end_date: null,
   next_due_date: '2027-01-01',
+  last_payment: null,
   auto_post: false,
   status: 'active',
   created_at: '2026-01-01T00:00:00Z',

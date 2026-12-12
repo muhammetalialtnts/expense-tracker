@@ -292,7 +292,7 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
 ## Phase 8 — Owner feedback
 
 Requested by the owner after using the app. Work order across Phases 7 and 8: T-075, T-076, T-077,
-T-080, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
+T-080, T-081, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
 
 - [x] **T-075 Tidier sidebar**
   - Depends on: T-065
@@ -327,6 +327,11 @@ T-080, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
   - Depends on: T-034
   - Say in words when a payment falls due ("Every month, on day 1. First payment: …"). "Start date"
     becomes "First payment date" and "Interval" asks "Every how many months?", with sensible limits.
+
+- [x] **T-081 Undo a recurring payment**
+  - Depends on: T-080
+  - "Undo last payment" in the row menu deletes the payment's transaction and makes it due again.
+    Deleting that transaction on the Transactions page offers the same.
 
 ---
 

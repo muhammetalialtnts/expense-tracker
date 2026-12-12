@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/form/form-error'
@@ -12,7 +12,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { toServerFormErrors } from '@/features/auth/form-errors'
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Switch } from '@/components/ui/switch'
+import { useRecurringPayment, useUndoRecurringPayment } from '@/features/recurring/api'
+import { recurringErrorMessage } from '@/features/recurring/recurring-errors'
+import { showUndoneToast } from '@/features/recurring/undo-toast'
 import { formatIsoDate } from '@/lib/dates'
 
 import { type Transaction, useDeleteTransaction } from '../api'
@@ -30,15 +34,30 @@ export function DeleteTransactionDialog({
 }: DeleteTransactionDialogProps) {
   const deleteTransaction = useDeleteTransaction()
   const [error, setError] = useState<string | null>(null)
-  const isDeleting = deleteTransaction.isPending
+  const undoPayment = useUndoRecurringPayment()
+  const recurring = useRecurringPayment(transaction.recurring_payment_id)
+  const [isDueAgain, setIsDueAgain] = useState(true)
+  const isDeleting = deleteTransaction.isPending || undoPayment.isPending
+  const payment = recurring.data
+  /** Only the latest payment can be made due again. */
+  const isLastPayment = payment?.last_payment?.transaction_id === transaction.id
   const { common, transactions: text } = useMessages()
 
   const onDelete = async () => {
     setError(null)
     try {
+      if (payment && isLastPayment && isDueAgain) {
+        const undone = await undoPayment.mutateAsync({
+          id: payment.id,
+          transactionId: transaction.id,
+        })
+        showUndoneToast(undone, payment.auto_post)
+        onOpenChange(false)
+        return
+      }
       await deleteTransaction.mutateAsync(transaction.id)
     } catch (caught) {
-      setError(toServerFormErrors(caught, []).form)
+      setError(recurringErrorMessage(caught))
       return
     }
     toast.success(text.deletedToast(text.types[transaction.type]))
@@ -65,14 +84,67 @@ export function DeleteTransactionDialog({
             {text.remove.cannotUndo}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {payment && transaction.occurrence_date ? (
+          <RecurringPaymentNote
+            name={payment.name}
+            dueDate={transaction.occurrence_date}
+            isLastPayment={isLastPayment}
+            isDueAgain={isDueAgain}
+            onDueAgainChange={setIsDueAgain}
+          />
+        ) : null}
         <FormError message={error ?? undefined} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>{common.cancel}</AlertDialogCancel>
-          <Button variant="destructive" disabled={isDeleting} onClick={() => void onDelete()}>
+          <Button
+            variant="destructive"
+            disabled={isDeleting || recurring.isLoading}
+            onClick={() => void onDelete()}
+          >
             {isDeleting ? common.deleting : common.delete}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  )
+}
+
+interface RecurringPaymentNoteProps {
+  name: string
+  dueDate: string
+  isLastPayment: boolean
+  isDueAgain: boolean
+  onDueAgainChange: (isDueAgain: boolean) => void
+}
+
+/** What deleting means for the recurring payment this transaction paid. */
+function RecurringPaymentNote({
+  name,
+  dueDate,
+  isLastPayment,
+  isDueAgain,
+  onDueAgainChange,
+}: RecurringPaymentNoteProps) {
+  const id = useId()
+  const hintId = `${id}-hint`
+  const text = useMessages().transactions.remove
+  const date = formatIsoDate(dueDate)
+
+  if (!isLastPayment) {
+    return <p className="text-sm text-muted-foreground">{text.staysPaid(name, date)}</p>
+  }
+  return (
+    <Field orientation="horizontal">
+      <Switch
+        id={id}
+        checked={isDueAgain}
+        onCheckedChange={onDueAgainChange}
+        aria-describedby={hintId}
+      />
+      <FieldContent>
+        <FieldLabel htmlFor={id}>{text.dueAgain(name)}</FieldLabel>
+        <FieldDescription id={hintId}>{text.dueAgainHint(date)}</FieldDescription>
+      </FieldContent>
+    </Field>
   )
 }

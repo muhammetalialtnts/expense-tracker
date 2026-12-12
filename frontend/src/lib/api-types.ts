@@ -406,6 +406,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring/{payment_id}/undo-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Recurring Payment
+         * @description Delete the latest payment's transaction and make that occurrence due again.
+         *
+         *     If it was due today or earlier, `auto_post` is turned off so it isn't posted again.
+         */
+        post: operations["undo_recurring_payment_api_v1_recurring__payment_id__undo_pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budgets": {
         parameters: {
             query?: never;
@@ -877,6 +899,31 @@ export interface components {
              */
             database: "ok";
         };
+        /**
+         * LastPaymentRead
+         * @description The transaction that paid the latest occurrence: the one that can be undone.
+         */
+        LastPaymentRead: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /**
+             * Occurrence Date
+             * Format: date
+             */
+            occurrence_date: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1060,6 +1107,8 @@ export interface components {
             /** Auto Post */
             auto_post: boolean;
             status: components["schemas"]["RecurringStatus"];
+            /** @description `null` when no transaction is linked to the payment. */
+            last_payment?: components["schemas"]["LastPaymentRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1070,6 +1119,17 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * RecurringPaymentUndo
+         * @description Names the transaction to undo, so a repeated request can't undo an earlier payment too.
+         */
+        RecurringPaymentUndo: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
         };
         /**
          * RecurringPaymentUpdate
@@ -3032,6 +3092,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecurringPaymentPaid"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_recurring_payment_api_v1_recurring__payment_id__undo_pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringPaymentUndo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
                 };
             };
             /** @description Unauthorized */

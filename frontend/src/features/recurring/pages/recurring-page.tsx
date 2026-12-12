@@ -22,6 +22,7 @@ import { getCategoryLabels } from '@/features/transactions/transaction-display'
 import { todayInTimeZone } from '@/lib/dates'
 
 import {
+  type LastPayment,
   type RecurringPayment,
   usePauseRecurringPayment,
   useRecurringPayments,
@@ -31,6 +32,7 @@ import { DeleteRecurringDialog } from '../components/delete-recurring-dialog'
 import { PayRecurringDialog } from '../components/pay-recurring-dialog'
 import { RecurringFormDialog } from '../components/recurring-form-dialog'
 import { RecurringPaymentRow } from '../components/recurring-payment-row'
+import { UndoRecurringDialog } from '../components/undo-recurring-dialog'
 import { UpcomingSection } from '../components/upcoming-section'
 import { recurringErrorMessage } from '../recurring-errors'
 import { useMessages } from '@/i18n/language-context'
@@ -44,6 +46,7 @@ type DialogState =
   | { mode: 'create' }
   | { mode: 'edit'; payment: RecurringPayment }
   | { mode: 'pay'; payment: RecurringPayment }
+  | { mode: 'undo'; payment: RecurringPayment; lastPayment: LastPayment }
   | { mode: 'delete'; payment: RecurringPayment }
 
 const CLOSED: DialogState = { mode: 'closed' }
@@ -139,6 +142,11 @@ export function RecurringPage() {
             onPay={(target) => {
               setDialog({ mode: 'pay', payment: target })
             }}
+            onUndo={(target) => {
+              if (target.last_payment) {
+                setDialog({ mode: 'undo', payment: target, lastPayment: target.last_payment })
+              }
+            }}
             onEdit={(target) => {
               setDialog({ mode: 'edit', payment: target })
             }}
@@ -203,6 +211,14 @@ export function RecurringPage() {
           key={dialog.payment.id}
           payment={dialog.payment}
           today={today}
+          onOpenChange={closeDialog}
+        />
+      ) : null}
+      {dialog.mode === 'undo' ? (
+        <UndoRecurringDialog
+          key={dialog.payment.id}
+          payment={dialog.payment}
+          lastPayment={dialog.lastPayment}
           onOpenChange={closeDialog}
         />
       ) : null}

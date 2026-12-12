@@ -296,17 +296,21 @@ Important constraints:
   filtered to the type's kind and the amount is parsed with the account's currency. The interval is
   typed as text and parsed by `parseInterval`, with a highest value per frequency (`MAX_INTERVALS`;
   the API allows 366 for all); a payment that already has a longer interval keeps it. The text under
-  the first payment date (`describeSchedule`) says which day the payment falls on. The optional end date sits behind an
-  "Ends on a date" switch (`components/form/SwitchField`), and edits send only changed fields
+  the first payment date (`describeSchedule`) says which day the payment falls on. The optional end
+  date sits behind an "Ends on a date" switch (`components/form/SwitchField`), and edits send only changed fields
   (`end_date: null` when switched off).
 - "Mark as paid" opens `PayRecurringDialog`, prefilled with the payment's amount and today in the
   user's time zone, and always sends both.
+- "Undo last payment" (shown when there is a `last_payment`) opens `UndoRecurringDialog`. Deleting the
+  same transaction on the Transactions page offers it too, as a switch that is on by default; for an
+  earlier payment the dialog says it stays paid.
 - The "Next 30 days" card (`GET /recurring/upcoming`) has its own loading and error states, highlights
   overdue occurrences and shows per-currency totals. Only a payment's first listed occurrence offers
   "Mark as paid", since paying always records the earliest unpaid due date.
-- Every mutation invalidates the `['recurring']` prefix (list and upcoming). Pay and delete also
-  refresh transactions and accounts. Pause, resume and pay refresh after failures too: their `409`s
-  (`RECURRING_PAYMENT_NOT_ACTIVE` / `_NOT_PAUSED`, `OCCURRENCE_ALREADY_POSTED`) mean the page was
+- Every mutation invalidates the `['recurring']` prefix (list and upcoming). Pay, undo and
+  delete also refresh transactions, accounts and budgets. Pause, resume, pay and undo refresh after failures too: their `409`s
+  (`RECURRING_PAYMENT_NOT_ACTIVE` / `_NOT_PAUSED`, `OCCURRENCE_ALREADY_POSTED`,
+  `NOT_LAST_RECURRING_PAYMENT`) mean the page was
   out of date. `recurringErrorMessage` turns those codes into sentences, and
   `INVALID_RECURRING_PAYMENT` shows the API's own message.
 
@@ -422,13 +426,19 @@ Important constraints:
 ## Recurring payments
 
 - `GET/POST /recurring` (`?status=active|paused|ended`; soonest due first, ended last),
-  `GET/PATCH/DELETE /recurring/{id}`, `POST /recurring/{id}/pause`, `/resume` and `/pay`.
+  `GET/PATCH/DELETE /recurring/{id}`, `POST /recurring/{id}/pause`, `/resume`, `/pay` and `/undo-pay`.
 - `next_due_date` is the occurrence that is due next. On create it is the first occurrence on or after
   the later of `start_date` and today (user timezone): past occurrences are never posted.
 - `POST /pay` (optional `amount_minor`, `occurred_on`; defaults: the payment's amount and today) posts
   the occurrence at `next_due_date` as a transaction with `recurring_payment_id` and `occurrence_date`,
   then moves to the next occurrence, or to `ended` when there is none. Returns
   `{recurring_payment, transaction}`. `recurring.service.record_occurrence` is shared with the job (T-032).
+- Reads include `last_payment` (`{transaction_id, occurrence_date, occurred_on, amount_minor, currency}`
+  or `null`): the transaction that paid the latest occurrence. `POST /undo-pay` with that
+  `transaction_id` deletes it and makes the occurrence due again (an ended payment is active again, a
+  paused one stays paused). Any other transaction → `409 NOT_LAST_RECURRING_PAYMENT`. If the occurrence
+  was due today or earlier, `auto_post` is turned off, or the job would post it again. Deleting the
+  transaction itself (`DELETE /transactions/{id}`) leaves the occurrence paid.
 - The unique `(recurring_payment_id, occurrence_date)` makes posting idempotent: a duplicate is
   `409 OCCURRENCE_ALREADY_POSTED`.
 - Pause keeps `next_due_date`; resume moves it to the first occurrence on or after today, so dates that

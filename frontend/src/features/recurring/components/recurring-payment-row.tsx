@@ -1,4 +1,13 @@
-import { CircleCheck, EllipsisVertical, Pause, Pencil, Play, Trash2, Zap } from 'lucide-react'
+import {
+  CircleCheck,
+  EllipsisVertical,
+  Pause,
+  Pencil,
+  Play,
+  Trash2,
+  Undo2,
+  Zap,
+} from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,6 +34,7 @@ const STATUS_VARIANTS = {
 
 export interface RecurringPaymentActions {
   onPay: (payment: RecurringPayment) => void
+  onUndo: (payment: RecurringPayment) => void
   onEdit: (payment: RecurringPayment) => void
   onPause: (payment: RecurringPayment) => void
   onResume: (payment: RecurringPayment) => void
@@ -45,6 +55,7 @@ export function RecurringPaymentRow({
   categoryLabel,
   isBusy,
   onPay,
+  onUndo,
   onEdit,
   onPause,
   onResume,
@@ -97,7 +108,7 @@ export function RecurringPaymentRow({
             <EllipsisVertical aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
           {status === 'active' ? (
             <DropdownMenuItem
               onSelect={() => {
@@ -106,6 +117,16 @@ export function RecurringPaymentRow({
             >
               <CircleCheck aria-hidden />
               {text.row.markAsPaid}
+            </DropdownMenuItem>
+          ) : null}
+          {payment.last_payment ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                onUndo(payment)
+              }}
+            >
+              <Undo2 aria-hidden />
+              {text.row.undoLast}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem

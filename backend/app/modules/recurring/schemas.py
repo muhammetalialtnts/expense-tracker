@@ -115,6 +115,24 @@ class RecurringPaymentPay(BaseModel):
     occurred_on: date | None = None
 
 
+class RecurringPaymentUndo(BaseModel):
+    """Names the transaction to undo, so a repeated request can't undo an earlier payment too."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    transaction_id: uuid.UUID
+
+
+class LastPaymentRead(BaseModel):
+    """The transaction that paid the latest occurrence: the one that can be undone."""
+
+    transaction_id: uuid.UUID
+    occurrence_date: date
+    occurred_on: date
+    amount_minor: int
+    currency: str
+
+
 class RecurringPaymentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -133,6 +151,9 @@ class RecurringPaymentRead(BaseModel):
     next_due_date: date | None = Field(description="`null` once the payment has ended.")
     auto_post: bool
     status: RecurringStatus
+    last_payment: LastPaymentRead | None = Field(
+        default=None, description="`null` when no transaction is linked to the payment."
+    )
     created_at: datetime
     updated_at: datetime
 
