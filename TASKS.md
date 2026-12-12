@@ -381,11 +381,13 @@ Where a task says "agree with the owner", ask before writing code.
     change any account balance or transaction. The saved amount is the sum of the goal's entries
     (additions and withdrawals) and never goes below zero.
 
-- [ ] **T-086 Receipt attachments**
+- [x] **T-086 Receipt attachments**
   - Depends on: T-079
   - Attach photos or PDFs to a transaction, view and delete them. Limit the size and file types, and
     check the content, not just the file name. Deleting the transaction deletes its files.
   - Only the owner of the transaction can open a file. Agree with the owner where files are stored.
+  - Owner's decision: files are kept in a private folder on the server (`RECEIPTS_DIR`), at most 10 MB
+    each, types JPG, PNG, WebP and PDF (at most 5 per transaction).
 
 - [x] **T-087 Exchange rates API**
   - Depends on: T-079

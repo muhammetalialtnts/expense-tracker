@@ -59,6 +59,7 @@ function makeTransaction(tags: Transaction['tags']): Transaction {
     recurring_payment_id: null,
     occurrence_date: null,
     tags,
+    receipt_count: 0,
     created_at: TIMESTAMP,
     updated_at: TIMESTAMP,
   }

@@ -6,6 +6,7 @@ from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
 from app.models.exchange_rate import ExchangeRate
 from app.models.notification import Notification, NotificationKind
+from app.models.receipt import Receipt
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
 from app.models.savings_goal import SavingsGoal, SavingsGoalEntry
@@ -25,6 +26,7 @@ __all__ = [
     "ExchangeRate",
     "Notification",
     "NotificationKind",
+    "Receipt",
     "RecurringPayment",
     "RecurringStatus",
     "RecurringType",

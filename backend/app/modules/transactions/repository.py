@@ -29,6 +29,8 @@ from sqlalchemy.orm import QueryableAttribute, aliased
 
 from app.models import Account, Category, EntryType, Tag, Transaction, TransactionTag
 from app.models.transaction import INFLOW_TYPES
+from app.modules.receipts.cleanup import discard_receipts_of_transactions
+from app.modules.receipts.storage import ReceiptStore
 from app.modules.transactions.schemas import TransactionFilters, TransactionSort, TransactionType
 
 _partner = aliased(Transaction, name="partner")
@@ -55,6 +57,8 @@ class TransactionView:
     entry: Transaction
     to_account_id: uuid.UUID | None
     tags: Sequence[Tag] = field(default=())
+    # Filled in by the service, with one query for a whole page.
+    receipt_count: int = 0
 
 
 def signed_amount() -> ColumnElement[int]:
@@ -292,8 +296,20 @@ async def latest_occurrence_entries(
     return list((await session.scalars(statement)).all())
 
 
-async def delete_entry(session: AsyncSession, entry: Transaction) -> None:
-    """Delete a transaction; for a transfer, both rows go together."""
+async def delete_entry(session: AsyncSession, entry: Transaction, store: ReceiptStore) -> None:
+    """Delete a transaction; for a transfer, both rows go together. The receipts go with it and
+    their files are removed once the request's transaction commits."""
+    if entry.transfer_group_id is None:
+        affected_ids = [entry.id]
+    else:
+        affected_ids = list(
+            await session.scalars(
+                select(Transaction.id).where(
+                    Transaction.transfer_group_id == entry.transfer_group_id
+                )
+            )
+        )
+    await discard_receipts_of_transactions(session, store, affected_ids)
     if entry.transfer_group_id is None:
         await session.delete(entry)
     else:

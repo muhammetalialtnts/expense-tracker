@@ -23,6 +23,7 @@ import type { Account } from '@/features/accounts/api'
 import { applyServerErrors, SERVER_ERROR_KEY } from '@/features/auth/form-errors'
 import type { Category } from '@/features/categories/api'
 import { TagField } from '@/features/tags/components/tag-field'
+import { ReceiptsSection } from '@/features/receipts/components/receipts-section'
 import { ApiError } from '@/lib/api-client'
 
 import { type Transaction, useCreateTransaction, useUpdateTransaction } from '../api'
@@ -61,7 +62,7 @@ export function TransactionFormDialog({
   today,
 }: TransactionFormDialogProps) {
   const isEditing = transaction !== null
-  const { common, transactions: text } = useMessages()
+  const { common, transactions: text, receipts: receiptsText } = useMessages()
   const { form: formText } = text
   const createTransaction = useCreateTransaction()
   const updateTransaction = useUpdateTransaction()
@@ -191,6 +192,11 @@ export function TransactionFormDialog({
               autoComplete="off"
             />
             <TagField control={form.control} name="tag_ids" />
+            {isEditing ? (
+              <ReceiptsSection transactionId={transaction.id} />
+            ) : (
+              <p className="text-xs text-muted-foreground">{receiptsText.afterSaving}</p>
+            )}
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>

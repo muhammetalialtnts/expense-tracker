@@ -13,7 +13,12 @@ from app.core.errors import register_exception_handlers
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimiter
 from app.jobs.exchange_rates import evds_fetcher
-from app.jobs.scheduler import add_exchange_rates_job, add_recurring_job, create_scheduler
+from app.jobs.scheduler import (
+    add_exchange_rates_job,
+    add_receipt_sweep_job,
+    add_recurring_job,
+    create_scheduler,
+)
 from app.modules.accounts.router import router as accounts_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
@@ -22,6 +27,8 @@ from app.modules.exchange_rates.router import router as exchange_rates_router
 from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.receipts.router import router as receipts_router
+from app.modules.receipts.storage import ReceiptStore
 from app.modules.recurring.router import router as recurring_router
 from app.modules.stats.router import router as stats_router
 from app.modules.subscriptions.router import router as subscriptions_router
@@ -51,6 +58,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             session_factory=app.state.session_factory,
             clock=app.state.clock,
         )
+    add_receipt_sweep_job(
+        scheduler,
+        store=app.state.receipt_store,
+        session_factory=app.state.session_factory,
+        clock=app.state.clock,
+    )
     scheduler.start()
     yield
     scheduler.shutdown(wait=False)
@@ -75,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.clock = SystemClock()
+    app.state.receipt_store = ReceiptStore(settings.receipts_dir)
     app.state.auth_rate_limiter = RateLimiter(
         max_attempts=settings.auth_rate_limit_attempts,
         window=settings.auth_rate_limit_window,
@@ -96,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(categories_router, prefix=API_V1_PREFIX)
     app.include_router(transactions_router, prefix=API_V1_PREFIX)
     app.include_router(tags_router, prefix=API_V1_PREFIX)
+    app.include_router(receipts_router, prefix=API_V1_PREFIX)
     app.include_router(recurring_router, prefix=API_V1_PREFIX)
     app.include_router(subscriptions_router, prefix=API_V1_PREFIX)
     app.include_router(budgets_router, prefix=API_V1_PREFIX)

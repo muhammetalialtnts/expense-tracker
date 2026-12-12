@@ -46,7 +46,7 @@ update this file in the same PR.
 │   │   │                         # errors.py (exception handlers), clock.py, logging_config.py
 │   │   ├── models/               # SQLAlchemy ORM models (one file per aggregate)
 │   │   ├── jobs/                 # scheduler.py (APScheduler), recurring.py (post_due_payments),
-│   │   │                         # exchange_rates.py (daily fetch)
+│   │   │                         # exchange_rates.py (daily fetch), receipts.py (orphan file sweep)
 │   │   ├── domain/               # pure logic: money.py, exchange.py, schedule.py, dates.py (no I/O)
 │   │   └── modules/
 │   │       └── <feature>/        # auth, users, accounts, categories, transactions,
@@ -98,6 +98,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
+| `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0). The bytes are a file named after the row's id |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
@@ -301,6 +302,9 @@ Important constraints:
   in the same currency. A new transaction defaults to today in the **user's** time zone
   (`todayInTimeZone`).
 - Creating, editing or deleting a transaction also refreshes the accounts query (balances change).
+- The edit dialog holds the self-contained `ReceiptsSection` (`src/features/receipts/`); a new
+  transaction shows a hint that receipts can be added after saving. The table shows a paperclip with
+  the count (`receipt_count`) under the payee.
 - Calendar dates use `lib/dates.ts`: ISO strings (`"2026-03-31"`) are never parsed with
   `new Date(iso)` (UTC midnight shifts the day); pickers convert via local dates. Form date pickers use
   `components/form/DateField`.
@@ -504,6 +508,40 @@ Important constraints:
 - Frontend (`src/features/tags/`): a self-contained `TagField` in the transaction form picks tags and
   creates one by typing its name; badges show the tags in the transactions table; the Transactions
   page has a tag filter (`?tag=`) and a "Manage tags" dialog (rename, delete) opened from its header.
+
+## Receipts (`app/modules/receipts/`)
+
+- Owner's decision: files live in a private folder on the server (`RECEIPTS_DIR`, default
+  `backend/var/receipts`, git-ignored), at most **10 MB** each, types **JPG, PNG, WebP and PDF**, at
+  most **5 per transaction**. Back the folder up together with the database.
+- Endpoints, all under `/transactions/{id}/receipts` and for the transaction's owner only (anyone
+  else gets `404`): `GET` list, `POST` upload, `GET /{receipt_id}` download, `DELETE /{receipt_id}`.
+  A transfer's receipts hang on the transfer's id (its `transfer_out` row).
+- **Upload** sends the file itself as the request body (`application/octet-stream`; the display name
+  in `?file_name=`), not multipart, so no extra dependency and the body is read in chunks and stopped
+  at the limit (`413 RECEIPT_TOO_LARGE`; a declared `Content-Length` over the limit is refused before
+  reading). The type comes from the **first bytes** (`domain/receipts.py`: JPEG, PNG, WebP `RIFF…WEBP`,
+  PDF); anything else is `415 RECEIPT_TYPE_NOT_SUPPORTED`, as is a `Content-Type` that names another
+  supported type. The detected type is stored. Empty file `422 RECEIPT_EMPTY`; sixth receipt
+  `409 TOO_MANY_RECEIPTS`. The transaction's row is locked (`FOR UPDATE`) while checking the limit, so
+  simultaneous uploads take turns.
+- **Names on disk** are the receipt id as 32 hex characters, never user input (`storage.py`), written
+  as `<id>.part` and renamed, so a half-written file never has a final name. Files are never served
+  statically.
+- **Download** sends the stored type with `X-Content-Type-Options: nosniff`,
+  `Cache-Control: private, no-store`, `Content-Security-Policy: default-src 'none'; sandbox` and
+  `Content-Disposition: attachment` (ASCII fallback plus `filename*=UTF-8''…`). A row whose file is
+  gone gives `404 RECEIPT_FILE_MISSING`.
+- **Rows and files stay in step.** Upload: file first, then the row; if the request rolls back the
+  file is removed (`run_after_rollback`). Deletes remove the row (directly or by FK cascade) and the
+  file only **after the commit** (`run_after_commit` in `core/db.py`, run by `get_db`), so a rolled-back
+  delete loses nothing. Every path that deletes transactions or users does this: deleting a
+  transaction or transfer (`transactions.repository.delete_entry`, also used by undoing a recurring
+  payment) and deleting the account (`DELETE /me`). Accounts with transactions can't be deleted, so
+  they never hold receipts. If removing a file fails or the process stops in between, the **daily
+  sweep** (`jobs/receipts.py`, 03:00 UTC) removes files with no row that are older than 24 hours. It only
+  looks at files directly in the folder whose names are 32 hex characters (optionally `.part`).
+- `receipt_count` on `TransactionRead` comes from one grouped query per page.
 
 ## Recurring payments
 
@@ -789,3 +827,4 @@ Important constraints:
 Backend variables are documented in `backend/.env.example` (created in T-002) and loaded from
 `backend/.env` (or real environment variables). Every backend variable is read through
 `app/core/config.py` (`Settings`) and validated at startup. Frontend variables must start with `VITE_`.
+`RECEIPTS_DIR` is the private folder for receipt files (see Receipts).

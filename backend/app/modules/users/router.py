@@ -10,6 +10,7 @@ from app.core.db import DbSession
 from app.core.openapi import BAD_REQUEST, RATE_LIMITED, UNAUTHORIZED
 from app.modules.auth.cookies import clear_session_cookie
 from app.modules.auth.dependencies import CurrentUser, SessionToken, limit_auth_attempts
+from app.modules.receipts.dependencies import ReceiptStoreDep
 from app.modules.users import service
 from app.modules.users.schemas import AccountDelete, PasswordChange, UserRead, UserUpdate
 
@@ -55,7 +56,8 @@ async def delete_me(
     user: CurrentUser,
     session: DbSession,
     settings: SettingsDep,
+    store: ReceiptStoreDep,
 ) -> None:
     """Permanently deletes the account and all of its data, and clears the session cookie."""
-    await service.delete_account(session, user, data)
+    await service.delete_account(session, user, store, data)
     clear_session_cookie(response, settings)

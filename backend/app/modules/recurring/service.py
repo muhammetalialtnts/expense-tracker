@@ -25,6 +25,7 @@ from app.domain.schedule import (
 from app.models import Account, RecurringPayment, RecurringStatus, RecurringType, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
+from app.modules.receipts.storage import ReceiptStore
 from app.modules.recurring import repository
 from app.modules.recurring.errors import (
     InvalidRecurringPaymentError,
@@ -299,6 +300,7 @@ async def undo_payment(
     session: AsyncSession,
     user: User,
     clock: Clock,
+    store: ReceiptStore,
     payment_id: uuid.UUID,
     transaction_id: uuid.UUID,
 ) -> RecurringPayment:
@@ -310,7 +312,7 @@ async def undo_payment(
     if entry is None or entry.id != transaction_id:
         raise NotLastPaymentError
     assert entry.occurrence_date is not None  # set on every linked transaction
-    await transactions_repository.delete_entry(session, entry)
+    await transactions_repository.delete_entry(session, entry, store)
 
     # The schedule may have changed since, so find the occurrence on today's schedule, and never
     # move past one that is already due.

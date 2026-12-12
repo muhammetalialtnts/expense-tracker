@@ -175,5 +175,6 @@ class TransactionRead(BaseModel):
         description="Which due date of the recurring payment it paid."
     )
     tags: list[TagSummary] = Field(description="Sorted by name, ignoring case.")
+    receipt_count: int = Field(description="How many receipts (photos or PDFs) are attached.")
     created_at: datetime
     updated_at: datetime

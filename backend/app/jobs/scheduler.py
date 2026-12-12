@@ -12,13 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
 from app.jobs.exchange_rates import RATE_TIMEZONE, run_exchange_rates_job
+from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
 from app.modules.exchange_rates.service import RateFetcher
+from app.modules.receipts.storage import ReceiptStore
 
 RECURRING_JOB_ID = "post-due-recurring-payments"
 EXCHANGE_RATES_JOB_ID = "fetch-exchange-rates"
+RECEIPT_SWEEP_JOB_ID = "sweep-receipt-files"
 #: The central bank publishes the day's rates around 15:30.
 EXCHANGE_RATES_HOUR = 17
+#: A quiet hour (UTC) for the daily clean-up of receipt files.
+RECEIPT_SWEEP_HOUR = 3
 
 
 def create_scheduler() -> AsyncIOScheduler:
@@ -65,4 +70,25 @@ def add_exchange_rates_job(
         # However late, e.g. when the computer was asleep at that hour.
         misfire_grace_time=None,
         next_run_time=clock.now(),
+    )
+
+
+def add_receipt_sweep_job(
+    scheduler: AsyncIOScheduler,
+    *,
+    store: ReceiptStore,
+    session_factory: async_sessionmaker[AsyncSession],
+    clock: Clock,
+) -> None:
+    """Every day at `RECEIPT_SWEEP_HOUR` UTC. Not run at startup: files younger than the safe age
+    are never touched anyway, and startup is busy enough."""
+    scheduler.add_job(
+        run_receipt_sweep_job,
+        "cron",
+        hour=RECEIPT_SWEEP_HOUR,
+        args=[store, session_factory, clock],
+        id=RECEIPT_SWEEP_JOB_ID,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=None,
     )

@@ -38,3 +38,6 @@ Thumbs.db
 
 # local AI tool state
 .claude/settings.local.json
+
+# receipt files (private user uploads)
+backend/var/

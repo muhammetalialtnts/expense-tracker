@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   EllipsisVertical,
+  Paperclip,
   Pencil,
   Trash2,
 } from 'lucide-react'
@@ -104,12 +105,22 @@ function makeColumns(
       id: 'description',
       header: text.description,
       cell: ({ row }) => {
-        const { payee, note, tags } = row.original
+        const { payee, note, tags, receipt_count: receiptCount } = row.original
         return (
           <div className="max-w-64">
             <div className="truncate">{payee ?? (note ? null : '—')}</div>
             {note ? <div className="truncate text-xs text-muted-foreground">{note}</div> : null}
             <TagBadges tags={tags} />
+            {receiptCount > 0 ? (
+              <div
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                title={text.receiptCount(receiptCount)}
+              >
+                <Paperclip className="size-3" aria-hidden />
+                <span aria-hidden>{receiptCount}</span>
+                <span className="sr-only">{text.receiptCount(receiptCount)}</span>
+              </div>
+            ) : null}
           </div>
         )
       },

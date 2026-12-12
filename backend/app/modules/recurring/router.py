@@ -11,6 +11,7 @@ from app.core.openapi import CONFLICT, NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
 from app.core.pagination import Page, PageMeta, PageParamsDep
 from app.models import RecurringPayment, Transaction, User
 from app.modules.auth.dependencies import CurrentUser
+from app.modules.receipts.dependencies import ReceiptStoreDep
 from app.modules.recurring import service
 from app.modules.recurring.schemas import (
     LastPaymentRead,
@@ -228,9 +229,12 @@ async def undo_recurring_payment(
     user: CurrentUser,
     session: DbSession,
     clock: ClockDep,
+    store: ReceiptStoreDep,
 ) -> RecurringPaymentRead:
     """Delete the latest payment's transaction and make that occurrence due again.
 
     If it was due today or earlier, `auto_post` is turned off so it isn't posted again."""
-    payment = await service.undo_payment(session, user, clock, payment_id, data.transaction_id)
+    payment = await service.undo_payment(
+        session, user, clock, store, payment_id, data.transaction_id
+    )
     return await _to_one_read(session, user, payment)
