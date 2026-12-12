@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { setActiveLanguage } from '@/i18n/current'
 import { formatMoney } from '@/lib/money'
 import {
+  callsTo,
   errorResult,
   healthy,
   mockApi,
-  type MockResult,
   noContentResult,
   okResult,
   testUser,
@@ -48,7 +48,7 @@ interface Options {
   invites?: unknown[]
   detail?: ReturnType<typeof makeDetail>
   routes?: Omit<ApiRoutes, 'get'>
-  get?: Record<string, MockResult>
+  get?: ApiRoutes['get']
 }
 
 function mockHousehold({
@@ -342,24 +342,38 @@ describe('household page', () => {
       expect(dialog).not.toHaveTextContent('Raw English')
     })
 
-    it('leaves and goes back to the list of households', async () => {
-      const { postSpy } = mockHousehold({
-        routes: { post: { [LEAVE_URL]: noContentResult() } },
-        get: { '/api/v1/households': okResult(pageOf([])) },
+    it('leaves and goes back to the list, never asking for the household it just left', async () => {
+      // Like the server: once the person has left, the household is gone for them.
+      let hasLeft = false
+      const { getSpy, postSpy } = mockHousehold({
+        routes: {
+          post: {
+            [LEAVE_URL]: () => {
+              hasLeft = true
+              return noContentResult()
+            },
+          },
+        },
+        get: {
+          '/api/v1/households': () => okResult(pageOf(hasLeft ? [] : [makeHousehold()])),
+          [HOUSEHOLD_URL]: () =>
+            hasLeft ? errorResult(404, 'HOUSEHOLD_NOT_FOUND') : okResult(makeDetail()),
+        },
       })
       const { user, router } = await openHousehold()
+      const loadsBefore = callsTo(getSpy, HOUSEHOLD_URL).length
 
       await user.click(await screen.findByRole('button', { name: 'Leave household' }))
       const dialog = await screen.findByRole('alertdialog')
       await user.click(within(dialog).getByRole('button', { name: 'Leave' }))
 
-      expect(await screen.findByText('You left the household.')).toBeInTheDocument()
+      expect(await screen.findByText('No household yet')).toBeInTheDocument()
+      expect(screen.getByText('You left the household.')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/households')
       expect(postSpy).toHaveBeenCalledWith(LEAVE_URL, {
         params: { path: { household_id: HOUSEHOLD_ID } },
       })
-      await waitFor(() => {
-        expect(router.state.location.pathname).toBe('/households')
-      })
+      expect(callsTo(getSpy, HOUSEHOLD_URL)).toHaveLength(loadsBefore)
     })
 
     it('warns the last person that the household and its history will be deleted', async () => {

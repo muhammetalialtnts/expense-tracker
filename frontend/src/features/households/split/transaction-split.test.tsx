@@ -483,7 +483,7 @@ describe('splitting in the transaction form', () => {
       expect(calls).toEqual(['update'])
     })
 
-    it('removes an exact split before changing the amount, then splits again', async () => {
+    it('shares an exact split equally while the amount changes, then saves the new shares', async () => {
       const { calls, putSpy } = mockSplitServer({ split: okResult(exactSplit) })
       const user = await openTransactions()
       const dialog = await openEdit(user)
@@ -494,8 +494,8 @@ describe('splitting in the transaction form', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
       expect(await screen.findByText('Transaction saved.')).toBeInTheDocument()
-      expect(calls).toEqual(['remove split', 'update', 'put split'])
-      expect(putSpy).toHaveBeenCalledWith(
+      expect(calls).toEqual(['put split', 'update', 'put split'])
+      expect(putSpy).toHaveBeenLastCalledWith(
         SPLIT_URL,
         expect.objectContaining({
           body: expect.objectContaining({
@@ -509,8 +509,8 @@ describe('splitting in the transaction form', () => {
       )
     })
 
-    it('tells what state things are in when the change fails after the split was removed', async () => {
-      const { calls } = mockSplitServer({
+    it('puts the split back and reports the error when the change fails', async () => {
+      const { calls, putSpy } = mockSplitServer({
         split: okResult(exactSplit),
         routes: {
           patch: {
@@ -529,10 +529,20 @@ describe('splitting in the transaction form', () => {
       await user.type(within(dialog).getByLabelText('You, amount in EUR'), '17.50')
       await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
-      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-        'The old split was removed, but your changes were not saved',
+      expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
+      expect(calls).toEqual(['put split', 'update', 'put split'])
+      expect(putSpy).toHaveBeenLastCalledWith(
+        SPLIT_URL,
+        expect.objectContaining({
+          body: expect.objectContaining({
+            split_mode: 'exact',
+            shares: exactSplit.shares.map(({ member_id, amount_minor }) => ({
+              member_id,
+              amount_minor,
+            })),
+          }) as unknown,
+        }),
       )
-      expect(calls).toEqual(['remove split', 'update'])
     })
 
     it('removes the split when the person turns it off', async () => {

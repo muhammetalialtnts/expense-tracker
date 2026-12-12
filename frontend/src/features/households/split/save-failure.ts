@@ -15,11 +15,14 @@ export function describeSplitFailure(failure: FailedSave): string | null {
   switch (failure.step) {
     case 'save_split':
       if (failure.isNew) return text.createdNotSplit(reason)
-      return failure.splitRemoved
-        ? text.removedThenSplitFailed(reason)
+      return failure.splitLeftover === 'equal'
+        ? text.updatedNowEqual(reason)
         : text.updatedNotSplit(reason)
     case 'update':
-      return failure.splitRemoved ? text.removedNotUpdated(reason) : null
+      if (failure.splitLeftover === 'removed') return text.removedNotUpdated(reason)
+      return failure.splitLeftover === 'equal' ? text.notUpdatedNowEqual(reason) : null
+    case 'make_equal':
+      return text.nothingChanged(reason)
     case 'remove_split':
       return text.removeFailed(reason)
     case 'create':

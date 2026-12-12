@@ -834,9 +834,10 @@ member (by design, for now); a member can only leave.
 - **Save order** (`split-save.ts`, pure with injected calls). Adding: create the transaction, then
   `PUT /transactions/{id}/split`. If only the split fails, the created transaction is kept in the dialog,
   which turns into the editor of that transaction, so saving again never creates a second one. Editing:
-  an exact split is removed before the amount changes (`SPLIT_AMOUNT_MISMATCH` otherwise), then the
-  transaction is changed, then the split is saved again; an equal split follows a new amount by itself;
-  switching the split off removes it first. Every failure says how far it got (`save-failure.ts`). A
+  when the amount of an exact split changes, the split is first made equal, then the transaction is
+  changed, then the wanted split is saved. It is never removed on the way, because the server would not
+  add people who have left back to a new split; if the change fails, the exact shares are put back. An
+  equal split follows a new amount by itself. Switching the split off removes it first. Every failure says how far it got (`save-failure.ts`). A
   split that could not be loaded is never touched. A currency change of a split expense is refused by the
   server (`SPLIT_CURRENCY_MISMATCH`) and explained. Someone who left can stay in a split, not be added.
 - Deleting a split transaction says it also disappears from the household. Every transaction change also

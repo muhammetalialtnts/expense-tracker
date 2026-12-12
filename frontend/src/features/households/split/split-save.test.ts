@@ -39,16 +39,20 @@ const equalBody: SplitWrite = {
 /** Operations that record the order they ran in and can be told to fail. */
 function makeOperations(failAt?: keyof SplitSaveOperations) {
   const calls: string[] = []
-  const run = async <T>(name: keyof SplitSaveOperations, result: T): Promise<T> => {
+  const run = async <T>(
+    name: keyof SplitSaveOperations,
+    result: T,
+    label: string = name,
+  ): Promise<T> => {
     await Promise.resolve()
-    calls.push(name)
+    calls.push(label)
     if (name === failAt) throw new Error(`${name} failed`)
     return result
   }
   const operations: SplitSaveOperations = {
     createTransaction: () => run('createTransaction', createdTransaction),
     updateTransaction: () => run('updateTransaction', { ...transaction, amount_minor: 2000 }),
-    saveSplit: () => run('saveSplit', undefined),
+    saveSplit: (_, body) => run('saveSplit', undefined, `saveSplit ${body.split_mode}`),
     removeSplit: () => run('removeSplit', undefined),
   }
   return { operations, calls }
@@ -76,7 +80,7 @@ describe('saveTransactionWithSplit when adding', () => {
       operations,
     )
 
-    expect(calls).toEqual(['createTransaction', 'saveSplit'])
+    expect(calls).toEqual(['createTransaction', 'saveSplit equal'])
     expect(outcome).toEqual({ ok: true, transaction: createdTransaction })
   })
 
@@ -99,7 +103,7 @@ describe('saveTransactionWithSplit when adding', () => {
       operations,
     )
 
-    expect(calls).toEqual(['createTransaction', 'saveSplit'])
+    expect(calls).toEqual(['createTransaction', 'saveSplit equal'])
     expect(outcome).toMatchObject({
       ok: false,
       step: 'save_split',
@@ -116,7 +120,7 @@ describe('saveTransactionWithSplit when adding', () => {
       }),
       retry.operations,
     )
-    expect(retry.calls).toEqual(['saveSplit'])
+    expect(retry.calls).toEqual(['saveSplit equal'])
     expect(second.ok).toBe(true)
   })
 
@@ -156,7 +160,7 @@ describe('saveTransactionWithSplit when editing', () => {
     expect(calls).toEqual(['updateTransaction'])
   })
 
-  it('removes an exact split before the amount changes, then splits again', async () => {
+  it('makes an exact split equal while the amount changes, never removing it', async () => {
     const exactBody: SplitWrite = {
       household_id: HOUSEHOLD,
       description: 'Groceries',
@@ -173,7 +177,7 @@ describe('saveTransactionWithSplit when editing', () => {
       intent: { kind: 'on', body: exactBody },
     })
 
-    expect(calls).toEqual(['removeSplit', 'updateTransaction', 'saveSplit'])
+    expect(calls).toEqual(['saveSplit equal', 'updateTransaction', 'saveSplit exact'])
     expect(outcome.ok).toBe(true)
   })
 
@@ -187,13 +191,9 @@ describe('saveTransactionWithSplit when editing', () => {
     expect(calls).toEqual(['removeSplit', 'updateTransaction'])
   })
 
-  it('says the split is gone when the change fails after removing it', async () => {
+  it('says the split is gone when the change fails after it was turned off', async () => {
     const { outcome, calls } = await run(
-      {
-        changes: amountChange,
-        existingSplit: makeSplit('exact'),
-        intent: { kind: 'on', body: equalBody },
-      },
+      { changes: amountChange, existingSplit: makeSplit('exact'), intent: { kind: 'off' } },
       'updateTransaction',
     )
 
@@ -201,9 +201,52 @@ describe('saveTransactionWithSplit when editing', () => {
     expect(outcome).toMatchObject({
       ok: false,
       step: 'update',
-      splitRemoved: true,
+      splitLeftover: 'removed',
       transaction: null,
     })
+  })
+
+  const exactWithNewAmount = {
+    changes: amountChange,
+    existingSplit: makeSplit('exact', [700, 300]),
+    intent: { kind: 'on', body: equalBody },
+  } satisfies Partial<SaveRequest>
+
+  it('puts the exact shares back when the change fails', async () => {
+    const { operations, calls } = makeOperations('updateTransaction')
+    const saveSplit = vi.spyOn(operations, 'saveSplit')
+
+    const outcome = await saveTransactionWithSplit(request(exactWithNewAmount), operations)
+
+    expect(calls).toEqual(['saveSplit equal', 'updateTransaction', 'saveSplit exact'])
+    expect(saveSplit).toHaveBeenLastCalledWith('t1', {
+      household_id: HOUSEHOLD,
+      description: 'Groceries',
+      split_mode: 'exact',
+      shares: [
+        { member_id: A, amount_minor: 700 },
+        { member_id: B, amount_minor: 300 },
+      ],
+    })
+    expect(outcome).toMatchObject({ ok: false, step: 'update', splitLeftover: 'unchanged' })
+  })
+
+  it('says the expense is shared equally when the shares cannot be put back', async () => {
+    const { operations } = makeOperations('updateTransaction')
+    vi.spyOn(operations, 'saveSplit')
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('offline'))
+
+    const outcome = await saveTransactionWithSplit(request(exactWithNewAmount), operations)
+
+    expect(outcome).toMatchObject({ ok: false, step: 'update', splitLeftover: 'equal' })
+  })
+
+  it('changes nothing when the split cannot be made equal', async () => {
+    const { outcome, calls } = await run(exactWithNewAmount, 'saveSplit')
+
+    expect(calls).toEqual(['saveSplit equal'])
+    expect(outcome).toMatchObject({ ok: false, step: 'make_equal', splitLeftover: 'unchanged' })
   })
 
   it('stops at once when removing the split fails', async () => {
@@ -213,7 +256,7 @@ describe('saveTransactionWithSplit when editing', () => {
     )
 
     expect(calls).toEqual(['removeSplit'])
-    expect(outcome).toMatchObject({ ok: false, step: 'remove_split', splitRemoved: false })
+    expect(outcome).toMatchObject({ ok: false, step: 'remove_split', splitLeftover: 'unchanged' })
   })
 
   it('changes the transaction, then splits one that was not split', async () => {
@@ -222,7 +265,7 @@ describe('saveTransactionWithSplit when editing', () => {
       intent: { kind: 'on', body: equalBody },
     })
 
-    expect(calls).toEqual(['updateTransaction', 'saveSplit'])
+    expect(calls).toEqual(['updateTransaction', 'saveSplit equal'])
   })
 
   it('reports the saved changes when only the new split fails', async () => {
@@ -254,7 +297,7 @@ describe('saveTransactionWithSplit when editing', () => {
       intent: { kind: 'on', body: { ...equalBody, member_ids: [A] } },
     })
 
-    expect(calls).toEqual(['saveSplit'])
+    expect(calls).toEqual(['saveSplit equal'])
   })
 
   it('does not touch a split when only the date changes and the split stays', async () => {
@@ -289,7 +332,7 @@ describe('saveTransactionWithSplit when editing', () => {
     )
 
     expect(calls).toEqual(['updateTransaction'])
-    expect(outcome).toMatchObject({ ok: false, step: 'update', splitRemoved: false })
+    expect(outcome).toMatchObject({ ok: false, step: 'update', splitLeftover: 'unchanged' })
   })
 })
 

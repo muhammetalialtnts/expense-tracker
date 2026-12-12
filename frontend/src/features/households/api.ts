@@ -15,9 +15,11 @@ export type InvitePreview = components['schemas']['InvitePreview']
 /** The API's largest page. A person is in at most 20 households and a household has 20 invites. */
 const PAGE_SIZE = 100
 
+const householdListKey = [...householdsQueryKey, 'list'] as const
+
 export function useHouseholds() {
   return useQuery({
-    queryKey: [...householdsQueryKey, 'list'],
+    queryKey: householdListKey,
     queryFn: async () => {
       const page = await unwrap(
         apiClient.GET('/api/v1/households', { params: { query: { page_size: PAGE_SIZE } } }),
@@ -78,8 +80,12 @@ export function useRenameHousehold() {
   })
 }
 
+/**
+ * Leave a household. Its own data is marked as old but not asked for again: it is still on screen
+ * until the caller moves to another page, and the server would answer "not found".
+ */
 export function useLeaveHousehold() {
-  const invalidate = useInvalidateHouseholds()
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (householdId: string) =>
       unwrap(
@@ -87,7 +93,15 @@ export function useLeaveHousehold() {
           params: { path: { household_id: householdId } },
         }),
       ),
-    onSuccess: invalidate,
+    onSuccess: (_, householdId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: householdListKey }),
+        queryClient.invalidateQueries({ queryKey: splitsQueryKey }),
+        queryClient.invalidateQueries({
+          queryKey: [...householdsQueryKey, householdId],
+          refetchType: 'none',
+        }),
+      ]),
   })
 }
 

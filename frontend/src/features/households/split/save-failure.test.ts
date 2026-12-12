@@ -12,7 +12,7 @@ function failure(overrides: Partial<FailedSave>): FailedSave {
     error: new ApiError(422, 'INVALID_SPLIT', 'Raw English server text'),
     transaction: null,
     isNew: false,
-    splitRemoved: false,
+    splitLeftover: 'unchanged',
     ...overrides,
   }
 }
@@ -30,11 +30,16 @@ describe('describeSplitFailure', () => {
     expect(describeSplitFailure(failure({}))).toContain('Your changes were saved')
   })
 
-  it('says the old split is gone when it was removed and the rest failed', () => {
-    expect(describeSplitFailure(failure({ step: 'update', splitRemoved: true }))).toContain(
-      'old split was removed',
-    )
-    expect(describeSplitFailure(failure({ splitRemoved: true }))).toContain('old split was removed')
+  it('says what became of the old split when the rest failed', () => {
+    const describeLeftover = (
+      step: FailedSave['step'],
+      splitLeftover: FailedSave['splitLeftover'],
+    ) => describeSplitFailure(failure({ step, splitLeftover }))
+
+    expect(describeLeftover('update', 'removed')).toContain('The split was removed')
+    expect(describeLeftover('update', 'equal')).toContain('now shared equally')
+    expect(describeLeftover('save_split', 'equal')).toContain('everyone has an equal share')
+    expect(describeLeftover('make_equal', 'unchanged')).toContain('Nothing was changed')
   })
 
   it('says nothing changed when removing the split failed', () => {

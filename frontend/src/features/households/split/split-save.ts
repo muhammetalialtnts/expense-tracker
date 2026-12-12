@@ -27,7 +27,10 @@ export interface SaveRequest {
   intent: SplitIntent
 }
 
-export type SaveStep = 'create' | 'update' | 'remove_split' | 'save_split'
+export type SaveStep = 'create' | 'update' | 'make_equal' | 'remove_split' | 'save_split'
+
+/** What a failed save left of the split that was there: as it was, gone, or shared equally. */
+export type SplitLeftover = 'unchanged' | 'removed' | 'equal'
 
 export type SaveOutcome =
   | { ok: true; transaction: Transaction }
@@ -38,8 +41,7 @@ export type SaveOutcome =
       /** The transaction as it is now, if this save created or changed it; otherwise `null`. */
       transaction: Transaction | null
       isNew: boolean
-      /** The old split was removed before the failure. */
-      splitRemoved: boolean
+      splitLeftover: SplitLeftover
     }
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
@@ -73,20 +75,93 @@ export function isSameSplit(split: Split, body: SplitWrite): boolean {
 }
 
 /**
- * An exact split cannot follow a new amount, so it has to go before the amount changes. A person
- * turning the split off removes it first too: then nothing can hold the change back.
+ * An exact split cannot follow a new amount, but an equal one can, so an exact split is shared
+ * equally while the amount changes. Removing it instead would lose people who have left: the
+ * server keeps them in a split they are in, but never adds them to a new one.
  */
-function mustRemoveBeforeUpdate(request: SaveRequest): boolean {
+function mustMakeEqualFirst(request: SaveRequest): boolean {
   const { existingSplit, intent, changes } = request
-  if (existingSplit === null || intent.kind === 'untouched') return false
-  if (intent.kind === 'off') return true
-  return changes.amount_minor !== undefined && existingSplit.split_mode === 'exact'
+  return (
+    intent.kind === 'on' &&
+    existingSplit?.split_mode === 'exact' &&
+    changes.amount_minor !== undefined
+  )
 }
 
-function needsSplitCall(request: SaveRequest, splitRemoved: boolean): boolean {
+function needsSplitCall(request: SaveRequest, leftover: SplitLeftover): boolean {
   const { existingSplit, intent } = request
   if (intent.kind !== 'on') return false
-  return existingSplit === null || splitRemoved || !isSameSplit(existingSplit, intent.body)
+  return (
+    existingSplit === null || leftover !== 'unchanged' || !isSameSplit(existingSplit, intent.body)
+  )
+}
+
+function splitBase(split: Split) {
+  return { household_id: split.household_id, description: split.description }
+}
+
+function asEqualSplit(split: Split): SplitWrite {
+  return {
+    ...splitBase(split),
+    split_mode: 'equal',
+    member_ids: split.shares.map((share) => share.member_id),
+  }
+}
+
+function asSavedSplit(split: Split): SplitWrite {
+  if (split.split_mode === 'equal') return asEqualSplit(split)
+  return {
+    ...splitBase(split),
+    split_mode: 'exact',
+    shares: split.shares.map(({ member_id, amount_minor }) => ({ member_id, amount_minor })),
+  }
+}
+
+type PrepareOutcome =
+  { ok: true; leftover: SplitLeftover } | { ok: false; step: SaveStep; error: unknown }
+
+/**
+ * Get the saved split out of the way of the change. Someone turning the split off removes it
+ * first too: then nothing can hold the change back.
+ */
+async function prepareSplit(
+  request: SaveRequest,
+  transactionId: string,
+  operations: SplitSaveOperations,
+): Promise<PrepareOutcome> {
+  const { existingSplit, intent } = request
+  if (existingSplit !== null && intent.kind === 'off') {
+    try {
+      await operations.removeSplit(transactionId)
+      return { ok: true, leftover: 'removed' }
+    } catch (error) {
+      return { ok: false, step: 'remove_split', error }
+    }
+  }
+  if (existingSplit !== null && mustMakeEqualFirst(request)) {
+    try {
+      await operations.saveSplit(transactionId, asEqualSplit(existingSplit))
+      return { ok: true, leftover: 'equal' }
+    } catch (error) {
+      return { ok: false, step: 'make_equal', error }
+    }
+  }
+  return { ok: true, leftover: 'unchanged' }
+}
+
+/** The change failed after the split was made equal: put the shares back. */
+async function restoreSplit(
+  split: Split,
+  transactionId: string,
+  operations: SplitSaveOperations,
+): Promise<SplitLeftover> {
+  try {
+    await operations.saveSplit(transactionId, asSavedSplit(split))
+    return 'unchanged'
+  } catch {
+    // Reported, not hidden: the failure message says the expense is now shared equally.
+    return 'equal'
+  }
 }
 
 /**
@@ -94,8 +169,8 @@ function needsSplitCall(request: SaveRequest, splitRemoved: boolean): boolean {
  *  - adding: create the transaction, then split it. If only the split fails, the transaction
  *    exists and comes back in the outcome, so the caller can carry on editing it instead of
  *    creating it a second time;
- *  - editing: remove a split that cannot survive the change, change the transaction, then
- *    (re)split. An equal split follows a new amount by itself.
+ *  - editing: make an exact split equal if the amount changes, change the transaction, then
+ *    save the split that was asked for. An equal split follows a new amount by itself.
  * Every failure says how far it got.
  */
 export async function saveTransactionWithSplit(
@@ -105,7 +180,7 @@ export async function saveTransactionWithSplit(
   const isNew = request.transaction === null
   let transaction = request.transaction
   let hasSavedTransaction = false
-  let splitRemoved = false
+  let splitLeftover: SplitLeftover = 'unchanged'
 
   const fail = (step: SaveStep, error: unknown): SaveOutcome => ({
     ok: false,
@@ -113,7 +188,7 @@ export async function saveTransactionWithSplit(
     error,
     transaction: hasSavedTransaction ? transaction : null,
     isNew,
-    splitRemoved,
+    splitLeftover,
   })
 
   if (transaction === null) {
@@ -125,25 +200,23 @@ export async function saveTransactionWithSplit(
     }
   } else {
     const { id } = transaction
-    if (mustRemoveBeforeUpdate(request)) {
-      try {
-        await operations.removeSplit(id)
-        splitRemoved = true
-      } catch (error) {
-        return fail('remove_split', error)
-      }
-    }
+    const prepared = await prepareSplit(request, id, operations)
+    if (!prepared.ok) return fail(prepared.step, prepared.error)
+    splitLeftover = prepared.leftover
     if (Object.keys(request.changes).length > 0) {
       try {
         transaction = await operations.updateTransaction(id, request.changes)
         hasSavedTransaction = true
       } catch (error) {
+        if (splitLeftover === 'equal' && request.existingSplit !== null) {
+          splitLeftover = await restoreSplit(request.existingSplit, id, operations)
+        }
         return fail('update', error)
       }
     }
   }
 
-  if (request.intent.kind === 'on' && needsSplitCall(request, splitRemoved)) {
+  if (request.intent.kind === 'on' && needsSplitCall(request, splitLeftover)) {
     try {
       await operations.saveSplit(transaction.id, request.intent.body)
     } catch (error) {

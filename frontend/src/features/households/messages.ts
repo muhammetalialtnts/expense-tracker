@@ -83,7 +83,7 @@ const en = {
     loading: 'Loading shared expenses',
     loadFailed: 'Could not load the shared expenses.',
     empty:
-      'Nothing is shared yet. Open an expense in Transactions and turn on “Split with a household”.',
+      'Nothing is shared yet. Open an expense in Transactions and turn on “Split this expense”.',
     listLabel: 'Shared expenses',
     paidBy: (name: string) => `Paid by ${name}`,
     yourShare: (amount: string) => `Your share ${amount}`,
@@ -235,7 +235,7 @@ const tr: Translation<typeof en> = {
     loading: 'Paylaşılan harcamalar yükleniyor',
     loadFailed: 'Paylaşılan harcamalar yüklenemedi.',
     empty:
-      'Henüz paylaşılan bir şey yok. İşlemler sayfasında bir harcamayı açıp “Bir evle paylaş” seçeneğini aç.',
+      'Henüz paylaşılan bir şey yok. İşlemler sayfasında bir harcamayı açıp “Bu harcamayı paylaş” seçeneğini işaretle.',
     listLabel: 'Paylaşılan harcamalar',
     paidBy: (name) => `Ödeyen: ${name}`,
     yourShare: (amount) => `Payın: ${amount}`,
@@ -254,7 +254,7 @@ const tr: Translation<typeof en> = {
   leave: {
     title: (name) => `Evden ayrıl: ${name}`,
     description:
-      'Harcamalarını ve bakiyelerini artık görmezsin. Yalnızca kimseye borcun ve kimseden alacağın yokken ayrılabilirsin.',
+      'Evin harcamalarını ve bakiyelerini artık göremezsin. Yalnızca kimseye borcun ve kimseden alacağın yokken ayrılabilirsin.',
     lastPerson: 'Evdeki son kişi sensin. Ayrılırsan ev ve tüm geçmişi silinir.',
     submit: 'Ayrıl',
     leftToast: 'Evden ayrıldın.',

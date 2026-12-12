@@ -40,11 +40,15 @@ const en = {
     updatedNotSplit: (reason: string) =>
       `Your changes were saved, but the split was not: ${reason} Fix the problem and save again.`,
     removedNotUpdated: (reason: string) =>
-      `The old split was removed, but your changes were not saved: ${reason} Save again to split it once more.`,
+      `The split was removed, but your other changes were not saved: ${reason} Save again to try once more.`,
     removeFailed: (reason: string) =>
       `The split could not be removed: ${reason} Nothing was changed.`,
-    removedThenSplitFailed: (reason: string) =>
-      `Your changes were saved and the old split was removed, but the new split was not saved: ${reason} Save again to split it.`,
+    nothingChanged: (reason: string) =>
+      `Your changes were not saved: ${reason} Nothing was changed.`,
+    updatedNowEqual: (reason: string) =>
+      `Your changes were saved, but the new shares were not: ${reason} For now everyone has an equal share. Save again to set the shares.`,
+    notUpdatedNowEqual: (reason: string) =>
+      `Your changes were not saved: ${reason} The expense is now shared equally. Save again to set the shares.`,
   },
   errors: {
     INVALID_SPLIT: 'The split can’t be saved. Check the people and the amounts.',
@@ -62,7 +66,7 @@ const en = {
 const tr: Translation<typeof en> = {
   title: 'Bir evle paylaş',
   switchLabel: 'Bu harcamayı paylaş',
-  switchHint: 'Parayı sen ödedin, o yüzden diğerleri sana paylarını borçlanır.',
+  switchHint: 'Parayı sen ödedin, diğerlerinin sana payları kadar borcu olur.',
   loadingSplit: 'Paylaşım yükleniyor',
   loadSplitFailed: 'Bu işlemin nasıl paylaşıldığı yüklenemedi. Kaydedersen paylaşıma dokunulmaz.',
   loadHouseholdsFailed: 'Evlerin yüklenemedi.',
@@ -98,10 +102,13 @@ const tr: Translation<typeof en> = {
     updatedNotSplit: (reason) =>
       `Değişikliklerin kaydedildi ama paylaşım kaydedilemedi: ${reason} Sorunu düzeltip tekrar kaydet.`,
     removedNotUpdated: (reason) =>
-      `Eski paylaşım kaldırıldı ama değişikliklerin kaydedilemedi: ${reason} Tekrar paylaşmak için yeniden kaydet.`,
+      `Paylaşım kaldırıldı ama diğer değişikliklerin kaydedilemedi: ${reason} Yeniden kaydetmeyi dene.`,
     removeFailed: (reason) => `Paylaşım kaldırılamadı: ${reason} Hiçbir şey değişmedi.`,
-    removedThenSplitFailed: (reason) =>
-      `Değişikliklerin kaydedildi ve eski paylaşım kaldırıldı ama yeni paylaşım kaydedilemedi: ${reason} Paylaşmak için yeniden kaydet.`,
+    nothingChanged: (reason) => `Değişikliklerin kaydedilemedi: ${reason} Hiçbir şey değişmedi.`,
+    updatedNowEqual: (reason) =>
+      `Değişikliklerin kaydedildi ama yeni paylar kaydedilemedi: ${reason} Şimdilik herkesin payı eşit. Payları ayarlamak için yeniden kaydet.`,
+    notUpdatedNowEqual: (reason) =>
+      `Değişikliklerin kaydedilemedi: ${reason} Harcama şu an eşit paylaşılıyor. Payları ayarlamak için yeniden kaydet.`,
   },
   errors: {
     INVALID_SPLIT: 'Paylaşım kaydedilemedi. Kişileri ve tutarları kontrol et.',
