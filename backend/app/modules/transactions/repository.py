@@ -5,6 +5,7 @@ transfer and join its TRANSFER_IN partner to learn the destination account.
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
@@ -21,6 +22,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import QueryableAttribute, aliased
@@ -232,6 +234,22 @@ async def add_occurrence_entry(session: AsyncSession, entry: Transaction) -> Non
         if OCCURRENCE_UNIQUE_CONSTRAINT in str(exc.orig):
             raise DuplicateOccurrenceError from exc
         raise
+
+
+async def latest_occurrence_entries(
+    session: AsyncSession, user_id: uuid.UUID, payment_ids: Collection[uuid.UUID]
+) -> list[Transaction]:
+    """For each recurring payment, the transaction that paid its latest occurrence (if any)."""
+    statement = (
+        select(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.recurring_payment_id.in_(payment_ids),
+        )
+        .ext(distinct_on(Transaction.recurring_payment_id))
+        .order_by(Transaction.recurring_payment_id, Transaction.occurrence_date.desc())
+    )
+    return list((await session.scalars(statement)).all())
 
 
 async def delete_entry(session: AsyncSession, entry: Transaction) -> None:

@@ -72,6 +72,7 @@ function makePayment(n: number, overrides: Partial<RecurringPayment>): Recurring
     start_date: '2026-01-01',
     end_date: null,
     next_due_date: '2027-01-01',
+    last_payment: null,
     auto_post: false,
     status: 'active',
     created_at: '2026-01-01T00:00:00Z',
@@ -499,6 +500,66 @@ describe('recurring payments page', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Mark as paid' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('already been paid')
+  })
+
+  describe('undoing the last payment', () => {
+    const UNDO_URL = '/api/v1/recurring/{payment_id}/undo-pay'
+    const paidRent = makePayment(1, {
+      auto_post: true,
+      next_due_date: '2027-02-01',
+      last_payment: {
+        transaction_id: id(900),
+        occurrence_date: '2027-01-01',
+        occurred_on: '2026-12-30',
+        amount_minor: 97_550,
+        currency: 'EUR',
+      },
+    })
+
+    it('deletes its transaction and makes it due again', async () => {
+      const { postSpy } = mockRecurring(() => page([paidRent]), {
+        routes: { post: { [UNDO_URL]: okResult({ ...rent, auto_post: false }) } },
+      })
+      const { user } = await openRecurring()
+
+      await openActions(user, 'Rent')
+      await user.click(await screen.findByRole('menuitem', { name: 'Undo last payment' }))
+      const dialog = await screen.findByRole('alertdialog', { name: 'Undo the last Rent payment?' })
+      expect(dialog).toHaveTextContent(formatMoney(97_550, 'EUR'))
+      expect(dialog).toHaveTextContent(formatIsoDate('2026-12-30'))
+      expect(dialog).toHaveTextContent('automatic posting is turned off')
+      await user.click(within(dialog).getByRole('button', { name: 'Undo payment' }))
+
+      expect(await screen.findByText('Rent payment undone.')).toBeInTheDocument()
+      expect(screen.getByText(/^Due again: .* Automatic posting was turned off\.$/)).toBeVisible()
+      expect(postSpy).toHaveBeenCalledWith(UNDO_URL, {
+        params: { path: { payment_id: rent.id } },
+        body: { transaction_id: id(900) },
+      })
+    })
+
+    it('explains when it is no longer the latest payment', async () => {
+      mockRecurring(() => page([paidRent]), {
+        routes: { post: { [UNDO_URL]: errorResult(409, 'NOT_LAST_RECURRING_PAYMENT') } },
+      })
+      const { user } = await openRecurring()
+
+      await openActions(user, 'Rent')
+      await user.click(await screen.findByRole('menuitem', { name: 'Undo last payment' }))
+      const dialog = await screen.findByRole('alertdialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Undo payment' }))
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('no longer the latest')
+    })
+
+    it('is not offered when nothing was paid', async () => {
+      mockRecurring(() => page([rent]))
+      const { user } = await openRecurring()
+
+      await openActions(user, 'Rent')
+      await screen.findByRole('menuitem', { name: 'Mark as paid' })
+      expect(screen.queryByRole('menuitem', { name: 'Undo last payment' })).not.toBeInTheDocument()
+    })
   })
 
   it('deletes after a confirmation that keeps past transactions', async () => {

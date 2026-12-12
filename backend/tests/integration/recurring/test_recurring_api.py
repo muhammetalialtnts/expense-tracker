@@ -31,6 +31,7 @@ async def test_create_returns_the_payment_due_on_its_start_date(
         "start_date": "2026-01-31",
         "end_date": None,
         "next_due_date": "2026-01-31",
+        "last_payment": None,
         "auto_post": True,
         "status": "active",
         "created_at": "-",

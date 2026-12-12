@@ -7,7 +7,7 @@ the due date; resuming skips the occurrences that fell due while it was paused.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -22,12 +22,13 @@ from app.domain.schedule import (
     next_due_after,
     next_due_on_or_after,
 )
-from app.models import Account, RecurringPayment, RecurringStatus, RecurringType, User
+from app.models import Account, RecurringPayment, RecurringStatus, RecurringType, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
 from app.modules.recurring import repository
 from app.modules.recurring.errors import (
     InvalidRecurringPaymentError,
+    NotLastPaymentError,
     RecurringPaymentNotActiveError,
     RecurringPaymentNotFoundError,
     RecurringPaymentNotPausedError,
@@ -37,6 +38,7 @@ from app.modules.recurring.schemas import (
     RecurringPaymentPay,
     RecurringPaymentUpdate,
 )
+from app.modules.transactions import repository as transactions_repository
 from app.modules.transactions import service as transactions
 from app.modules.transactions.repository import TransactionView
 
@@ -261,6 +263,49 @@ async def pay_payment(
         occurred_on=data.occurred_on or _today(user, clock),
         amount_minor=data.amount_minor,
     )
+
+
+async def list_last_payments(
+    session: AsyncSession, user: User, payments: Collection[RecurringPayment]
+) -> dict[uuid.UUID, Transaction]:
+    """The transaction that paid each payment's latest occurrence, by recurring payment id."""
+    entries = await transactions_repository.latest_occurrence_entries(
+        session, user.id, [payment.id for payment in payments]
+    )
+    return {
+        entry.recurring_payment_id: entry
+        for entry in entries
+        if entry.recurring_payment_id is not None
+    }
+
+
+async def undo_payment(
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    payment_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+) -> RecurringPayment:
+    """Delete the transaction of the latest paid occurrence and make that occurrence due again.
+
+    Only the latest one: an earlier occurrence would be followed by ones that are already paid."""
+    payment = await _get_or_404(session, user, payment_id)
+    entry = (await list_last_payments(session, user, [payment])).get(payment.id)
+    if entry is None or entry.id != transaction_id:
+        raise NotLastPaymentError
+    assert entry.occurrence_date is not None  # set on every linked transaction
+    await transactions_repository.delete_entry(session, entry)
+
+    # The schedule may have changed since, so find the occurrence on today's schedule, and never
+    # move past one that is already due.
+    due_again = next_due_on_or_after(_schedule(payment), entry.occurrence_date)
+    if payment.next_due_date is not None and due_again is not None:
+        due_again = min(due_again, payment.next_due_date)
+    _set_next_due(payment, due_again)
+    if due_again is not None and due_again <= _today(user, clock):
+        # Otherwise the recurring job would post it again within minutes.
+        payment.auto_post = False
+    return await _save(session, payment)
 
 
 # --- upcoming ---------------------------------------------------------------------------------

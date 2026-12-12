@@ -1,11 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { accountsQueryKey } from '@/features/accounts/api'
+import { budgetsQueryKey } from '@/features/budgets/api'
 import { transactionsQueryKey } from '@/features/transactions/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
+import { recurringQueryKey } from './query-key'
+
 export type RecurringPayment = components['schemas']['RecurringPaymentRead']
+export type LastPayment = components['schemas']['LastPaymentRead']
 export type RecurringPaymentCreate = components['schemas']['RecurringPaymentCreate']
 export type RecurringPaymentUpdate = components['schemas']['RecurringPaymentUpdate']
 export type RecurringPaymentPay = components['schemas']['RecurringPaymentPay']
@@ -14,9 +18,6 @@ export type RecurringStatus = components['schemas']['RecurringStatus']
 export type Frequency = components['schemas']['Frequency']
 export type UpcomingPayments = components['schemas']['UpcomingPaymentsRead']
 export type UpcomingOccurrence = components['schemas']['UpcomingOccurrenceRead']
-
-/** Prefix of every recurring query: the list and the upcoming view both change on any mutation. */
-export const recurringQueryKey = ['recurring'] as const
 
 /** The API's largest page. */
 const RECURRING_PAGE_SIZE = 100
@@ -42,6 +43,21 @@ export function useRecurringPayments() {
   return useQuery({
     queryKey: [...recurringQueryKey, 'list'],
     queryFn: fetchAllRecurringPayments,
+  })
+}
+
+/** One recurring payment; idle while `id` is `null`. */
+export function useRecurringPayment(id: string | null) {
+  return useQuery({
+    queryKey: [...recurringQueryKey, 'detail', id],
+    queryFn: id
+      ? () =>
+          unwrap(
+            apiClient.GET('/api/v1/recurring/{payment_id}', {
+              params: { path: { payment_id: id } },
+            }),
+          )
+      : skipToken,
   })
 }
 
@@ -118,7 +134,7 @@ export function useResumeRecurringPayment() {
   })
 }
 
-/** Recurring payments create and unlink transactions, which change account balances. */
+/** Recurring payments create, delete and unlink transactions, which change balances and budgets. */
 function useInvalidateRecurringAndMoney() {
   const queryClient = useQueryClient()
   return () =>
@@ -126,6 +142,7 @@ function useInvalidateRecurringAndMoney() {
       queryClient.invalidateQueries({ queryKey: recurringQueryKey }),
       queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
       queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
     ])
 }
 
@@ -146,6 +163,30 @@ export function usePayRecurringPayment() {
         apiClient.POST('/api/v1/recurring/{payment_id}/pay', {
           params: { path: { payment_id: id } },
           body,
+        }),
+      ),
+    onSettled: invalidate,
+  })
+}
+
+interface UndoRecurringArgs {
+  id: string
+  /** The payment's `last_payment`, so a second click can't undo an earlier one too. */
+  transactionId: string
+}
+
+/**
+ * Deletes the latest payment's transaction and makes its due date unpaid again. Refreshed after
+ * failures too: a `409` means it isn't the latest payment any more.
+ */
+export function useUndoRecurringPayment() {
+  const invalidate = useInvalidateRecurringAndMoney()
+  return useMutation({
+    mutationFn: ({ id, transactionId }: UndoRecurringArgs) =>
+      unwrap(
+        apiClient.POST('/api/v1/recurring/{payment_id}/undo-pay', {
+          params: { path: { payment_id: id } },
+          body: { transaction_id: transactionId },
         }),
       ),
     onSettled: invalidate,

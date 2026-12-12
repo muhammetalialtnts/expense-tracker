@@ -31,3 +31,13 @@ class RecurringPaymentNotPausedError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("Only a paused recurring payment can be resumed")
+
+
+class NotLastPaymentError(ConflictError):
+    """The transaction isn't the payment's latest one (any more): another was paid since, or it
+    was already undone or deleted."""
+
+    code = "NOT_LAST_RECURRING_PAYMENT"
+
+    def __init__(self) -> None:
+        super().__init__("Only the latest payment of a recurring payment can be undone")

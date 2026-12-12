@@ -7,6 +7,7 @@ export const RecurringErrorCode = {
   notActive: 'RECURRING_PAYMENT_NOT_ACTIVE',
   notPaused: 'RECURRING_PAYMENT_NOT_PAUSED',
   alreadyPosted: 'OCCURRENCE_ALREADY_POSTED',
+  notLast: 'NOT_LAST_RECURRING_PAYMENT',
 } as const
 
 /** The `409`s mean the page was out of date; the list refreshes itself after them. */
@@ -16,6 +17,7 @@ function conflictMessage(code: string): string | undefined {
     [RecurringErrorCode.notActive]: errors.notActive,
     [RecurringErrorCode.notPaused]: errors.notPaused,
     [RecurringErrorCode.alreadyPosted]: errors.alreadyPosted,
+    [RecurringErrorCode.notLast]: errors.notLast,
   }
   return messages[code]
 }

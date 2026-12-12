@@ -62,6 +62,10 @@ const en = {
     summary: (amount: string, date: string) => `${amount} on ${date}`,
     transferNote: 'Both accounts’ balances go back to how they were. ',
     cannotUndo: 'This can’t be undone.',
+    dueAgain: (name: string) => `Make ${name} due again`,
+    dueAgainHint: (date: string) => `The payment due ${date} counts as unpaid again.`,
+    staysPaid: (name: string, date: string) =>
+      `${name} stays paid for ${date}, because a later payment was recorded.`,
   },
   form: {
     editTitle: { expense: 'Edit expense', income: 'Edit income', transfer: 'Edit transfer' },
@@ -147,6 +151,10 @@ const tr: Translation<typeof en> = {
     summary: (amount, date) => `${date} tarihli ${amount}`,
     transferNote: 'İki hesabın bakiyesi de eski haline döner. ',
     cannotUndo: 'Bu işlem geri alınamaz.',
+    dueAgain: (name) => `${name} yeniden ödenecek olsun`,
+    dueAgainHint: (date) => `${date} tarihli ödeme yeniden ödenmedi sayılır.`,
+    staysPaid: (name, date) =>
+      `${name} için ${date} tarihi ödenmiş sayılmaya devam eder, çünkü sonrasında başka bir ödeme var.`,
   },
   form: {
     editTitle: {

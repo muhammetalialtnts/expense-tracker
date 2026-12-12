@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { accountsQueryKey } from '@/features/accounts/api'
 import { budgetsQueryKey } from '@/features/budgets/api'
+import { recurringQueryKey } from '@/features/recurring/query-key'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
@@ -43,7 +44,7 @@ export function useTransactions(filters: TransactionFilters) {
   })
 }
 
-/** Transactions change account balances and budget spending, so those lists are refreshed too. */
+/** Transactions change balances, budget spending and recurring payments' `last_payment`. */
 function useInvalidateMoney() {
   const queryClient = useQueryClient()
   return () =>
@@ -51,6 +52,7 @@ function useInvalidateMoney() {
       queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
       queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
       queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: recurringQueryKey }),
     ])
 }
 

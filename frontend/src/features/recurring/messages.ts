@@ -52,6 +52,7 @@ const en = {
     next: (date: string) => `Next payment: ${date}`,
     noMoreDueDates: 'No more due dates',
     markAsPaid: 'Mark as paid',
+    undoLast: 'Undo last payment',
     pause: 'Pause',
     resume: 'Resume',
   },
@@ -77,6 +78,18 @@ const en = {
     description: 'Records the payment as a transaction.',
     paidOn: 'Paid on',
     submit: 'Mark as paid',
+  },
+  undo: {
+    title: (name: string) => `Undo the last ${name} payment?`,
+    description: (amount: string, paidOn: string, dueDate: string) =>
+      `Deletes the ${amount} transaction of ${paidOn} and makes the payment due ${dueDate} unpaid again.`,
+    autoPostNote:
+      'If that date is today or earlier, automatic posting is turned off so it isn’t added again.',
+    submit: 'Undo payment',
+    submitting: 'Undoing…',
+    toast: (name: string) => `${name} payment undone.`,
+    dueAgain: (date: string) => `Due again: ${date}.`,
+    autoPostOff: 'Automatic posting was turned off.',
   },
   remove: {
     title: (name: string) => `Delete ${name}?`,
@@ -118,6 +131,8 @@ const en = {
       'This payment isn’t paused any more, so it can’t be resumed. The list has been refreshed.',
     alreadyPosted:
       'This due date has already been paid, perhaps automatically. The list has been refreshed.',
+    notLast:
+      'This is no longer the latest payment, so it can’t be undone. The list has been refreshed.',
   },
 }
 
@@ -169,6 +184,7 @@ const tr: Translation<typeof en> = {
     next: (date) => `Sonraki ödeme: ${date}`,
     noMoreDueDates: 'Başka ödeme tarihi yok',
     markAsPaid: 'Ödendi olarak işaretle',
+    undoLast: 'Son ödemeyi geri al',
     pause: 'Duraklat',
     resume: 'Devam ettir',
   },
@@ -194,6 +210,18 @@ const tr: Translation<typeof en> = {
     description: 'Ödemeyi işlem olarak kaydeder.',
     paidOn: 'Ödeme tarihi',
     submit: 'Ödendi olarak işaretle',
+  },
+  undo: {
+    title: (name) => `Son ${name} ödemesi geri alınsın mı?`,
+    description: (amount, paidOn, dueDate) =>
+      `${paidOn} tarihli ${amount} tutarındaki işlem silinir ve ${dueDate} tarihli ödeme yeniden ödenmedi sayılır.`,
+    autoPostNote:
+      'O tarih bugünse ya da geçmişse, yeniden eklenmemesi için otomatik kayıt kapatılır.',
+    submit: 'Ödemeyi geri al',
+    submitting: 'Geri alınıyor…',
+    toast: (name) => `${name} ödemesi geri alındı.`,
+    dueAgain: (date) => `Yeniden ödenecek: ${date}.`,
+    autoPostOff: 'Otomatik kayıt kapatıldı.',
   },
   remove: {
     title: (name) => `${name} silinsin mi?`,
@@ -231,6 +259,7 @@ const tr: Translation<typeof en> = {
       'Bu ödeme artık etkin değil, bu yüzden ödenemez ya da duraklatılamaz. Liste yenilendi.',
     notPaused: 'Bu ödeme artık duraklatılmış değil, bu yüzden devam ettirilemez. Liste yenilendi.',
     alreadyPosted: 'Bu tarihteki ödeme zaten kaydedilmiş, belki otomatik olarak. Liste yenilendi.',
+    notLast: 'Bu artık son ödeme değil, bu yüzden geri alınamaz. Liste yenilendi.',
   },
 }
 

@@ -15,6 +15,8 @@ import {
 } from '@/test/api-mock'
 import { renderApp } from '@/test/render'
 
+import type { RecurringPayment } from '@/features/recurring/api'
+
 import type { Transaction } from '../api'
 
 const TRANSACTIONS_URL = '/api/v1/transactions'
@@ -96,6 +98,9 @@ function page(data: readonly unknown[], total = data.length, pageNumber = 1) {
   return okResult({ data, meta: { page: pageNumber, page_size: 25, total } })
 }
 
+const RECURRING_URL = '/api/v1/recurring/{payment_id}'
+const UNDO_URL = '/api/v1/recurring/{payment_id}/undo-pay'
+
 interface ListInit {
   params: { query: Record<string, unknown> }
 }
@@ -106,8 +111,13 @@ function mockTransactions(
   list: (query: Record<string, unknown>) => MockResult,
   {
     accounts = [bank, cash],
+    recurringPayment,
     routes = {},
-  }: { accounts?: Account[]; routes?: Omit<ApiRoutes, 'get'> } = {},
+  }: {
+    accounts?: Account[]
+    recurringPayment?: RecurringPayment
+    routes?: Omit<ApiRoutes, 'get'>
+  } = {},
 ) {
   return mockApi({
     get: {
@@ -116,6 +126,7 @@ function mockTransactions(
       '/api/v1/accounts': page(accounts),
       '/api/v1/categories': page([food, salary]),
       [TRANSACTIONS_URL]: (init) => list((init as ListInit).params.query),
+      ...(recurringPayment && { [RECURRING_URL]: okResult(recurringPayment) }),
     },
     ...routes,
   })
@@ -364,6 +375,102 @@ describe('transactions page', () => {
     expect(await screen.findByText('Expense deleted.')).toBeInTheDocument()
     expect(deleteSpy).toHaveBeenCalledWith(TRANSACTION_URL, {
       params: { path: { transaction_id: bakery.id } },
+    })
+  })
+
+  describe('deleting a transaction that paid a recurring payment', () => {
+    const rentPaid = makeTransaction(5, {
+      payee: 'Landlord',
+      recurring_payment_id: id(500),
+      occurrence_date: '2026-03-01',
+    })
+    const rent: RecurringPayment = {
+      id: id(500),
+      name: 'Rent',
+      type: 'expense',
+      account_id: bank.id,
+      category_id: food.id,
+      amount_minor: 1250,
+      currency: 'EUR',
+      payee: 'Landlord',
+      frequency: 'monthly',
+      interval: 1,
+      start_date: '2026-03-01',
+      end_date: null,
+      next_due_date: '2026-04-01',
+      last_payment: {
+        transaction_id: rentPaid.id,
+        occurrence_date: '2026-03-01',
+        occurred_on: rentPaid.occurred_on,
+        amount_minor: 1250,
+        currency: 'EUR',
+      },
+      auto_post: false,
+      status: 'active',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+
+    async function openDelete(recurringPayment: RecurringPayment) {
+      const spies = mockTransactions(() => page([rentPaid]), {
+        recurringPayment,
+        routes: {
+          delete: { [TRANSACTION_URL]: noContentResult() },
+          post: { [UNDO_URL]: okResult({ ...rent, next_due_date: '2026-03-01' }) },
+        },
+      })
+      const { user } = await openTransactions()
+      await screen.findByRole('row', { name: /Landlord/ })
+      await user.click(
+        within(rowFor('Landlord')).getByRole('button', { name: 'Transaction actions' }),
+      )
+      await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+      const dialog = await screen.findByRole('alertdialog')
+      const confirm = async () => {
+        await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+      }
+      return { user, dialog, confirm, ...spies }
+    }
+
+    it('makes the payment due again by default', async () => {
+      const { dialog, confirm, postSpy, deleteSpy } = await openDelete(rent)
+
+      expect(
+        await within(dialog).findByRole('switch', { name: 'Make Rent due again' }),
+      ).toBeChecked()
+      await confirm()
+
+      expect(await screen.findByText('Rent payment undone.')).toBeInTheDocument()
+      expect(postSpy).toHaveBeenCalledWith(UNDO_URL, {
+        params: { path: { payment_id: rent.id } },
+        body: { transaction_id: rentPaid.id },
+      })
+      expect(deleteSpy).not.toHaveBeenCalled()
+    })
+
+    it('can keep the payment as paid', async () => {
+      const { user, dialog, confirm, postSpy, deleteSpy } = await openDelete(rent)
+
+      await user.click(await within(dialog).findByRole('switch', { name: 'Make Rent due again' }))
+      await confirm()
+
+      expect(await screen.findByText('Expense deleted.')).toBeInTheDocument()
+      expect(deleteSpy).toHaveBeenCalled()
+      expect(postSpy).not.toHaveBeenCalled()
+    })
+
+    it('says an earlier payment stays paid', async () => {
+      const laterPayment = { ...rent.last_payment, transaction_id: id(999) }
+      const { dialog, confirm } = await openDelete({
+        ...rent,
+        last_payment: laterPayment as RecurringPayment['last_payment'],
+      })
+
+      expect(await within(dialog).findByText(/^Rent stays paid for/)).toBeInTheDocument()
+      expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument()
+      await confirm()
+
+      expect(await screen.findByText('Expense deleted.')).toBeInTheDocument()
     })
   })
 })
