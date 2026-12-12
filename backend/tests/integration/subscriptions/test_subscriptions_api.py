@@ -94,6 +94,18 @@ async def test_its_transactions_show_under_the_category_in_the_stats(
     assert "11500" in stats.text
 
 
+async def test_a_missing_category_is_created_in_the_payments_language(
+    ada: AsyncClient, lira: str
+) -> None:
+    music = next(c for c in (await expense_categories(ada)).values() if c["name"] == "Music")
+    assert (await ada.delete(f"{CATEGORIES}/{music['id']}")).status_code == HTTPStatus.NO_CONTENT
+
+    payment = await post_json(ada, SUBSCRIPTIONS, spotify(lira, language="tr"))
+
+    category = (await expense_categories(ada))[payment["category_id"]]
+    assert (category["name"], category["icon"]) == ("Müzik", "music")
+
+
 async def test_the_category_is_reused_in_either_language(ada: AsyncClient, lira: str) -> None:
     first = await post_json(ada, SUBSCRIPTIONS, spotify(lira, language="tr"))
     second = await post_json(

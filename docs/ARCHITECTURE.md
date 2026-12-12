@@ -229,8 +229,8 @@ Important constraints:
   react-day-picker's locale from `useCalendarLocale()`. Currency names come from
   `Intl.DisplayNames` in the active language.
 - Not translated: data people typed (account and category names, payees, including the default
-  categories, which are created in the interface language chosen at sign-up) and error messages written by the API itself (e.g.
-  `INVALID_TRANSACTION` details), which stay in English.
+  categories, which sign-up creates in the interface language) and error messages written by the API
+  itself (e.g. `INVALID_TRANSACTION` details), which stay in English.
 - Tests run in English: `test/setup.ts` resets the language after every test.
 
 ### Accounts in the frontend (`src/features/accounts/`)
