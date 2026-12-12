@@ -57,7 +57,8 @@ async def delete_me(
     session: DbSession,
     settings: SettingsDep,
     store: ReceiptStoreDep,
+    clock: ClockDep,
 ) -> None:
     """Permanently deletes the account and all of its data, and clears the session cookie."""
-    await service.delete_account(session, user, store, data)
+    await service.delete_account(session, user, store, data, clock)
     clear_session_cookie(response, settings)

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Account, Category, EntryType, RecurringPayment, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
+from app.modules.households import transaction_sync
 from app.modules.receipts import repository as receipts
 from app.modules.receipts.storage import ReceiptStore
 from app.modules.tags import repository as tags
@@ -161,6 +162,7 @@ async def update_transaction(
 ) -> TransactionView:
     """Apply only the fields sent; a transfer's two rows change together."""
     entry = (await _get_or_404(session, user, transaction_id)).entry
+    await transaction_sync.lock_transaction(session, entry)
     sent = data.model_fields_set
     shared = data.model_dump(include=_SHARED_FIELDS & sent)
     if data.tag_ids is not None:
@@ -176,6 +178,8 @@ async def update_transaction(
         if "to_account_id" in sent:
             raise InvalidTransactionError("Only transfers have a to_account_id")
         await _update_single(session, user, entry, data, shared)
+        # A split with a household follows the change, or refuses it (409).
+        await transaction_sync.sync_split(session, entry)
 
     await session.flush()
     # `updated_at` is set by the database, so reload the row rather than leave it expired.
@@ -224,6 +228,13 @@ async def delete_transaction(
     session: AsyncSession, user: User, store: ReceiptStore, transaction_id: uuid.UUID
 ) -> None:
     entry = (await _get_or_404(session, user, transaction_id)).entry
+    await delete_entry(session, entry, store)
+
+
+async def delete_entry(session: AsyncSession, entry: Transaction, store: ReceiptStore) -> None:
+    """Delete a transaction (both rows of a transfer) together with its household split and its
+    receipts."""
+    await transaction_sync.remove_split(session, entry)
     await repository.delete_entry(session, entry, store)
 
 
