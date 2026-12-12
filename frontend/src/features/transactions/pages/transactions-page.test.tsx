@@ -398,6 +398,9 @@ describe('transactions page', () => {
       start_date: '2026-03-01',
       end_date: null,
       next_due_date: '2026-04-01',
+      is_subscription: false,
+      catalogue_service_id: null,
+      catalogue_plan_id: null,
       last_payment: {
         transaction_id: rentPaid.id,
         occurrence_date: '2026-03-01',

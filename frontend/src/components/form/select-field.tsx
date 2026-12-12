@@ -23,6 +23,8 @@ interface SelectFieldProps<Values extends FieldValues> {
   description?: string
   /** Shown while nothing is chosen (the value is an empty string). */
   placeholder?: string
+  /** Runs after the form has the new value, e.g. to fill in fields that depend on it. */
+  onValueChange?: (value: string) => void
 }
 
 /** A labelled select for short option lists (use `ComboboxField` when searching helps). */
@@ -33,6 +35,7 @@ export function SelectField<Values extends FieldValues>({
   options,
   description,
   placeholder,
+  onValueChange,
 }: SelectFieldProps<Values>) {
   const id = useId()
   const descriptionId = `${id}-description`
@@ -49,7 +52,14 @@ export function SelectField<Values extends FieldValues>({
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+            <Select
+              name={field.name}
+              value={field.value}
+              onValueChange={(value) => {
+                field.onChange(value)
+                onValueChange?.(value)
+              }}
+            >
               <SelectTrigger
                 ref={field.ref}
                 id={id}

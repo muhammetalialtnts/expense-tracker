@@ -428,6 +428,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Catalogue
+         * @description Services, plans and prices kept in the repository, with the date they were checked.
+         */
+        get: operations["get_catalogue_api_v1_subscriptions_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Subscription
+         * @description Add a recurring payment in the matching expense category, created if missing.
+         */
+        post: operations["create_subscription_api_v1_subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budgets": {
         parameters: {
             query?: never;
@@ -784,6 +824,15 @@ export interface components {
              */
             categories: components["schemas"]["CategoryTotal"][];
         };
+        /** CatalogueRead */
+        CatalogueRead: {
+            /** Currency */
+            currency: string;
+            /** Categories */
+            categories: components["schemas"]["SubscriptionCategoryRead"][];
+            /** Services */
+            services: components["schemas"]["ServiceRead"][];
+        };
         /** CategoryCreate */
         CategoryCreate: {
             /** Name */
@@ -900,6 +949,11 @@ export interface components {
             database: "ok";
         };
         /**
+         * Language
+         * @enum {string}
+         */
+        Language: "en" | "tr";
+        /**
          * LastPaymentRead
          * @description The transaction that paid the latest occurrence: the one that can be undone.
          */
@@ -923,6 +977,13 @@ export interface components {
             amount_minor: number;
             /** Currency */
             currency: string;
+        };
+        /** LocalizedNameRead */
+        LocalizedNameRead: {
+            /** En */
+            en: string;
+            /** Tr */
+            tr: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1001,6 +1062,20 @@ export interface components {
              * @description `income_minor - expense_minor`.
              */
             net_minor: number;
+        };
+        /** PlanRead */
+        PlanRead: {
+            /** Id */
+            id: string;
+            name: components["schemas"]["LocalizedNameRead"];
+            /**
+             * Amount Minor
+             * @description In the catalogue's currency; `null` when the price could not be confirmed.
+             */
+            amount_minor: number | null;
+            frequency: components["schemas"]["Frequency"];
+            /** Interval */
+            interval: number;
         };
         /**
          * RecurringPaymentCreate
@@ -1107,6 +1182,15 @@ export interface components {
             /** Auto Post */
             auto_post: boolean;
             status: components["schemas"]["RecurringStatus"];
+            /** Is Subscription */
+            is_subscription: boolean;
+            /**
+             * Catalogue Service Id
+             * @description The subscription's service in the catalogue; `null` for the user's own.
+             */
+            catalogue_service_id: string | null;
+            /** Catalogue Plan Id */
+            catalogue_plan_id: string | null;
             /** @description `null` when no transaction is linked to the payment. */
             last_payment?: components["schemas"]["LastPaymentRead"] | null;
             /**
@@ -1190,11 +1274,89 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ServiceRead */
+        ServiceRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            category: components["schemas"]["SubscriptionCategory"];
+            /** Color */
+            color: string;
+            /**
+             * Prices Checked On
+             * Format: date
+             */
+            prices_checked_on: string;
+            /** Plans */
+            plans: components["schemas"]["PlanRead"][];
+        };
         /**
          * StatsInterval
          * @enum {string}
          */
         StatsInterval: "day" | "week" | "month";
+        /**
+         * SubscriptionCategory
+         * @enum {string}
+         */
+        SubscriptionCategory: "streaming" | "music" | "gaming" | "cloud" | "ai" | "other";
+        /**
+         * SubscriptionCategoryRead
+         * @description The expense category subscriptions of this kind go to.
+         */
+        SubscriptionCategoryRead: {
+            key: components["schemas"]["SubscriptionCategory"];
+            name: components["schemas"]["LocalizedNameRead"];
+            /** Color */
+            color: string;
+            /** Icon */
+            icon: string;
+        };
+        /**
+         * SubscriptionCreate
+         * @description A catalogue plan (`service_id` and `plan_id`), or a service of the user's own (`category`).
+         *
+         *     The amount and schedule are always the user's: catalogue prices are only a suggestion.
+         */
+        SubscriptionCreate: {
+            /** Name */
+            name: string;
+            /** Service Id */
+            service_id?: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            category?: components["schemas"]["SubscriptionCategory"] | null;
+            /**
+             * @description Names the category if it has to be created.
+             * @default en
+             */
+            language: components["schemas"]["Language"];
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** @default monthly */
+            frequency: components["schemas"]["Frequency"];
+            /**
+             * Interval
+             * @default 1
+             */
+            interval: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Auto Post
+             * @default false
+             */
+            auto_post: boolean;
+        };
         /**
          * SummaryRead
          * @description Income and expense in the period (transfers excluded), and the change from the previous
@@ -3176,6 +3338,77 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_catalogue_api_v1_subscriptions_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_subscription_api_v1_subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringPaymentRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

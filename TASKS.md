@@ -260,7 +260,7 @@ The owner's goal: the app is mainly a **subscription tracker**. You pick a servi
 app shows what you pay each month, by category. These tasks build on recurring payments (Phase 3).
 They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 8 for the order.
 
-- [ ] **T-070 Subscription catalogue**
+- [x] **T-070 Subscription catalogue**
   - Depends on: T-034, T-065
   - A curated list of services (e.g. Spotify, Netflix, YouTube Premium, Disney+, Amazon Prime) with an
     icon, a category (Music, Streaming, …) and plans with prices in TRY. Prices are kept in the

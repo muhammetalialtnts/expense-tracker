@@ -151,6 +151,11 @@ class RecurringPaymentRead(BaseModel):
     next_due_date: date | None = Field(description="`null` once the payment has ended.")
     auto_post: bool
     status: RecurringStatus
+    is_subscription: bool
+    catalogue_service_id: str | None = Field(
+        description="The subscription's service in the catalogue; `null` for the user's own."
+    )
+    catalogue_plan_id: str | None
     last_payment: LastPaymentRead | None = Field(
         default=None, description="`null` when no transaction is linked to the payment."
     )
