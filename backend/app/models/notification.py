@@ -30,6 +30,7 @@ class NotificationKind(StrEnum):
     PAYMENT_POSTED = "payment_posted"
     SUBSCRIPTION_SUMMARY = "subscription_summary"
     SUBSCRIPTION_RENEWAL = "subscription_renewal"
+    PRICE_CHANGED = "price_changed"
 
 
 class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -66,12 +67,14 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # The budget's category or the payment's name; a subscription summary has none.
     subject: Mapped[str | None] = mapped_column(String(SUBJECT_MAX_LENGTH))
-    # Spent so far for a budget, paid or to pay for a payment, the month's total for a summary.
+    # Spent so far for a budget, paid or to pay for a payment, the month's total for a summary,
+    # what the subscription pays for a price change.
     amount_minor: Mapped[int] = mapped_column(BigInteger)
-    # Budgets only: the limit, including what last month carried over.
+    # A budget's limit, including what last month carried over; a price change's new price.
     limit_minor: Mapped[int | None] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3))
-    # The payment's due date, or the first day of the month a budget or summary covers.
+    # The payment's due date, the first day of the month a budget or summary covers, or the day the
+    # catalogue's prices were checked for a price change.
     event_date: Mapped[date] = mapped_column(Date)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Deleted notifications stay as hidden rows, or their event would notify again.

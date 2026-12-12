@@ -14,6 +14,7 @@ import { formatTimestamp } from '@/lib/dates'
 
 import { type Notification, useMarkNotificationRead, useNotification } from '../api'
 import { DeleteNotificationDialog } from '../components/delete-notification-dialog'
+import { PriceUpdate } from '../components/price-update'
 import { describeNotification, NOTIFICATION_ICONS, notificationLink } from '../notification-display'
 
 /** One notification, opened from the bell. Opening it marks it as read. */
@@ -74,6 +75,9 @@ function NotificationDetail({ notification, timeZone }: NotificationDetailProps)
             {formatTimestamp(notification.created_at, timeZone)}
           </p>
           <p>{body}</p>
+          {notification.kind === 'price_changed' && notification.recurring_payment_id ? (
+            <PriceUpdate notification={notification} />
+          ) : null}
         </div>
       </CardContent>
       <CardFooter className="flex flex-wrap justify-between gap-2">

@@ -6,6 +6,7 @@ it stores that one itself (`payment_posted`).
 """
 
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,10 +14,17 @@ from app.core.clock import Clock
 from app.domain.budget import BudgetLevel, budget_level
 from app.domain.dates import month_start, parse_timezone, today_in
 from app.domain.schedule import Frequency
-from app.models import NotificationKind, RecurringPayment, User
+from app.models import NotificationKind, RecurringPayment, RecurringStatus, User
 from app.modules.budgets import service as budgets
 from app.modules.notifications.repository import NewNotification
 from app.modules.recurring import repository as recurring
+from app.modules.subscriptions.catalogue import (
+    CATALOGUE_CURRENCY,
+    Plan,
+    Service,
+    find_plan,
+    find_service,
+)
 
 RENEWAL_REMINDER_DAYS = 3
 
@@ -124,6 +132,61 @@ async def _summary_events(session: AsyncSession, user: User, today: date) -> lis
     ]
 
 
+def _catalogue_plan(payment: RecurringPayment) -> tuple[Service, Plan] | None:
+    """The plan the payment was set up from, if it is still in the catalogue."""
+    if payment.catalogue_service_id is None or payment.catalogue_plan_id is None:
+        return None
+    service = find_service(payment.catalogue_service_id)
+    plan = find_plan(service, payment.catalogue_plan_id) if service is not None else None
+    return (service, plan) if service is not None and plan is not None else None
+
+
+def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> NewNotification | None:
+    """A catalogue price that differs from what the subscription pays.
+
+    Only prices that compare fairly count: confirmed, in the same currency, for the same schedule.
+    A payment added on or after the day the prices were checked is left alone: the user saw
+    that price and typed their own amount on purpose (family share, student price)."""
+    found = _catalogue_plan(payment)
+    if found is None:
+        return None
+    service, plan = found
+    price = plan.amount_minor
+    is_comparable = (
+        price is not None
+        and payment.currency == CATALOGUE_CURRENCY
+        and payment.frequency == plan.frequency
+        and payment.interval == plan.interval
+    )
+    if not is_comparable or price == payment.amount_minor:
+        return None
+    if payment.created_at.astimezone(tz).date() >= service.prices_checked_on:
+        return None
+    kind = NotificationKind.PRICE_CHANGED
+    return NewNotification(
+        # With the price, so each new price notifies once and an unchanged one is not repeated.
+        event_key=f"{kind}:{payment.id}:{price}",
+        kind=kind,
+        recurring_payment_id=payment.id,
+        subject=payment.name,
+        amount_minor=payment.amount_minor,
+        limit_minor=price,
+        currency=payment.currency,
+        event_date=service.prices_checked_on,
+    )
+
+
+async def _price_change_events(session: AsyncSession, user: User) -> list[NewNotification]:
+    tz = parse_timezone(user.timezone)
+    subscriptions = await recurring.list_current_subscriptions(session, user.id)
+    changes = (
+        _price_change(payment, tz)
+        for payment in subscriptions
+        if payment.status is RecurringStatus.ACTIVE
+    )
+    return [change for change in changes if change is not None]
+
+
 async def find_events(session: AsyncSession, user: User, clock: Clock) -> list[NewNotification]:
     """Every event that applies now, including ones that have notified already."""
     today = today_in(parse_timezone(user.timezone), clock.now())
@@ -132,4 +195,5 @@ async def find_events(session: AsyncSession, user: User, clock: Clock) -> list[N
         *await _due_payment_events(session, user, today),
         *await _renewal_events(session, user, today),
         *await _summary_events(session, user, today),
+        *await _price_change_events(session, user),
     ]

@@ -280,7 +280,7 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
   - Depends on: T-070
   - Sign-up creates the default categories, including the subscription ones, in the chosen language.
 
-- [ ] **T-073 Price change notice**
+- [x] **T-073 Price change notice**
   - Depends on: T-070, T-079
   - When a plan's catalogue price differs from what a subscription pays, send a notification and update it
     in one click. Never change an amount without the user's confirmation; past transactions stay as is.
