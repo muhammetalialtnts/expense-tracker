@@ -33,6 +33,7 @@ export function PriceUpdate({ notification }: PriceUpdateProps) {
     <div className="flex flex-col gap-2">
       <FormError message={error ? recurringErrorMessage(error) : undefined} />
       <Button
+        className="self-start"
         disabled={isPending}
         onClick={() => {
           mutate(

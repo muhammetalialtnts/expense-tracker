@@ -103,7 +103,9 @@ describe('price change notification', () => {
     expect(
       await screen.findByText('The amount is now TRY 299.99 for payments from now on.'),
     ).toBeInTheDocument()
-    expect(await screen.findByText('This subscription already pays TRY 299.99.')).toBeVisible()
+    expect(
+      await screen.findByText('Since then you have changed the amount to TRY 299.99.'),
+    ).toBeVisible()
     expect(screen.queryByRole('button', { name: /Update to/ })).not.toBeInTheDocument()
   })
 
@@ -111,7 +113,9 @@ describe('price change notification', () => {
     mockPrice({ ...netflix, amount_minor: 29_999 })
     renderApp('/notifications/price')
 
-    expect(await screen.findByText('This subscription already pays TRY 299.99.')).toBeVisible()
+    expect(
+      await screen.findByText('Since then you have changed the amount to TRY 299.99.'),
+    ).toBeVisible()
     expect(screen.queryByRole('button', { name: /Update to/ })).not.toBeInTheDocument()
   })
 
@@ -122,7 +126,7 @@ describe('price change notification', () => {
     await screen.findByRole('heading', { level: 1, name: 'Check the price: Netflix' })
     await screen.findByRole('link', { name: 'Go to subscriptions' })
     expect(screen.queryByRole('button', { name: /Update to/ })).not.toBeInTheDocument()
-    expect(screen.queryByText(/already pays/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/you have changed the amount/)).not.toBeInTheDocument()
   })
 
   it('has no button when the payment is deleted', async () => {

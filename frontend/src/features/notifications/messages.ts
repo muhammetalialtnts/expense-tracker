@@ -47,7 +47,7 @@ const en = {
   price: {
     update: (price: string) => `Update to ${price}`,
     updatedToast: (price: string) => `The amount is now ${price} for payments from now on.`,
-    alreadyUpdated: (price: string) => `This subscription already pays ${price}.`,
+    alreadyUpdated: (price: string) => `Since then you have changed the amount to ${price}.`,
   },
   page: {
     loading: 'Loading the notification',
@@ -109,7 +109,7 @@ const tr: Translation<typeof en> = {
   price: {
     update: (price) => `${price} olarak güncelle`,
     updatedToast: (price) => `Tutar bundan sonraki ödemeler için ${price} oldu.`,
-    alreadyUpdated: (price) => `Bu abonelik zaten ${price} ödüyor.`,
+    alreadyUpdated: (price) => `Daha sonra tutarı ${price} olarak değiştirdin.`,
   },
   page: {
     loading: 'Bildirim yükleniyor',
