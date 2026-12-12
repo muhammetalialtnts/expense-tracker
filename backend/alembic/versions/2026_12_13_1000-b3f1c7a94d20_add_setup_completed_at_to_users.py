@@ -1,8 +1,8 @@
 """add setup_completed_at to users
 
 Revision ID: b3f1c7a94d20
-Revises: 9160ef1acf25
-Create Date: 2026-12-12 22:10:00.000000
+Revises: c3a7d1e5b2f4
+Create Date: 2026-12-13 10:00:00.000000
 
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b3f1c7a94d20"
-down_revision: str | Sequence[str] | None = "9160ef1acf25"
+down_revision: str | Sequence[str] | None = "c3a7d1e5b2f4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
