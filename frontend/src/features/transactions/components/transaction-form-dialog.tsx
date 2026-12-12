@@ -22,6 +22,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Account } from '@/features/accounts/api'
 import { applyServerErrors, SERVER_ERROR_KEY } from '@/features/auth/form-errors'
 import type { Category } from '@/features/categories/api'
+import { TagField } from '@/features/tags/components/tag-field'
 import { ApiError } from '@/lib/api-client'
 
 import { type Transaction, useCreateTransaction, useUpdateTransaction } from '../api'
@@ -189,6 +190,7 @@ export function TransactionFormDialog({
               label={formText.note}
               autoComplete="off"
             />
+            <TagField control={form.control} name="tag_ids" />
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>

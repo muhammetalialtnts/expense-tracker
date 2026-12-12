@@ -102,6 +102,8 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 | `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor (>0; a budget's limit or a price change's new price), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
+| `tags`               | user_id (FK `ON DELETE CASCADE`), name (1–30 chars), name_key (the name folded by `domain/tags.py`); unique (user_id, name_key) |
+| `transaction_tags`   | transaction_id and tag_id (FKs, both `ON DELETE CASCADE`), primary key on both. A transfer's tags hang on its `transfer_out` row |
 | `exchange_rates`     | currency, rate_date, lira_per_unit (`NUMERIC(20, 10)`, >0); unique (currency, rate_date). Shared: no user_id |
 
 Important constraints:
@@ -289,7 +291,7 @@ Important constraints:
 
 - `/transactions` is a TanStack Table v9 (`useTable`) over one server page. Sorting (date, amount),
   paging and filtering happen in the API; the table only lays out the columns.
-- **Filters live in the URL** (`?from=&to=&account=&category=&type=&q=&sort=&page=`), parsed and
+- **Filters live in the URL** (`?from=&to=&account=&category=&tag=&type=&q=&sort=&page=`), parsed and
   validated by `transaction-filters.ts`; invalid values are dropped. Any filter or sort change resets to
   page 1; search is debounced and replaces the history entry instead of pushing one.
 - One `TransactionFormDialog` adds (Expense / Income / Transfer tabs) and edits (type fixed). The
@@ -466,6 +468,28 @@ Important constraints:
   `Parent > Child`. Text starting with `= + - @` (or a tab/CR) gets a leading `'` so a spreadsheet
   never runs it as a formula. The filename is `transactions_<from>_<to>.csv`, or the export date
   when the range is open. Rows are read inside the request's transaction; only the text is streamed.
+
+## Tags
+
+- `GET/POST /tags`, `PATCH/DELETE /tags/{id}` (`app/modules/tags/`). The list is sorted by name,
+  ignoring case. A name is trimmed, 1–30 characters, unique per user: a duplicate is `409 TAG_NAME_TAKEN`,
+  another user's tag is `404 TAG_NOT_FOUND`. Renaming or deleting a tag never changes or deletes
+  transactions; deleting only removes the links (`ON DELETE CASCADE`).
+- "Same name" is decided by `tag_name_key()` in `app/domain/tags.py`: Unicode NFC, then case-folded,
+  and the Turkish `I`, `İ` and `ı` all count as `i` (so `Iş`, `iş`, `İş` and `ış` collide). The key is
+  stored in `tags.name_key` and the unique constraint is on it, so the database enforces the rule
+  without depending on its own locale-specific `lower()`.
+- `POST /transactions` accepts `tag_ids` (default none); `PATCH` replaces the tags when `tag_ids` is
+  sent (`[]` removes all) and leaves them alone when omitted. At most 10 per transaction (`422` above
+  that; repeated ids count once). Unknown ids and another user's ids give the same
+  `422 INVALID_TRANSACTION`, so nothing reveals which tags exist.
+- Every transaction read has `tags: [{id, name}]`, sorted by name; lists load them with one extra query
+  for the page (no N+1). `GET /transactions?tag_id=` and the CSV export use an `EXISTS` filter, so a
+  transaction with several tags appears once and `meta.total` and paging stay exact. The CSV has a last
+  `tags` column (names joined with `; `, formula-protected like the other text).
+- Frontend (`src/features/tags/`): a self-contained `TagField` in the transaction form picks tags and
+  creates one by typing its name; badges show the tags in the transactions table; the Transactions
+  page has a tag filter (`?tag=`) and a "Manage tags" dialog (rename, delete) opened from its header.
 
 ## Recurring payments
 

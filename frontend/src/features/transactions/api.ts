@@ -32,6 +32,7 @@ export function useTransactions(filters: TransactionFilters) {
               account_id: filters.accountId,
               category_id: filters.categoryId,
               type: filters.type,
+              tag_id: filters.tagId,
               q: filters.search,
               sort: filters.sort,
               page: filters.page,

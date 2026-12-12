@@ -46,6 +46,7 @@ const expense: Transaction = {
   note: null,
   recurring_payment_id: null,
   occurrence_date: null,
+  tags: [],
   created_at: '2026-03-01T10:00:00Z',
   updated_at: '2026-03-01T10:00:00Z',
 }
@@ -98,6 +99,7 @@ describe('payloads', () => {
       occurred_on: '2026-03-15',
       payee: null,
       note: null,
+      tag_ids: [],
     })
   })
 
@@ -128,6 +130,39 @@ describe('payloads', () => {
         accounts,
       ),
     ).toEqual({ amount_minor: 1300, payee: null, note: 'Croissants' })
+  })
+
+  it('sends the tag ids on create', () => {
+    const values = {
+      ...toTransactionFormValues(null, defaults),
+      category_id: 'food',
+      amount: '1',
+      tag_ids: ['work', 'trip'],
+    }
+
+    expect(toTransactionCreate(values, accounts).tag_ids).toEqual(['work', 'trip'])
+  })
+
+  it('sends tag ids on update only when the set of tags changed', () => {
+    const tagged: Transaction = {
+      ...expense,
+      tags: [
+        { id: 'work', name: 'work' },
+        { id: 'trip', name: 'trip' },
+      ],
+    }
+    const values = toTransactionFormValues(tagged, defaults)
+
+    expect(values.tag_ids).toEqual(['work', 'trip'])
+    expect(toTransactionUpdate({ ...values, tag_ids: ['trip', 'work'] }, tagged, accounts)).toEqual(
+      {},
+    )
+    expect(toTransactionUpdate({ ...values, tag_ids: ['work'] }, tagged, accounts)).toEqual({
+      tag_ids: ['work'],
+    })
+    expect(toTransactionUpdate({ ...values, tag_ids: [] }, tagged, accounts)).toEqual({
+      tag_ids: [],
+    })
   })
 })
 

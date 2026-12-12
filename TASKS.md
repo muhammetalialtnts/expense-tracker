@@ -362,11 +362,15 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-091, T-072, T-073, T-0
 Promoted from the backlog by the owner. Start after the open tasks of Phases 7 and 8, smallest first.
 Where a task says "agree with the owner", ask before writing code.
 
-- [ ] **T-084 Tags on transactions**
+- [x] **T-084 Tags on transactions**
   - Depends on: T-079
   - Tags of the user's own, next to the category; a transaction can have several. Add and remove them
     in the transaction form, filter the Transactions page by tag, and include them in the CSV export.
   - Renaming or deleting a tag never deletes transactions.
+  - Owner decisions: names are trimmed, 1–30 characters, unique per user ignoring case (Turkish `I`/`İ`/`ı`
+    count as `i`, checked in the database too); at most 10 tags per transaction; tags are created in the
+    transaction form by typing a name; renaming and deleting happen in a "Manage tags" dialog on the
+    Transactions page; tags are shown as small neutral badges.
 
 - [ ] **T-085 Savings goals**
   - Depends on: T-079

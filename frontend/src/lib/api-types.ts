@@ -273,7 +273,8 @@ export interface paths {
          * @description All transactions matching the list's filters (no paging), as a CSV file for spreadsheets.
          *
          *     Columns: date, type, amount (positive; the direction is in `type`), currency, account,
-         *     to_account (transfers), category ("Parent > Child"), payee, note. UTF-8 with a BOM.
+         *     to_account (transfers), category ("Parent > Child"), payee, note, tags (names joined
+         *     with "; "). UTF-8 with a BOM.
          */
         get: operations["export_transactions_api_v1_transactions_export_csv_get"];
         put?: never;
@@ -304,6 +305,51 @@ export interface paths {
         head?: never;
         /** Update Transaction */
         patch: operations["update_transaction_api_v1_transactions__transaction_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tags
+         * @description Sorted by name, ignoring case.
+         */
+        get: operations["list_tags_api_v1_tags_get"];
+        put?: never;
+        /**
+         * Create Tag
+         * @description Names are unique per user, ignoring case (and the Turkish dotted and dotless i).
+         */
+        post: operations["create_tag_api_v1_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Tag
+         * @description Removes the tag from its transactions; the transactions themselves are kept.
+         */
+        delete: operations["delete_tag_api_v1_tags__tag_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Tag */
+        patch: operations["rename_tag_api_v1_tags__tag_id__patch"];
         trace?: never;
     };
     "/api/v1/recurring": {
@@ -1343,6 +1389,12 @@ export interface components {
             data: components["schemas"]["RecurringPaymentRead"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** Page[TagRead] */
+        Page_TagRead_: {
+            /** Data */
+            data: components["schemas"]["TagRead"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** Page[TransactionRead] */
         Page_TransactionRead_: {
             /** Data */
@@ -1736,6 +1788,52 @@ export interface components {
             previous: components["schemas"]["PeriodTotals"];
             change: components["schemas"]["TotalsChange"];
         };
+        /** TagCreate */
+        TagCreate: {
+            /** Name */
+            name: string;
+        };
+        /** TagRead */
+        TagRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TagSummary
+         * @description A tag as shown on a transaction.
+         */
+        TagSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * TagUpdate
+         * @description Renaming is the only change a tag has.
+         */
+        TagUpdate: {
+            /** Name */
+            name: string;
+        };
         /** TimeseriesPoint */
         TimeseriesPoint: {
             /**
@@ -1818,6 +1916,8 @@ export interface components {
             payee?: string | null;
             /** Note */
             note?: string | null;
+            /** Tag Ids */
+            tag_ids?: string[];
         };
         /** TransactionRead */
         TransactionRead: {
@@ -1860,6 +1960,11 @@ export interface components {
              */
             occurrence_date: string | null;
             /**
+             * Tags
+             * @description Sorted by name, ignoring case.
+             */
+            tags: components["schemas"]["TagSummary"][];
+            /**
              * Created At
              * Format: date-time
              */
@@ -1886,7 +1991,8 @@ export interface components {
          * @description Only the fields sent are changed; `payee` and `note` may be cleared with `null`.
          *
          *     The type is fixed after creation. `to_account_id` applies to transfers only and `category_id`
-         *     to expenses and income only.
+         *     to expenses and income only. `tag_ids` replaces the transaction's tags (`[]` removes them all)
+         *     and is left alone when omitted.
          */
         TransactionUpdate: {
             /**
@@ -1915,6 +2021,8 @@ export interface components {
             payee?: string | null;
             /** Note */
             note?: string | null;
+            /** Tag Ids */
+            tag_ids?: string[];
         };
         /** UnreadCount */
         UnreadCount: {
@@ -2951,6 +3059,8 @@ export interface operations {
                 /** @description Also matches the category's subcategories. */
                 category_id?: string | null;
                 type?: components["schemas"]["TransactionType"] | null;
+                /** @description Only transactions with this tag. */
+                tag_id?: string | null;
                 /** @description Case-insensitive search in payee and note. */
                 q?: string | null;
                 sort?: components["schemas"]["TransactionSort"];
@@ -3044,6 +3154,8 @@ export interface operations {
                 /** @description Also matches the category's subcategories. */
                 category_id?: string | null;
                 type?: components["schemas"]["TransactionType"] | null;
+                /** @description Only transactions with this tag. */
+                tag_id?: string | null;
                 /** @description Case-insensitive search in payee and note. */
                 q?: string | null;
                 sort?: components["schemas"]["TransactionSort"];
@@ -3214,6 +3326,207 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_tags_api_v1_tags_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TagRead_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tag_api_v1_tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_tag_api_v1_tags__tag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_tag_api_v1_tags__tag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
