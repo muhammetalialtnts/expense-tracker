@@ -1,4 +1,4 @@
-import type { ComboboxOption } from '@/components/form/combobox-field'
+import type { ComboboxOption } from '@/components/form/combobox'
 import type { User } from '@/features/auth/api'
 import { getTimeZones } from '@/lib/timezones'
 

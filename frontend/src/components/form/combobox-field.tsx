@@ -1,25 +1,9 @@
-import { ChevronsUpDown } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { type Control, Controller, type FieldValues, type Path } from 'react-hook-form'
 
-import { Button } from '@/components/ui/button'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-export interface ComboboxOption {
-  value: string
-  label: string
-  /** Extra words the search should match, e.g. "new york" for "America/New_York". */
-  keywords?: string[]
-}
+import { Combobox, type ComboboxOption } from './combobox'
 
 interface ComboboxFieldProps<Values extends FieldValues> {
   control: Control<Values>
@@ -41,7 +25,6 @@ export function ComboboxField<Values extends FieldValues>({
   emptyMessage,
   description,
 }: ComboboxFieldProps<Values>) {
-  const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   const descriptionId = `${id}-description`
   const errorId = `${id}-error`
@@ -51,60 +34,24 @@ export function ComboboxField<Values extends FieldValues>({
       control={control}
       name={name}
       render={({ field, fieldState }) => {
-        const selected = options.find((option) => option.value === field.value)
         const describedBy = [description ? descriptionId : null, fieldState.error ? errorId : null]
           .filter((value) => value !== null)
           .join(' ')
-        const select = (value: string) => {
-          field.onChange(value)
-          setIsOpen(false)
-        }
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  ref={field.ref}
-                  id={id}
-                  type="button"
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={isOpen}
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={describedBy || undefined}
-                  onBlur={field.onBlur}
-                  className="w-full justify-between font-normal"
-                >
-                  <span className="truncate">{selected?.label ?? field.value}</span>
-                  <ChevronsUpDown className="opacity-50" aria-hidden />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-                {/* cmdk labels its search input with `label`. */}
-                <Command label={searchPlaceholder}>
-                  <CommandInput placeholder={searchPlaceholder} />
-                  <CommandList>
-                    <CommandEmpty>{emptyMessage}</CommandEmpty>
-                    <CommandGroup>
-                      {options.map((option) => (
-                        <CommandItem
-                          key={option.value}
-                          value={option.value}
-                          keywords={[option.label, ...(option.keywords ?? [])]}
-                          data-checked={option.value === field.value}
-                          onSelect={() => {
-                            select(option.value)
-                          }}
-                        >
-                          {option.label}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <Combobox
+              id={id}
+              value={field.value}
+              onValueChange={field.onChange}
+              options={options}
+              searchPlaceholder={searchPlaceholder}
+              emptyMessage={emptyMessage}
+              onBlur={field.onBlur}
+              isInvalid={fieldState.invalid}
+              describedBy={describedBy || undefined}
+              triggerRef={field.ref}
+            />
             {description ? (
               <FieldDescription id={descriptionId}>{description}</FieldDescription>
             ) : null}
