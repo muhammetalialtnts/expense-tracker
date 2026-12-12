@@ -45,7 +45,7 @@ def test_goal_progress_rejects_invalid_amounts(target: int, saved: int) -> None:
     [
         (date(2026, 1, 15), 1),
         (date(2026, 1, 31), 1),  # later this month: the whole amount is due this month
-        (date(2026, 1, 1), 1),  # earlier in this month: the month is not over yet
+        (date(2026, 1, 14), 0),  # passed, although this month is not over yet
         (date(2026, 2, 1), 2),
         (date(2026, 12, 31), 12),
         (date(2027, 1, 1), 13),
@@ -64,6 +64,7 @@ def test_months_until_counts_calendar_months_inclusively(target_date: date, mont
         (1_000, date(2026, 4, 1), MonthlyPlan.SAVE_MONTHLY, 250),  # 4 months
         (1_000, date(2026, 3, 1), MonthlyPlan.SAVE_MONTHLY, 334),  # 3 months: rounded up
         (1, date(2027, 1, 1), MonthlyPlan.SAVE_MONTHLY, 1),  # never rounds down to 0
+        (1_000, date(2026, 1, 14), MonthlyPlan.OVERDUE, None),  # yesterday
         (1_000, date(2025, 12, 31), MonthlyPlan.OVERDUE, None),
         (1_000, None, MonthlyPlan.NO_TARGET_DATE, None),
         (0, date(2026, 6, 1), MonthlyPlan.REACHED, None),

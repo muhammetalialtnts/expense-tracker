@@ -717,11 +717,11 @@ Important constraints:
 - Responses include `saved_minor`, `remaining_minor` (never negative), `is_reached`, `percent_saved`
   (whole percent rounded down, so 100 only once reached) and the monthly plan:
   `monthly_plan` is `save_monthly` (with `monthly_amount_minor`), `no_target_date`, `reached` or
-  `overdue` (the target month has passed; no amount). Goals are listed with a date first (soonest
+  `overdue` (the target date has passed; no amount). Goals are listed with a date first (soonest
   first), then those without.
 - **Monthly amount** (`app/domain/savings_goal.py`, pure integers): months are calendar months counted
-  inclusively, from the current month (in the user's timezone) to the target's month, days ignored. A
-  date in this month is 1 month: the whole remainder is due now. The amount is the remainder divided by
+  inclusively, from the current month (in the user's timezone) to the target's month. A date
+  later this month (or today) is 1 month: the whole remainder is due now. The amount is the remainder divided by
   that count, **rounded up**, so saving it every month really reaches the goal.
 
 ## Statistics

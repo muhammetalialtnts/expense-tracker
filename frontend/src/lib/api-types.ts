@@ -1373,7 +1373,7 @@ export interface components {
              * @description Whole percent of the target saved, rounded down: 100 only once reached.
              */
             percent_saved: number;
-            /** @description `save_monthly`: `monthly_amount_minor` is set. Otherwise it is `null`: `no_target_date`, `reached`, or `overdue` (the target month has passed). */
+            /** @description `save_monthly`: `monthly_amount_minor` is set. Otherwise it is `null`: `no_target_date`, `reached`, or `overdue` (the target date has passed). */
             monthly_plan: components["schemas"]["MonthlyPlan"];
             /**
              * Monthly Amount Minor

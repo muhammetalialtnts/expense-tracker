@@ -63,7 +63,7 @@ class GoalRead(BaseModel):
     )
     monthly_plan: MonthlyPlan = Field(
         description="`save_monthly`: `monthly_amount_minor` is set. Otherwise it is `null`: "
-        "`no_target_date`, `reached`, or `overdue` (the target month has passed)."
+        "`no_target_date`, `reached`, or `overdue` (the target date has passed)."
     )
     monthly_amount_minor: int | None = Field(
         description="To save in each month up to the target month, this month included, rounded up."
