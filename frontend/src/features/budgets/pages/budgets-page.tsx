@@ -1,6 +1,7 @@
 import { PiggyBank, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 
 import { FormError } from '@/components/form/form-error'
 import { Button } from '@/components/ui/button'
@@ -13,12 +14,13 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { toServerFormErrors } from '@/features/auth/form-errors'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { type Category, useCategories } from '@/features/categories/api'
 import { getCategoryLabels } from '@/features/transactions/transaction-display'
 import { todayInTimeZone } from '@/lib/dates'
 
-import { type Budget, useBudgets } from '../api'
+import { type Budget, useBudgets, useUpdateBudget } from '../api'
 import { getBudgetCategoryOptions } from '../budget-form'
 import { formatMonth, monthOfDate, readMonthParam, toMonthSearchParams } from '../budget-month'
 import { summarizeBudgets } from '../budget-status'
@@ -73,6 +75,23 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
   const onDelete = useCallback((budget: Budget) => {
     setDialog({ mode: 'delete', budget })
   }, [])
+  const { mutate: updateBudget } = useUpdateBudget()
+  const onRepeatsChange = useCallback(
+    (budget: Budget, repeats: boolean) => {
+      updateBudget(
+        { id: budget.id, body: { repeats } },
+        {
+          onSuccess: () => {
+            toast.success(repeats ? text.repeatOnToast : text.repeatOffToast)
+          },
+          onError: (error) => {
+            toast.error(toServerFormErrors(error, []).form)
+          },
+        },
+      )
+    },
+    [updateBudget, text.repeatOnToast, text.repeatOffToast],
+  )
   const openCreate = () => {
     setDialog({ mode: 'create' })
   }
@@ -152,6 +171,7 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
               label={labelOf(budget.category_id)}
               onEdit={onEdit}
               onDelete={onDelete}
+              onRepeatsChange={onRepeatsChange}
             />
           ))}
         </ul>
@@ -177,6 +197,10 @@ function BudgetsView({ timeZone, defaultCurrency }: BudgetsViewProps) {
       </div>
 
       <MonthSwitcher month={month} currentMonth={currentMonth} onChange={changeMonth} />
+      {/* "YYYY-MM" compares correctly as a string. */}
+      {month > currentMonth ? (
+        <p className="text-sm text-muted-foreground">{text.futureMonth}</p>
+      ) : null}
 
       {renderContent()}
 

@@ -99,6 +99,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`) |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
+| `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 
 Important constraints:
 
@@ -265,6 +266,8 @@ Important constraints:
 
 ### Budgets in the frontend (`src/features/budgets/`)
 
+- **Repeat every month** is a switch in the form and a checkbox in the card's menu (both `PATCH repeats`);
+  repeating cards say so. A future month explains that repeating budgets are added when it begins.
 - `/budgets` shows one month's budgets as cards. **The month lives in the URL** (`?month=YYYY-MM`);
   the current month is left out, so `/budgets` always means "now", and an invalid value falls back
   to it. "This month" is today in the **user's** time zone (`todayInTimeZone`). Month arithmetic and
@@ -473,7 +476,7 @@ Important constraints:
   user's timezone. Months are written `YYYY-MM` in requests and responses and stored as the first day.
 - A budget belongs to one **expense** category (an income category, or one that is missing or another
   user's → `422 INVALID_BUDGET`). One budget per category and month (`409 BUDGET_ALREADY_EXISTS`).
-  `PATCH` changes only `amount_minor` and `rollover`; category, month and currency are fixed.
+  `PATCH` changes only `amount_minor`, `rollover` and `repeats`; category, month and currency are fixed.
 - **Currency:** chosen on create, defaulting to the user's `default_currency`. Only expenses in that
   currency count (there is no FX); a category can be budgeted in one currency per month.
 - **Spent:** `expense` transactions dated in the month (plain date range, `occurred_on` is a calendar
@@ -482,6 +485,15 @@ Important constraints:
 - **Rollover:** when `rollover` is true, `carried_over_minor` = the unspent part of the previous
   month's budget for the same category and currency, never negative (overspending does not shrink this
   month) and not chained (last month's own carry-over is not passed on again). 0 otherwise.
+- **Repeats** (`budgets/repeating.py`, table `repeating_budgets`, one row per user and category): the
+  limit each new month gets. Months are ordinary `budgets` rows, created by `GET /budgets` the first
+  time it runs in a new month (user's timezone), including months missed in between; future months are
+  not created early and a budget the month already has is kept. `created_through` is the last month
+  handled, so nothing is created twice; the row lock serialises concurrent requests.
+  - A budget's `repeats` is true if it is in the repetition's category and currency and not before its
+    `start_month`. Turning it on for an old month does not fill in the months already over.
+  - Changing the amount or rollover of a repeating budget also changes the months after it, existing
+    and new. `repeats: false`, or deleting any of its months, creates no more; other months stay.
 - Every response includes `carried_over_minor`, `spent_minor`, `remaining_minor`
   (`amount + carried_over - spent`, negative when overspent) and `percent_used` (integer, rounded
   down; use `remaining_minor < 0` to detect any overspending). Spent and carry-over come from one SQL

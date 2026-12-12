@@ -31,6 +31,7 @@ def to_budget_read(found: BudgetWithUsage) -> BudgetRead:
         amount_minor=budget.amount_minor,
         currency=budget.currency,
         rollover=budget.rollover,
+        repeats=found.repeats,
         carried_over_minor=found.carried_over_minor,
         spent_minor=found.spent_minor,
         remaining_minor=progress.remaining_minor,
@@ -64,8 +65,10 @@ async def list_budgets(
     status_code=HTTPStatus.CREATED,
     responses={**UNAUTHORIZED, **CONFLICT, **UNPROCESSABLE},
 )
-async def create_budget(data: BudgetCreate, user: CurrentUser, session: DbSession) -> BudgetRead:
-    return to_budget_read(await service.create_budget(session, user, data))
+async def create_budget(
+    data: BudgetCreate, user: CurrentUser, session: DbSession, clock: ClockDep
+) -> BudgetRead:
+    return to_budget_read(await service.create_budget(session, user, clock, data))
 
 
 @router.get("/{budget_id}", response_model=BudgetRead, responses={**UNAUTHORIZED, **NOT_FOUND})
@@ -79,9 +82,13 @@ async def get_budget(budget_id: uuid.UUID, user: CurrentUser, session: DbSession
     responses={**UNAUTHORIZED, **NOT_FOUND},
 )
 async def update_budget(
-    budget_id: uuid.UUID, data: BudgetUpdate, user: CurrentUser, session: DbSession
+    budget_id: uuid.UUID,
+    data: BudgetUpdate,
+    user: CurrentUser,
+    session: DbSession,
+    clock: ClockDep,
 ) -> BudgetRead:
-    return to_budget_read(await service.update_budget(session, user, budget_id, data))
+    return to_budget_read(await service.update_budget(session, user, clock, budget_id, data))
 
 
 @router.delete(

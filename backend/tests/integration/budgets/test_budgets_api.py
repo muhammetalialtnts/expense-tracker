@@ -22,6 +22,7 @@ async def test_create_returns_the_budget_with_nothing_spent(ada: AsyncClient, bo
         "amount_minor": 10_000,
         "currency": "USD",
         "rollover": False,
+        "repeats": False,
         "carried_over_minor": 0,
         "spent_minor": 0,
         "remaining_minor": 10_000,
@@ -145,6 +146,7 @@ async def test_update_changes_only_the_fields_sent(ada: AsyncClient, book: Book)
     [
         {"amount_minor": None},
         {"rollover": None},
+        {"repeats": None},
         {"amount_minor": -1},
         {"month": "2026-02"},
         {"currency": "EUR"},

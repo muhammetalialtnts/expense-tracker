@@ -57,17 +57,28 @@ class BudgetCreate(BaseModel):
         default=False,
         description="Add the unspent part of last month's budget for the same category.",
     )
+    repeats: bool = Field(
+        default=False,
+        description="Create the same budget in every following month, as each month begins.",
+    )
 
 
 class BudgetUpdate(BaseModel):
-    """Only the fields sent are changed. Category, month and currency are fixed."""
+    """Only the fields sent are changed. Category, month and currency are fixed.
+
+    If the budget repeats, a new amount or rollover also applies to the months after it."""
 
     model_config = ConfigDict(extra="forbid")
 
     amount_minor: PositiveAmountMinor | SkipJsonSchema[None] = None
     rollover: bool | SkipJsonSchema[None] = None
+    repeats: bool | SkipJsonSchema[None] = Field(
+        default=None,
+        description="`true` repeats the budget every month from now on; `false` creates no more "
+        "months and keeps the existing ones.",
+    )
 
-    @field_validator("amount_minor", "rollover", mode="before")
+    @field_validator("amount_minor", "rollover", "repeats", mode="before")
     @classmethod
     def _reject_null(cls, value: Any) -> Any:  # Any: runs before Pydantic has parsed the input.
         if value is None:
@@ -90,6 +101,7 @@ class BudgetRead(BaseModel):
     amount_minor: int
     currency: str
     rollover: bool
+    repeats: bool = Field(description="Whether following months get the same budget.")
     carried_over_minor: int = Field(
         description="Unspent amount of last month's budget added to this one (0 without rollover)."
     )

@@ -656,6 +656,12 @@ export interface components {
              * @default false
              */
             rollover: boolean;
+            /**
+             * Repeats
+             * @description Create the same budget in every following month, as each month begins.
+             * @default false
+             */
+            repeats: boolean;
         };
         /** BudgetRead */
         BudgetRead: {
@@ -680,6 +686,11 @@ export interface components {
             currency: string;
             /** Rollover */
             rollover: boolean;
+            /**
+             * Repeats
+             * @description Whether following months get the same budget.
+             */
+            repeats: boolean;
             /**
              * Carried Over Minor
              * @description Unspent amount of last month's budget added to this one (0 without rollover).
@@ -714,12 +725,19 @@ export interface components {
         /**
          * BudgetUpdate
          * @description Only the fields sent are changed. Category, month and currency are fixed.
+         *
+         *     If the budget repeats, a new amount or rollover also applies to the months after it.
          */
         BudgetUpdate: {
             /** Amount Minor */
             amount_minor?: number;
             /** Rollover */
             rollover?: boolean;
+            /**
+             * Repeats
+             * @description `true` repeats the budget every month from now on; `false` creates no more months and keeps the existing ones.
+             */
+            repeats?: boolean;
         };
         /** ByCategoryRead */
         ByCategoryRead: {

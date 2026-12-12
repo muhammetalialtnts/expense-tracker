@@ -149,7 +149,18 @@ export function BudgetFormDialog({
                 />
               )}
             </div>
-            <RolloverField control={form.control} />
+            <SwitchField
+              control={form.control}
+              name="repeats"
+              label={text.repeats}
+              hint={budget?.repeats ? text.repeatsEditHint : text.repeatsHint}
+            />
+            <SwitchField
+              control={form.control}
+              name="rollover"
+              label={text.rollover}
+              hint={text.rolloverHint}
+            />
             <FormError message={errors.root?.server?.message} />
             <DialogFooter>
               <DialogClose asChild>
@@ -171,23 +182,25 @@ export function BudgetFormDialog({
   )
 }
 
-interface RolloverFieldProps {
+interface SwitchFieldProps {
   control: Control<BudgetFormValues>
+  name: 'repeats' | 'rollover'
+  label: string
+  hint: string
 }
 
-function RolloverField({ control }: RolloverFieldProps) {
-  const text = useMessages().budgets.form
+function SwitchField({ control, name, label, hint }: SwitchFieldProps) {
   const id = useId()
   const descriptionId = `${id}-description`
   return (
     <Controller
       control={control}
-      name="rollover"
+      name={name}
       render={({ field }) => (
         <Field orientation="horizontal">
           <FieldContent>
-            <FieldLabel htmlFor={id}>{text.rollover}</FieldLabel>
-            <FieldDescription id={descriptionId}>{text.rolloverHint}</FieldDescription>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldDescription id={descriptionId}>{hint}</FieldDescription>
           </FieldContent>
           <Switch
             ref={field.ref}

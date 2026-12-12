@@ -11,6 +11,9 @@ const en = {
   savedToast: 'Budget saved.',
   addedToast: 'Budget added.',
   deletedToast: 'Budget deleted.',
+  repeatOnToast: 'This budget now repeats every month.',
+  repeatOffToast: 'This budget no longer repeats.',
+  futureMonth: 'This month hasn’t started. Repeating budgets are added when it begins.',
   empty: {
     title: (month: string) => `No budgets for ${month}`,
     description: 'Set a monthly limit for a category to see how much is left as you spend.',
@@ -37,6 +40,8 @@ const en = {
     left: (amount: string) => `${amount} left`,
     carriedOver: (amount: string) => `Includes ${amount} carried over`,
     rollsOver: 'Rolls unspent money over',
+    repeats: 'Repeats every month',
+    repeatMonthly: 'Repeat every month',
     actions: (category: string) => `Actions for ${category} budget`,
     used: (category: string) => `${category} budget used`,
     usedValue: (percent: number, remaining: string) => `${String(percent)}% used, ${remaining}`,
@@ -47,7 +52,7 @@ const en = {
     editTitle: (category: string) => `Edit ${category} budget`,
     newTitle: (month: string) => `New budget for ${month}`,
     editDescription: (month: string, currency: string) =>
-      `${month}, in ${currency}. Only the amount and rollover can change.`,
+      `${month}, in ${currency}. The category and currency can’t change.`,
     newDescription: 'A spending limit for one expense category. Its subcategories count too.',
     allBudgeted: 'Every expense category already has a budget this month.',
     hidesBudgeted: 'Categories that already have a budget this month aren’t listed.',
@@ -55,6 +60,10 @@ const en = {
     chooseCategory: 'Choose a category',
     currencyHint: 'Only spending in this currency counts.',
     rollover: 'Roll over unspent money',
+    repeats: 'Repeat every month',
+    repeatsHint: 'Each new month gets this budget automatically, with nothing spent yet.',
+    repeatsEditHint:
+      'A new amount also applies to later months. Turn this off to stop adding new months.',
     rolloverHint: 'What’s left of last month’s budget for this category is added to this one.',
     submit: 'Add budget',
     alreadyExists: 'This category already has a budget this month. Edit that one instead.',
@@ -64,6 +73,7 @@ const en = {
     title: (category: string) => `Delete the ${category} budget?`,
     description: (amount: string, month: string) =>
       `The ${amount} budget for ${month} is removed. Your transactions stay as they are. This can’t be undone.`,
+    stopsRepeating: 'It also stops repeating; budgets of other months stay.',
   },
 }
 
@@ -78,6 +88,9 @@ const tr: Translation<typeof en> = {
   savedToast: 'Bütçe kaydedildi.',
   addedToast: 'Bütçe eklendi.',
   deletedToast: 'Bütçe silindi.',
+  repeatOnToast: 'Bu bütçe artık her ay tekrarlanacak.',
+  repeatOffToast: 'Bu bütçe artık tekrarlanmayacak.',
+  futureMonth: 'Bu ay henüz başlamadı. Tekrarlanan bütçeler ay başlayınca eklenir.',
   empty: {
     title: (month) => `${month} için bütçe yok`,
     description: 'Harcadıkça ne kadar kaldığını görmek için bir kategoriye aylık sınır koy.',
@@ -104,6 +117,8 @@ const tr: Translation<typeof en> = {
     left: (amount) => `${amount} kaldı`,
     carriedOver: (amount) => `Devreden ${amount} dahil`,
     rollsOver: 'Harcanmayan para sonraki aya devreder',
+    repeats: 'Her ay tekrarlanır',
+    repeatMonthly: 'Her ay tekrarla',
     actions: (category) => `${category} bütçesi için işlemler`,
     used: (category) => `${category} bütçesinin kullanılan kısmı`,
     usedValue: (percent, remaining) => `%${String(percent)} kullanıldı, ${remaining}`,
@@ -114,7 +129,7 @@ const tr: Translation<typeof en> = {
     editTitle: (category) => `${category} bütçesini düzenle`,
     newTitle: (month) => `${month} için yeni bütçe`,
     editDescription: (month, currency) =>
-      `${month}, ${currency} cinsinden. Yalnızca tutar ve devretme değiştirilebilir.`,
+      `${month}, ${currency} cinsinden. Kategori ve para birimi değiştirilemez.`,
     newDescription: 'Bir gider kategorisi için harcama sınırı. Alt kategorileri de sayılır.',
     allBudgeted: 'Bu ay her gider kategorisinin zaten bir bütçesi var.',
     hidesBudgeted: 'Bu ay zaten bütçesi olan kategoriler listelenmez.',
@@ -122,6 +137,10 @@ const tr: Translation<typeof en> = {
     chooseCategory: 'Bir kategori seç',
     currencyHint: 'Yalnızca bu para birimindeki harcamalar sayılır.',
     rollover: 'Harcanmayan parayı devret',
+    repeats: 'Her ay tekrarla',
+    repeatsHint: 'Her yeni ay bu bütçe kendiliğinden eklenir, harcanan kısım sıfırdan başlar.',
+    repeatsEditHint:
+      'Yeni tutar sonraki aylar için de geçerli olur. Kapatırsan yeni aylara eklenmez.',
     rolloverHint: 'Bu kategorinin geçen ayki bütçesinden kalan, bu aya eklenir.',
     submit: 'Bütçe ekle',
     alreadyExists: 'Bu kategorinin bu ay zaten bir bütçesi var. Onu düzenle.',
@@ -131,6 +150,7 @@ const tr: Translation<typeof en> = {
     title: (category) => `${category} bütçesi silinsin mi?`,
     description: (amount, month) =>
       `${month} için ${amount} tutarındaki bütçe kaldırılır. İşlemlerin olduğu gibi kalır. Bu işlem geri alınamaz.`,
+    stopsRepeating: 'Her ay tekrarlanması da durur; diğer ayların bütçeleri kalır.',
   },
 }
 

@@ -303,7 +303,7 @@ T-070, T-071, T-072, T-078, T-079, T-073, T-074.
   - Upcoming payments move up, directly below Spending by category. Less clutter: Income
     vs expense and Balance trend move to the Reports page (agreed with the owner).
 
-- [ ] **T-077 Budgets that repeat every month**
+- [x] **T-077 Budgets that repeat every month**
   - Depends on: T-041
   - A "Repeat every month" switch on a budget, in the form and the three-dot menu. While it is on, the
     next month gets the same category and limit automatically, with spending starting from zero.

@@ -56,6 +56,7 @@ function makeBudget(n: number, overrides: Partial<Budget>): Budget {
     amount_minor: 10_000,
     currency: 'EUR',
     rollover: false,
+    repeats: false,
     carried_over_minor: 0,
     spent_minor: 0,
     remaining_minor: 10_000,
@@ -288,6 +289,7 @@ describe('budgets page', () => {
       await user.click(screen.getByRole('option', { name: 'Transport' }))
       await user.type(within(dialog).getByLabelText('Amount (EUR)'), '150.50')
       await user.click(within(dialog).getByRole('switch', { name: 'Roll over unspent money' }))
+      await user.click(within(dialog).getByRole('switch', { name: 'Repeat every month' }))
       await user.click(within(dialog).getByRole('button', { name: 'Add budget' }))
 
       await waitFor(() => {
@@ -298,6 +300,7 @@ describe('budgets page', () => {
             amount_minor: 15_050,
             currency: 'EUR',
             rollover: true,
+            repeats: true,
           },
         })
       })
@@ -379,6 +382,65 @@ describe('budgets page', () => {
         })
       })
       expect(await screen.findByText('Budget saved.')).toBeInTheDocument()
+    })
+
+    it('turns repeating on and off from the menu', async () => {
+      let current: Budget = foodBudget
+      const { patchSpy } = mockBudgets(() => page([current]), {
+        routes: {
+          patch: {
+            [BUDGET_URL]: () => {
+              current = { ...current, repeats: !current.repeats }
+              return okResult(current)
+            },
+          },
+        },
+      })
+      const { user } = await openBudgets()
+
+      const openMenu = async () => {
+        const card = await screen.findByRole('listitem', { name: 'Food' })
+        await user.click(within(card).getByRole('button', { name: 'Actions for Food budget' }))
+        return screen.findByRole('menuitemcheckbox', { name: 'Repeat every month' })
+      }
+      const item = await openMenu()
+      expect(item).not.toBeChecked()
+      await user.click(item)
+
+      expect(await screen.findByText('This budget now repeats every month.')).toBeInTheDocument()
+      expect(await within(cardFor('Food')).findByText('Repeats every month')).toBeInTheDocument()
+      expect(patchSpy).toHaveBeenLastCalledWith(BUDGET_URL, {
+        params: { path: { budget_id: foodBudget.id } },
+        body: { repeats: true },
+      })
+
+      const checked = await openMenu()
+      expect(checked).toBeChecked()
+      await user.click(checked)
+
+      expect(await screen.findByText('This budget no longer repeats.')).toBeInTheDocument()
+      expect(patchSpy).toHaveBeenLastCalledWith(BUDGET_URL, {
+        params: { path: { budget_id: foodBudget.id } },
+        body: { repeats: false },
+      })
+    })
+
+    it('says deleting a repeating budget stops it', async () => {
+      mockBudgets(() => page([{ ...foodBudget, repeats: true }]))
+      const { user } = await openBudgets()
+
+      const card = await screen.findByRole('listitem', { name: 'Food' })
+      await user.click(within(card).getByRole('button', { name: 'Actions for Food budget' }))
+      await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('It also stops repeating')
+    })
+
+    it('explains when repeating budgets reach a future month', async () => {
+      mockBudgets(() => page([]))
+      await openBudgets('/budgets?month=2027-01')
+
+      expect(screen.getByText(/Repeating budgets are added when it begins/)).toBeInTheDocument()
     })
 
     it('deletes a budget after confirmation', async () => {

@@ -32,6 +32,7 @@ const budget: Budget = {
   amount_minor: 25_000,
   currency: 'EUR',
   rollover: false,
+  repeats: false,
   carried_over_minor: 0,
   spent_minor: 0,
   remaining_minor: 25_000,
@@ -41,7 +42,13 @@ const budget: Budget = {
 }
 
 describe('budgetFormSchema', () => {
-  const valid = { category_id: id(1), amount: '250.50', currency: 'EUR', rollover: false }
+  const valid = {
+    category_id: id(1),
+    amount: '250.50',
+    currency: 'EUR',
+    rollover: false,
+    repeats: false,
+  }
 
   it('accepts a positive amount in the currency’s decimals', () => {
     expect(budgetFormSchema.safeParse(valid).success).toBe(true)
@@ -67,13 +74,20 @@ describe('budgetFormSchema', () => {
 
 describe('toBudgetCreate', () => {
   it('sends minor units, the month and the chosen currency', () => {
-    const values = { category_id: id(1), amount: '1250', currency: 'JPY', rollover: true }
+    const values = {
+      category_id: id(1),
+      amount: '1250',
+      currency: 'JPY',
+      rollover: true,
+      repeats: true,
+    }
     expect(toBudgetCreate(values, '2026-12')).toEqual({
       category_id: id(1),
       month: '2026-12',
       amount_minor: 1250,
       currency: 'JPY',
       rollover: true,
+      repeats: true,
     })
   })
 })
@@ -96,6 +110,7 @@ describe('toBudgetFormValues', () => {
       amount: '',
       currency: 'TRY',
       rollover: false,
+      repeats: false,
     })
   })
 
