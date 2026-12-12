@@ -5,15 +5,29 @@ month and what the same category's budget of the month before carried over.
 """
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
-from sqlalchemy import BigInteger, ColumnElement, Date, Select, and_, case, cast, func, select
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Date,
+    Select,
+    and_,
+    case,
+    cast,
+    func,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 
-from app.models import Budget, Category, EntryType, Transaction
+from app.models import Budget, Category, EntryType, RepeatingBudget, Transaction
 
 UNIQUE_MONTH_CONSTRAINT = "uq_budgets_user_id_category_id_month"
 
@@ -32,6 +46,7 @@ class BudgetWithUsage:
     budget: Budget
     spent_minor: int
     carried_over_minor: int
+    repeats: bool
 
 
 def _month_after(month: InstrumentedAttribute[date]) -> ColumnElement[date]:
@@ -70,7 +85,7 @@ def _spent(
     return cast(total, BigInteger)
 
 
-def _with_usage(user_id: uuid.UUID) -> Select[Budget, int, int]:
+def _with_usage(user_id: uuid.UUID) -> Select[Budget, int, int, bool]:
     spent = _spent(
         user_id=Budget.user_id,
         category_id=Budget.category_id,
@@ -99,6 +114,7 @@ def _with_usage(user_id: uuid.UUID) -> Select[Budget, int, int]:
             Budget,
             spent.label("spent_minor"),
             cast(carried_over, BigInteger).label("carried_over_minor"),
+            RepeatingBudget.id.is_not(None).label("repeats"),
         )
         .outerjoin(
             _previous,
@@ -107,6 +123,15 @@ def _with_usage(user_id: uuid.UUID) -> Select[Budget, int, int]:
                 _previous.category_id == Budget.category_id,
                 _previous.month == _month_before(Budget.month),
                 _previous.currency == Budget.currency,
+            ),
+        )
+        .outerjoin(
+            RepeatingBudget,
+            and_(
+                RepeatingBudget.user_id == Budget.user_id,
+                RepeatingBudget.category_id == Budget.category_id,
+                RepeatingBudget.currency == Budget.currency,
+                RepeatingBudget.start_month <= Budget.month,
             ),
         )
         .where(Budget.user_id == user_id)
@@ -129,17 +154,14 @@ async def list_budgets(
         .limit(limit)
         .offset(offset)
     )
-    return [BudgetWithUsage(budget, spent, carried) for budget, spent, carried in rows], total
+    return [BudgetWithUsage(*row) for row in rows], total
 
 
 async def get_budget_with_usage(
     session: AsyncSession, user_id: uuid.UUID, budget_id: uuid.UUID
 ) -> BudgetWithUsage | None:
     row = (await session.execute(_with_usage(user_id).where(Budget.id == budget_id))).one_or_none()
-    if row is None:
-        return None
-    budget, spent, carried = row
-    return BudgetWithUsage(budget, spent, carried)
+    return None if row is None else BudgetWithUsage(*row)
 
 
 async def get_budget(
@@ -164,3 +186,103 @@ async def save_budget(session: AsyncSession, budget: Budget) -> None:
 async def delete_budget(session: AsyncSession, budget: Budget) -> None:
     await session.delete(budget)
     await session.flush()
+
+
+async def lock_repeating_budget(
+    session: AsyncSession, user_id: uuid.UUID, category_id: uuid.UUID
+) -> RepeatingBudget | None:
+    statement = (
+        select(RepeatingBudget)
+        .where(RepeatingBudget.user_id == user_id, RepeatingBudget.category_id == category_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return (await session.execute(statement)).scalar_one_or_none()
+
+
+async def lock_due_repeating_budgets(
+    session: AsyncSession, user_id: uuid.UUID, *, before: date
+) -> Sequence[RepeatingBudget]:
+    """Repeating budgets handled only for months earlier than `before`.
+
+    The lock makes a second request wait; Postgres then rechecks the condition, so it finds
+    nothing left to do."""
+    statement = (
+        select(RepeatingBudget)
+        .where(RepeatingBudget.user_id == user_id, RepeatingBudget.created_through < before)
+        .order_by(RepeatingBudget.id)  # One lock order, so two requests can't deadlock.
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return (await session.scalars(statement)).all()
+
+
+async def save_repeating_budget(
+    session: AsyncSession, budget: Budget, *, created_through: date
+) -> None:
+    """Start repeating `budget`, replacing what its category repeated before."""
+    values = {
+        "amount_minor": budget.amount_minor,
+        "currency": budget.currency,
+        "rollover": budget.rollover,
+        "start_month": budget.month,
+    }
+    statement = insert(RepeatingBudget).values(
+        user_id=budget.user_id,
+        category_id=budget.category_id,
+        created_through=created_through,
+        **values,
+    )
+    await session.execute(
+        statement.on_conflict_do_update(
+            index_elements=[RepeatingBudget.user_id, RepeatingBudget.category_id],
+            set_={
+                **values,
+                # Never go back: a month handled once must not be created again.
+                "created_through": func.greatest(RepeatingBudget.created_through, created_through),
+                "updated_at": func.now(),
+            },
+        )
+    )
+
+
+async def delete_repeating_budget(session: AsyncSession, repeating: RepeatingBudget) -> None:
+    await session.delete(repeating)
+    await session.flush()
+
+
+async def insert_missing_budgets(
+    session: AsyncSession, repeating: RepeatingBudget, months: Sequence[date]
+) -> None:
+    """Add the repeating budget to each month that has no budget for its category yet."""
+    rows = [
+        {
+            "user_id": repeating.user_id,
+            "category_id": repeating.category_id,
+            "month": month,
+            "amount_minor": repeating.amount_minor,
+            "currency": repeating.currency,
+            "rollover": repeating.rollover,
+        }
+        for month in months
+    ]
+    await session.execute(
+        insert(Budget)
+        .values(rows)
+        .on_conflict_do_nothing(index_elements=[Budget.user_id, Budget.category_id, Budget.month])
+    )
+
+
+async def update_later_budgets(
+    session: AsyncSession, budget: Budget, changes: dict[str, Any]
+) -> None:
+    await session.execute(
+        update(Budget)
+        .where(
+            Budget.user_id == budget.user_id,
+            Budget.category_id == budget.category_id,
+            Budget.currency == budget.currency,
+            Budget.month > budget.month,
+        )
+        .values(**changes)
+    )

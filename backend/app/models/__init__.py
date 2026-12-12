@@ -5,6 +5,7 @@ from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
+from app.models.repeating_budget import RepeatingBudget
 from app.models.transaction import EntryType, Transaction
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -20,6 +21,7 @@ __all__ = [
     "RecurringPayment",
     "RecurringStatus",
     "RecurringType",
+    "RepeatingBudget",
     "TimestampMixin",
     "Transaction",
     "UUIDPrimaryKeyMixin",
