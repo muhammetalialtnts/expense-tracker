@@ -18,12 +18,20 @@ class NotificationRead(BaseModel):
         description="The budget's category or the payment's name; `null` for a subscription summary"
     )
     amount_minor: int = Field(
-        description="Spent from the budget, the payment's amount, or the month's subscription total"
+        description=(
+            "Spent from the budget, the payment's amount, the month's subscription total, "
+            "or what the subscription pays now (price change)"
+        )
     )
-    limit_minor: int | None = Field(description="The budget's limit including any carry-over")
+    limit_minor: int | None = Field(
+        description="The budget's limit including any carry-over, or the new catalogue price"
+    )
     currency: str
     event_date: date = Field(
-        description="The payment's due or renewal date, or the first day of the month it is about"
+        description=(
+            "The payment's due or renewal date, the first day of the month it is about, "
+            "or the day the catalogue price was checked"
+        )
     )
     read_at: datetime | None
     created_at: datetime
