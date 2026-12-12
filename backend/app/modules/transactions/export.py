@@ -21,6 +21,7 @@ ROWS_PER_CHUNK = 500
 #: A spreadsheet treats a cell starting with one of these as a formula (CSV injection).
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 CATEGORY_SEPARATOR = " > "
+TAG_SEPARATOR = "; "
 
 HEADER = (
     "date",
@@ -32,6 +33,7 @@ HEADER = (
     "category",
     "payee",
     "note",
+    "tags",
 )
 
 _TYPE_LABELS = {
@@ -68,6 +70,7 @@ def to_csv_fields(row: ExportRow) -> list[str]:
         safe_text(category_label(row)),
         safe_text(entry.payee),
         safe_text(entry.note),
+        safe_text(TAG_SEPARATOR.join(row.tag_names)),
     ]
 
 

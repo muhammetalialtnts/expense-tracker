@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Account, Category, EntryType, RecurringPayment, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
+from app.modules.tags import repository as tags
 from app.modules.transactions import repository
 from app.modules.transactions.errors import (
     InvalidTransactionError,
@@ -54,6 +55,12 @@ async def _own_category(
     return category
 
 
+async def _check_own_tags(session: AsyncSession, user: User, tag_ids: list[uuid.UUID]) -> None:
+    """Unknown ids and other users' ids fail alike, so nothing reveals which tags exist."""
+    if tag_ids and await tags.count_owned(session, user.id, tag_ids) != len(tag_ids):
+        raise InvalidTransactionError("One or more tags do not exist")
+
+
 def _check_transfer_accounts(source: Account, destination: Account) -> None:
     if source.id == destination.id:
         raise InvalidTransactionError("A transfer needs two different accounts")
@@ -93,6 +100,7 @@ async def create_transaction(
     session: AsyncSession, user: User, data: TransactionCreate
 ) -> TransactionView:
     account = await _own_account(session, user, data.account_id)
+    await _check_own_tags(session, user, data.tag_ids)
     shared = {
         "user_id": user.id,
         "amount_minor": data.amount_minor,
@@ -116,6 +124,7 @@ async def create_transaction(
             transfer_group_id=group_id,
         )
         await repository.add_entries(session, outgoing, incoming)
+        await tags.replace_transaction_tags(session, outgoing.id, data.tag_ids)
         return await _get_or_404(session, user, outgoing.id)
 
     entry_type = _CATEGORY_ENTRY_TYPES[data.type]
@@ -125,6 +134,7 @@ async def create_transaction(
         **shared, account_id=account.id, type=entry_type, category_id=data.category_id
     )
     await repository.add_entries(session, entry)
+    await tags.replace_transaction_tags(session, entry.id, data.tag_ids)
     return await _get_or_404(session, user, entry.id)
 
 
@@ -138,6 +148,10 @@ async def update_transaction(
     entry = (await _get_or_404(session, user, transaction_id)).entry
     sent = data.model_fields_set
     shared = data.model_dump(include=_SHARED_FIELDS & sent)
+    if data.tag_ids is not None:
+        await _check_own_tags(session, user, data.tag_ids)
+        # Tags hang on the row the API shows (a transfer's outgoing row).
+        await tags.replace_transaction_tags(session, entry.id, data.tag_ids)
 
     if entry.type is EntryType.TRANSFER_OUT:
         if "category_id" in sent:
