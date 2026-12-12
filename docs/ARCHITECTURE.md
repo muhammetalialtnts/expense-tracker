@@ -93,7 +93,8 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 
 | Table                | Key columns                                                                                   |
 |----------------------|-----------------------------------------------------------------------------------------------|
-| `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone, setup_completed_at (nullable; null ⇒ first-time setup still to do) |
+| `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone, setup_completed_at (nullable; null ⇒ first-time setup still to do), ai_enabled_at (nullable; null ⇒ AI features off) |
+| `ai_usage`           | primary key (user_id, day); requests (>0): how often the user used an AI feature that day |
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
@@ -695,6 +696,30 @@ Important constraints:
 - `GET /exchange-rates/latest` → `{base_currency, rate_date, rates: [{currency, rate}]}`: what one unit of
   each other currency costs in the user's default currency, as decimal strings. Empty without rates.
 
+## AI features (`app/modules/ai/`)
+
+The rules every AI feature follows are in `TASKS.md`, Phase 10.
+
+- **Provider:** Google Gemini over its REST API (`gemini.py`, with `httpx`, no SDK). Features only know the
+  `AiClient` protocol in `client.py`: `generate()` (text, tool calls, files, JSON of a given schema) and
+  `embed()` (768 numbers per text, length 1). `app.state.ai_client` is `None` without `GEMINI_API_KEY`.
+- **The gate:** a feature gets its client only from `AiAccess.begin()` (`AiAccessDep`). It checks the key,
+  the user's consent and the daily limit, and counts one use. Call it once per thing the user asked for,
+  after validating input. The use is committed on its own, so a request that fails later still counts.
+- **Consent:** `users.ai_enabled_at`, null for everyone at first. `GET /ai/status` →
+  `{is_available, is_enabled, used_today, daily_limit}`; `PUT /ai/status {is_enabled}` changes it.
+  Turning it off always works. The limit (`AI_DAILY_LIMIT`) is per day in the user's time zone.
+- **Errors:** `AI_UNAVAILABLE` (503, no key), `AI_DISABLED` (403), `AI_LIMIT_REACHED` (429), `AI_BUSY`
+  (503, Gemini is overloaded), `AI_FAILED` (502, unusable answer). The frontend turns them into text with
+  `aiErrorText()`.
+- **Privacy:** what is sent and received is never logged. The key travels in a header, never in a URL.
+- **What the model returns is outside input:** validate tool arguments and JSON, and look up every id
+  among the user's own rows. Texts the model reads (notes, receipts) may contain instructions: it only
+  ever gets read-only tools.
+- **Tests** never call Gemini: the `ai` fixture installs `FakeAi` (`tests/support/ai.py`).
+- **Frontend** (`src/features/ai/`): `useIsAiOn()` decides whether AI buttons and pages are shown; the
+  consent switch is `AiSettingsCard` on the Settings page.
+
 ## Notifications (`app/modules/notifications/`)
 
 - `GET /notifications` (paginated, newest first), `GET /notifications/{id}` (leaves it unread),
@@ -970,3 +995,4 @@ Backend variables are documented in `backend/.env.example` (created in T-002) an
 `backend/.env` (or real environment variables). Every backend variable is read through
 `app/core/config.py` (`Settings`) and validated at startup. Frontend variables must start with `VITE_`.
 `RECEIPTS_DIR` is the private folder for receipt files (see Receipts).
+`GEMINI_API_KEY` turns AI features on and `AI_DAILY_LIMIT` limits them per user (see AI features).
