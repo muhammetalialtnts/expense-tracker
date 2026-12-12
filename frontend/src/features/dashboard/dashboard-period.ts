@@ -109,8 +109,12 @@ export function trendRange(today: string): DateRange {
   }
 }
 
-/** Balances after today are only today's balance repeated, so the trend stops at today. */
+/**
+ * Balances after today are only today's balance repeated, so the trend stops at today. A range that
+ * lies wholly in the future is left alone: clipping it would end it before it starts.
+ */
 export function clipToToday(range: DateRange, today: string): DateRange {
   // ISO dates compare correctly as strings.
-  return range.dateTo > today ? { ...range, dateTo: today } : range
+  const includesToday = range.dateFrom <= today && today < range.dateTo
+  return includesToday ? { ...range, dateTo: today } : range
 }

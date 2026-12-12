@@ -4,11 +4,13 @@ import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
+import { clipToToday, trendRange } from '@/features/dashboard/dashboard-period'
 import { formatIsoDate, todayInTimeZone } from '@/lib/dates'
 import { env } from '@/lib/env'
 
 import { CategoryBreakdown } from '../components/category-breakdown'
 import { ReportFilterBar } from '../components/report-filter-bar'
+import { BalanceTrendCard, IncomeExpenseCard } from '../components/trend-cards'
 import {
   defaultReportFilters,
   exportCsvUrl,
@@ -37,8 +39,10 @@ function ReportsContent({
   const [searchParams, setSearchParams] = useSearchParams()
   const { reports } = useMessages()
   // "This month" follows the user's time zone, like the API's own defaults.
-  const defaults = defaultReportFilters(todayInTimeZone(timezone), defaultCurrency)
+  const today = todayInTimeZone(timezone)
+  const defaults = defaultReportFilters(today, defaultCurrency)
   const filters = readReportFilters(searchParams, defaults)
+  const { dateFrom, dateTo, currency } = filters
   const currencies = useCurrencyOptions(defaultCurrency, filters.currency)
 
   const apply = (next: ReportFilters) => {
@@ -74,6 +78,11 @@ function ReportsContent({
       />
 
       <CategoryBreakdown filters={filters} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <IncomeExpenseCard range={trendRange(today)} currency={currency} />
+        <BalanceTrendCard range={clipToToday({ dateFrom, dateTo }, today)} currency={currency} />
+      </div>
 
       <p className="text-sm text-muted-foreground">{reports.csvNote}</p>
     </div>

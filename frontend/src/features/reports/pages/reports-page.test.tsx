@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import type { Account } from '@/features/accounts/api'
 import { formatShare } from '@/components/charts/chart-format'
+import { trendRange } from '@/features/dashboard/dashboard-period'
 import { todayInTimeZone } from '@/lib/dates'
 import { env } from '@/lib/env'
 import { formatMoney } from '@/lib/money'
@@ -50,6 +51,28 @@ const expenses = breakdown('expense', [
   { name: 'Food', total: 30_000 },
 ])
 
+const timeseries = {
+  date_from: '2026-03-01',
+  date_to: '2026-03-31',
+  currency: 'EUR',
+  interval: 'month',
+  points: [
+    { period_start: '2026-02-01', income_minor: 0, expense_minor: 100_000, net_minor: -100_000 },
+    { period_start: '2026-03-01', income_minor: 300_000, expense_minor: 120_050, net_minor: 1 },
+  ],
+}
+
+const balanceHistory = {
+  date_from: '2026-03-01',
+  date_to: '2026-03-31',
+  currency: 'EUR',
+  account_id: null,
+  points: [
+    { day: '2026-03-01', balance_minor: 50_000 },
+    { day: '2026-03-02', balance_minor: 42_000 },
+  ],
+}
+
 function mockReports(byCategory: MockResult = okResult(expenses)) {
   return mockApi({
     get: {
@@ -57,6 +80,8 @@ function mockReports(byCategory: MockResult = okResult(expenses)) {
       '/api/v1/health': healthy(),
       '/api/v1/accounts': okResult(page([account(1, 'EUR'), account(2, 'USD')])),
       '/api/v1/stats/by-category': byCategory,
+      '/api/v1/stats/timeseries': okResult(timeseries),
+      '/api/v1/stats/balance-history': okResult(balanceHistory),
     },
   })
 }
@@ -114,6 +139,31 @@ describe('ReportsPage', () => {
     expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
       'href',
       exportCsvUrl(env.apiUrl, { dateFrom: '2026-01-01', dateTo: '2026-01-31' }),
+    )
+  })
+
+  it('shows the six-month trend and the balance for the report’s range and currency', async () => {
+    const { getSpy } = mockReports()
+    renderApp('/reports?from=2026-01-01&to=2026-01-31&currency=USD')
+
+    expect(
+      await screen.findByRole('figure', { name: 'Income vs expense (6 months)' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByRole('figure', { name: 'Balance trend' })).toBeInTheDocument()
+
+    const trend = trendRange(todayInTimeZone(testUser.timezone))
+    expect(getSpy).toHaveBeenCalledWith(
+      '/api/v1/stats/timeseries',
+      withQuery({
+        date_from: trend.dateFrom,
+        date_to: trend.dateTo,
+        currency: 'USD',
+        interval: 'month',
+      }),
+    )
+    expect(getSpy).toHaveBeenCalledWith(
+      '/api/v1/stats/balance-history',
+      withQuery({ date_from: '2026-01-01', date_to: '2026-01-31', currency: 'USD' }),
     )
   })
 
