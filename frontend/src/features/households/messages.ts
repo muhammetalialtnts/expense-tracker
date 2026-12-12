@@ -70,7 +70,6 @@ const en = {
     empty: 'No payments recorded yet.',
     listLabel: 'Payments',
     row: (from: string, to: string) => `Paid by ${from}, received by ${to}`,
-    recordedByYou: 'You recorded this',
     deleteLabel: (summary: string) => `Delete payment: ${summary}`,
     remove: {
       title: 'Delete this payment?',
@@ -188,7 +187,7 @@ const tr: Translation<typeof en> = {
     notFound: 'Bu ev yok ya da içinde değilsin.',
     rename: 'Adını değiştir',
     privacy:
-      'Üyeler yalnızca eve paylaşılan harcamaları görür. Birbirlerinin hesaplarını ya da diğer işlemlerini görmez.',
+      'Üyeler yalnızca evle paylaşılan harcamaları görür. Birbirlerinin hesaplarını ya da diğer işlemlerini görmez.',
   },
   balances: {
     title: 'Kim kime borçlu',
@@ -223,7 +222,6 @@ const tr: Translation<typeof en> = {
     empty: 'Henüz kayıtlı ödeme yok.',
     listLabel: 'Ödemeler',
     row: (from, to) => `Ödeyen: ${from}, alan: ${to}`,
-    recordedByYou: 'Bunu sen kaydettin',
     deleteLabel: (summary) => `Ödemeyi sil: ${summary}`,
     remove: {
       title: 'Bu ödeme silinsin mi?',

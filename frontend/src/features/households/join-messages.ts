@@ -18,7 +18,6 @@ const en = {
   full: 'This household is full, so you can’t join it. Ask the others to make room.',
   tooMany: 'You are already in the most households you can be in (20). Leave one to join another.',
   rateLimited: 'Too many tries. Wait a minute and open the link again.',
-  back: 'Go to my households',
 }
 
 const tr: Translation<typeof en> = {
@@ -30,7 +29,7 @@ const tr: Translation<typeof en> = {
     'Bu davet bağlantısı artık geçerli değil. Süresi dolmuş ya da kullanılmış olabilir. Yenisini iste.',
   invitedBy: (name) => `Seni eve katılmaya çağıran: ${name}`,
   privacy:
-    'Üyeler yalnızca eve paylaşılan harcamaları görür. Birbirlerinin hesaplarını ya da diğer işlemlerini görmez.',
+    'Üyeler yalnızca evle paylaşılan harcamaları görür. Birbirlerinin hesaplarını ya da diğer işlemlerini görmez.',
   join: 'Katıl',
   joining: 'Katılıyor…',
   notNow: 'Şimdi değil',
@@ -40,7 +39,6 @@ const tr: Translation<typeof en> = {
   full: 'Bu ev dolu, katılamazsın. Diğerlerinden yer açmalarını iste.',
   tooMany: 'Olabileceğin en fazla sayıda evdesin (20). Başka birine katılmak için birinden ayrıl.',
   rateLimited: 'Çok fazla deneme yapıldı. Bir dakika bekleyip bağlantıyı tekrar aç.',
-  back: 'Evlerime git',
 }
 
 export const joinMessages = { en, tr }

@@ -34,7 +34,6 @@ const en = {
     bad_share: 'Check the amounts: each one must be a number, zero or more.',
     shares_do_not_add_up: 'The shares must add up to the amount of the expense.',
   },
-  removedToast: 'The split was removed.',
   failures: {
     createdNotSplit: (reason: string) =>
       `The transaction was added, but it could not be split: ${reason} It is not split yet. Fix the problem and save again, or close this window.`,
@@ -93,7 +92,6 @@ const tr: Translation<typeof en> = {
     bad_share: 'Tutarları kontrol et: her biri sıfır ya da daha büyük bir sayı olmalı.',
     shares_do_not_add_up: 'Paylar harcamanın tutarına tam olarak eşit olmalı.',
   },
-  removedToast: 'Paylaşım kaldırıldı.',
   failures: {
     createdNotSplit: (reason) =>
       `İşlem eklendi ama paylaşılamadı: ${reason} Henüz paylaşılmış değil. Sorunu düzeltip tekrar kaydet ya da bu pencereyi kapat.`,
