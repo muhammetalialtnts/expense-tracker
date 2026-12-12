@@ -8,6 +8,9 @@ import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { GoalsPage } from '@/features/goals/pages/goals-page'
+import { HouseholdPage } from '@/features/households/pages/household-page'
+import { HouseholdsPage } from '@/features/households/pages/households-page'
+import { JoinPage } from '@/features/households/pages/join-page'
 import { NotificationPage } from '@/features/notifications/pages/notification-page'
 import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
@@ -27,6 +30,7 @@ const pages: Record<NavPage, ReactNode> = {
   accounts: <AccountsPage />,
   budgets: <BudgetsPage />,
   goals: <GoalsPage />,
+  households: <HouseholdsPage />,
   categories: <CategoriesPage />,
   recurring: <RecurringPage />,
   reports: <ReportsPage />,
@@ -64,6 +68,9 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               ...pageRoutes,
+              // `join` must stay ahead of `:householdId`: it is an invite link, not an id.
+              { path: 'households/join', element: <JoinPage /> },
+              { path: 'households/:householdId', element: <HouseholdPage /> },
               // Opened from the bell in the header, so it has no sidebar item.
               { path: 'notifications/:notificationId', element: <NotificationPage /> },
               { path: '*', element: <NotFoundPage /> },

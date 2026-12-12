@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { FormError } from '@/components/form/form-error'
 import { Button } from '@/components/ui/button'
 import { AuthCard } from '@/features/auth/components/auth-card'
+import { getReturnPath } from '@/features/auth/return-path'
 import type { User } from '@/features/auth/api'
 import { useUpdateProfile } from '@/features/settings/api'
 import { useMessages } from '@/i18n/language-context'
@@ -32,8 +33,12 @@ export function SetupWizard({ user }: SetupWizardProps) {
   const isLastStep = index === SETUP_STEPS.length - 1
 
   const savedState: unknown = useLocation().state
+  // Where the person was heading before the setup interrupted them; it rides along in the state.
+  const returnPath = getReturnPath(savedState)
   const [drafts, setDrafts] = useState<SetupDrafts>(() =>
-    isSetupDrafts(savedState) ? savedState : guessForUser(user),
+    isSetupDrafts(savedState)
+      ? { currency: savedState.currency, timeZone: savedState.timeZone }
+      : guessForUser(user),
   )
   const [errorMessage, setErrorMessage] = useState<string>()
   const updateProfile = useUpdateProfile()
@@ -47,7 +52,7 @@ export function SetupWizard({ user }: SetupWizardProps) {
 
   const goToStep = (target: number) => {
     setErrorMessage(undefined)
-    setSearchParams({ [STEP_PARAM]: stepAt(target).id }, { state: drafts })
+    setSearchParams({ [STEP_PARAM]: stepAt(target).id }, { state: { ...drafts, from: returnPath } })
   }
 
   const finish = async () => {

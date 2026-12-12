@@ -37,7 +37,7 @@ const en = {
     description: 'Permanently removes your account and all of its data. This cannot be undone.',
     confirmTitle: 'Delete your account?',
     confirmDescription:
-      'This permanently deletes your account and all of its data. It cannot be undone.',
+      'This permanently deletes your account and all of its data. It cannot be undone. Households you are in keep your name and the expenses you shared, so everyone’s balances still add up.',
     passwordHint: 'Enter your password to confirm.',
     passwordIncorrect: 'Password is incorrect.',
     submit: 'Delete account',
@@ -81,7 +81,8 @@ const tr: Translation<typeof en> = {
     title: 'Hesabı sil',
     description: 'Hesabını ve tüm verilerini kalıcı olarak siler. Bu işlem geri alınamaz.',
     confirmTitle: 'Hesabın silinsin mi?',
-    confirmDescription: 'Hesabın ve tüm verilerin kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+    confirmDescription:
+      'Hesabın ve tüm verilerin kalıcı olarak silinecek. Bu işlem geri alınamaz. Evlerde adın ve paylaştığın harcamalar kalır, böylece herkesin bakiyesi tutarlı olur.',
     passwordHint: 'Onaylamak için şifreni gir.',
     passwordIncorrect: 'Şifre yanlış.',
     submit: 'Hesabı sil',

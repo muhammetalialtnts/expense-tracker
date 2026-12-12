@@ -37,11 +37,15 @@ export function GuestOnly() {
 
 /**
  * Layout route for the app proper: someone who has not done the first-time setup yet is sent
- * there first. It sits below `RequireAuth`, so the user is known by now.
+ * there first, and brought back to the page they came for afterwards (an invite link, say).
+ * It sits below `RequireAuth`, so the user is known by now.
  */
 export function RequireSetupDone() {
   const { user } = useAuth()
+  const location = useLocation()
 
-  if (user?.needs_setup) return <Navigate to={SETUP_PATH} replace />
+  if (user?.needs_setup) {
+    return <Navigate to={SETUP_PATH} replace state={toReturnState(location)} />
+  }
   return <Outlet />
 }

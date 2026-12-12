@@ -798,6 +798,54 @@ member (by design, for now); a member can only leave.
   budgets and account balances. The household's balances are a separate ledger.
 - Tables: see the data model. Settings: none new (the invite limit reuses `AUTH_RATE_LIMIT_*`).
 
+### Shared households in the frontend (`src/features/households/`)
+
+- **Routes.** `/households` (sidebar "Household" / "Ev", after Savings goals) lists the person's
+  households; with exactly one it opens that one at once. `/households/:householdId` is the household;
+  `/households/join` is where an invite link lands (it is declared before `:householdId`). The household
+  page has a "New household" button, so a person with one household can still create another.
+- **Household page**, in this order: *who owes whom*, shared expenses (paginated, newest first, the
+  person's own share, a toggle for everyone's shares), payments between members, people (with "Leave"),
+  invites. `balance-lines.ts` turns the API's `suggestions` into facts per currency (never mixed: "You
+  owe Ayşe", "Ayşe owes you", "You are all square in EUR", and neutral lines for others); the wording is
+  in `messages.ts`. "Settle up" (`SettleDialog`) starts from a suggestion the person is part of, with the
+  amount prefilled and editable, and says it only records money already handed over. Only the recorder
+  sees "Delete" on a payment. Leaving asks first, explains `BALANCE_NOT_ZERO` in plain words, and warns
+  the last member that the household and its history are deleted.
+- **Invites.** Creating one shows the link once (`/households/join#<token>`: the token is in the URL
+  fragment, so it never reaches a server log) in a read-only field with a Copy button. Open invites are
+  listed with who made them and when they expire, each with Revoke. `invite-link.ts` builds and reads the
+  link. The join page previews once per link (`useInvitePreview`: no retry, no refetch on focus), offers
+  Join / Not now, and gives one message for an invalid, expired, used or revoked link, plus messages for
+  already a member, full, too many households and rate limited.
+- **Surviving sign-in.** `RequireAuth` already keeps `pathname + search + hash` in the router state, and
+  the login and register links pass it on. `RequireSetupDone` now also hands that path to the first-time
+  setup (`state.from`, kept in every step's history entry), and `SetupPage` sends the person there when
+  the setup is done instead of always to the dashboard.
+- **Splitting in the transaction form** (`households/split/`). `SplitSection` is shown for expenses only,
+  when the person is in a household or the transaction is already split; it is off by default.
+  `useSplitEditor` holds the draft (anything left `null` follows a default, so the household's members
+  loading later never overwrites a choice), loads the existing split and the household, and resolves
+  everything with the pure `resolveSplit` (`split-draft.ts`). The description defaults to the **category
+  name**, never the payee or note, and the form says members see only that text, the amount, the date and
+  the shares. Equal shares are previewed by `splitEqually` (`split-math.ts`), which gives the leftover
+  minor units to the smallest ids (UUIDs compared as numbers), like the server. Exact mode has one amount
+  box per person and a live "left to share" line; saving is blocked until it is zero.
+- **Save order** (`split-save.ts`, pure with injected calls). Adding: create the transaction, then
+  `PUT /transactions/{id}/split`. If only the split fails, the created transaction is kept in the dialog,
+  which turns into the editor of that transaction, so saving again never creates a second one. Editing:
+  when the amount of an exact split changes, the split is first made equal, then the transaction is
+  changed, then the wanted split is saved. It is never removed on the way, because the server would not
+  add people who have left back to a new split; if the change fails, the exact shares are put back. An
+  equal split follows a new amount by itself. Switching the split off removes it first. Every failure says how far it got (`save-failure.ts`). A
+  split that could not be loaded is never touched. A currency change of a split expense is refused by the
+  server (`SPLIT_CURRENCY_MISMATCH`) and explained. Someone who left can stay in a split, not be added.
+- Deleting a split transaction says it also disappears from the household. Every transaction change also
+  invalidates the household and split queries; the account deletion text in Settings says that households
+  keep the person's name and shared expenses. Error codes are mapped to sentences in both languages
+  (`household-errors.ts`); the server's English text is never shown.
+
+
 ## Budgets
 
 - `GET/POST /budgets`, `GET/PATCH/DELETE /budgets/{id}`. `GET /budgets?month=YYYY-MM` lists one

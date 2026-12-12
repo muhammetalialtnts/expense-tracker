@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
+import { useSplit } from '@/features/households/split-api'
 import { useRecurringPayment, useUndoRecurringPayment } from '@/features/recurring/api'
 import { recurringErrorMessage } from '@/features/recurring/recurring-errors'
 import { showUndoneToast } from '@/features/recurring/undo-toast'
@@ -37,11 +38,13 @@ export function DeleteTransactionDialog({
   const undoPayment = useUndoRecurringPayment()
   const recurring = useRecurringPayment(transaction.recurring_payment_id)
   const [isDueAgain, setIsDueAgain] = useState(true)
+  // A split expense disappears from the household too: say so.
+  const split = useSplit(transaction.type === 'expense' ? transaction.id : null)
   const isDeleting = deleteTransaction.isPending || undoPayment.isPending
   const payment = recurring.data
   /** Only the latest payment can be made due again. */
   const isLastPayment = payment?.last_payment?.transaction_id === transaction.id
-  const { common, transactions: text } = useMessages()
+  const { common, households, transactions: text } = useMessages()
 
   const onDelete = async () => {
     setError(null)
@@ -92,6 +95,9 @@ export function DeleteTransactionDialog({
             isDueAgain={isDueAgain}
             onDueAgainChange={setIsDueAgain}
           />
+        ) : null}
+        {split.data ? (
+          <p className="text-sm text-muted-foreground">{households.split.deleteNote}</p>
         ) : null}
         <FormError message={error ?? undefined} />
         <AlertDialogFooter>

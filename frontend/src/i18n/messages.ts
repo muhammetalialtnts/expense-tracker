@@ -6,6 +6,7 @@ import { categoriesMessages } from '@/features/categories/messages'
 import { dashboardMessages } from '@/features/dashboard/messages'
 import { exchangeRatesMessages } from '@/features/exchange-rates/messages'
 import { goalsMessages } from '@/features/goals/messages'
+import { householdsMessages } from '@/features/households/messages'
 import { notificationsMessages } from '@/features/notifications/messages'
 import { receiptsMessages } from '@/features/receipts/messages'
 import { recurringMessages } from '@/features/recurring/messages'
@@ -39,6 +40,7 @@ const en = {
   subscriptions: subscriptionsMessages.en,
   budgets: budgetsMessages.en,
   goals: goalsMessages.en,
+  households: householdsMessages.en,
   dashboard: dashboardMessages.en,
   reports: reportsMessages.en,
 }
@@ -64,6 +66,7 @@ const tr: Messages = {
   subscriptions: subscriptionsMessages.tr,
   budgets: budgetsMessages.tr,
   goals: goalsMessages.tr,
+  households: householdsMessages.tr,
   dashboard: dashboardMessages.tr,
   reports: reportsMessages.tr,
 }

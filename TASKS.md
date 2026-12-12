@@ -423,10 +423,12 @@ Where a task says "agree with the owner", ask before writing code.
     Your own statistics, budgets and balances are unchanged (the payer's transaction counts in full).
     Design and API: `docs/ARCHITECTURE.md`, "Shared households".
 
-- [ ] **T-090 Frontend: shared households**
+- [x] **T-090 Frontend: shared households**
   - Depends on: T-089
   - Manage the household and its members, split an expense in the transaction form, and see and settle
     debts.
+  - Decisions (the owner's): people are invited with a link. Members see only the expenses split with the
+    household, never each other's accounts or other transactions.
 
 ---
 
