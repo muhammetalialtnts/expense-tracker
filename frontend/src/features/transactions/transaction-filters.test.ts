@@ -9,6 +9,7 @@ import {
 } from './transaction-filters'
 
 const ACCOUNT = '00000000-0000-4000-8000-0000000000a1'
+const TAG = '00000000-0000-4000-8000-0000000000b2'
 
 function parse(query: string) {
   return parseTransactionFilters(new URLSearchParams(query))
@@ -30,6 +31,12 @@ describe('parseTransactionFilters', () => {
       sort: '-amount',
       page: 3,
     })
+  })
+
+  it('reads the tag filter and drops a malformed one', () => {
+    expect(parse(`tag=${TAG}`)).toMatchObject({ tagId: TAG })
+    expect(parse('tag=work').tagId).toBeUndefined()
+    expect(hasActiveFilters(parse(`tag=${TAG}`))).toBe(true)
   })
 
   it('falls back to the defaults for an empty URL', () => {
@@ -56,6 +63,7 @@ describe('toSearchParams', () => {
 
     expect(toSearchParams(filters).toString()).toBe(`account=${ACCOUNT}&q=rent&page=2`)
     expect(toSearchParams(parse('sort=-occurred_on&page=1')).toString()).toBe('')
+    expect(toSearchParams(parse(`tag=${TAG}`)).toString()).toBe(`tag=${TAG}`)
   })
 })
 

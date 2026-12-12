@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Plus } from 'lucide-react'
+import { ArrowLeftRight, Plus, Tags } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -16,6 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useCategories } from '@/features/categories/api'
+import { useTags } from '@/features/tags/api'
+import { ManageTagsDialog } from '@/features/tags/components/manage-tags-dialog'
 import { todayInTimeZone } from '@/lib/dates'
 
 import { type Transaction, TRANSACTIONS_PAGE_SIZE, useTransactions } from '../api'
@@ -45,17 +47,20 @@ type DialogState =
   | { mode: 'create' }
   | { mode: 'edit'; transaction: Transaction }
   | { mode: 'delete'; transaction: Transaction }
+  | { mode: 'tags' }
 
 const CLOSED: DialogState = { mode: 'closed' }
 
 export function TransactionsPage() {
   const { user } = useAuth()
-  const { common, transactions: text } = useMessages()
+  const { common, tags: tagText, transactions: text } = useMessages()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseTransactionFilters(searchParams), [searchParams])
   const transactions = useTransactions(filters)
   const accounts = useAccounts(INCLUDE_ARCHIVED)
   const categories = useCategories()
+  // Tags only feed the filter, so a failure to load them does not block the list.
+  const tags = useTags()
   const [dialog, setDialog] = useState<DialogState>(CLOSED)
 
   const applyFilters = useCallback(
@@ -93,6 +98,7 @@ export function TransactionsPage() {
     () => new Map(accountList.map((account) => [account.id, account.name])),
     [accountList],
   )
+  const tagList = useMemo(() => tags.data ?? [], [tags.data])
   const categoryLabels = useMemo(() => getCategoryLabels(categoryList), [categoryList])
   const hasActiveAccount = accountList.some((account) => !account.is_archived)
 
@@ -171,21 +177,33 @@ export function TransactionsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
           <p className="text-muted-foreground">{text.description}</p>
         </div>
-        <Button
-          disabled={isLoading || !hasActiveAccount}
-          onClick={() => {
-            setDialog({ mode: 'create' })
-          }}
-        >
-          <Plus aria-hidden />
-          {text.newTransaction}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setDialog({ mode: 'tags' })
+            }}
+          >
+            <Tags aria-hidden />
+            {tagText.manage.button}
+          </Button>
+          <Button
+            disabled={isLoading || !hasActiveAccount}
+            onClick={() => {
+              setDialog({ mode: 'create' })
+            }}
+          >
+            <Plus aria-hidden />
+            {text.newTransaction}
+          </Button>
+        </div>
       </div>
 
       <FilterBar
         filters={filters}
         accounts={accountList}
         categories={categoryList}
+        tags={tagList}
         onChange={onFilterChange}
         onClear={() => {
           applyFilters(clearFilters(filters))
@@ -204,6 +222,7 @@ export function TransactionsPage() {
           onOpenChange={closeDialog}
         />
       ) : null}
+      {dialog.mode === 'tags' ? <ManageTagsDialog onOpenChange={closeDialog} /> : null}
       {dialog.mode === 'delete' ? (
         <DeleteTransactionDialog
           key={dialog.transaction.id}

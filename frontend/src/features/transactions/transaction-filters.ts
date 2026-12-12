@@ -12,6 +12,7 @@ export interface TransactionFilters {
   dateTo?: string
   accountId?: string
   categoryId?: string
+  tagId?: string
   type?: TransactionType
   search?: string
   sort: TransactionSort
@@ -45,6 +46,7 @@ const PARAM = {
   dateTo: 'to',
   accountId: 'account',
   categoryId: 'category',
+  tagId: 'tag',
   type: 'type',
   search: 'q',
   sort: 'sort',
@@ -80,6 +82,7 @@ export function parseTransactionFilters(params: URLSearchParams): TransactionFil
     dateTo,
     accountId: uuidOrUndefined(params.get(PARAM.accountId)),
     categoryId: uuidOrUndefined(params.get(PARAM.categoryId)),
+    tagId: uuidOrUndefined(params.get(PARAM.tagId)),
     type: oneOf(TRANSACTION_TYPES, params.get(PARAM.type)),
     search: search === '' ? undefined : search,
     sort: oneOf(SORTS, params.get(PARAM.sort)) ?? DEFAULT_SORT,
@@ -97,6 +100,7 @@ export function toSearchParams(filters: TransactionFilters): URLSearchParams {
   set(PARAM.dateTo, filters.dateTo)
   set(PARAM.accountId, filters.accountId)
   set(PARAM.categoryId, filters.categoryId)
+  set(PARAM.tagId, filters.tagId)
   set(PARAM.type, filters.type)
   set(PARAM.search, filters.search)
   if (filters.sort !== DEFAULT_SORT) set(PARAM.sort, filters.sort)
@@ -112,8 +116,8 @@ export function changeFilters(filters: TransactionFilters, change: FilterChange)
 }
 
 export function hasActiveFilters(filters: TransactionFilters): boolean {
-  const { dateFrom, dateTo, accountId, categoryId, type, search } = filters
-  return [dateFrom, dateTo, accountId, categoryId, type, search].some(
+  const { dateFrom, dateTo, accountId, categoryId, tagId, type, search } = filters
+  return [dateFrom, dateTo, accountId, categoryId, tagId, type, search].some(
     (value) => value !== undefined,
   )
 }

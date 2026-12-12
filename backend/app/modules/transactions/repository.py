@@ -5,8 +5,8 @@ transfer and join its TRANSFER_IN partner to learn the destination account.
 """
 
 import uuid
-from collections.abc import Collection
-from dataclasses import dataclass
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import (
@@ -22,12 +22,12 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.dialects.postgresql import aggregate_order_by, distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import QueryableAttribute, aliased
 
-from app.models import Account, Category, EntryType, Transaction
+from app.models import Account, Category, EntryType, Tag, Transaction, TransactionTag
 from app.models.transaction import INFLOW_TYPES
 from app.modules.transactions.schemas import TransactionFilters, TransactionSort, TransactionType
 
@@ -54,6 +54,7 @@ _SORT_COLUMNS: dict[TransactionSort, ColumnElement[Any]] = {
 class TransactionView:
     entry: Transaction
     to_account_id: uuid.UUID | None
+    tags: Sequence[Tag] = field(default=())
 
 
 def signed_amount() -> ColumnElement[int]:
@@ -115,6 +116,14 @@ def _filter_conditions(filters: TransactionFilters) -> list[ColumnElement[bool]]
         )
     if filters.type is not None:
         conditions.append(Transaction.type == _API_TYPE_TO_ENTRY[filters.type])
+    if filters.tag_id is not None:
+        # EXISTS, not a join: a transaction with several matching rows must still appear once.
+        conditions.append(
+            exists().where(
+                TransactionTag.transaction_id == Transaction.id,
+                TransactionTag.tag_id == filters.tag_id,
+            )
+        )
     if filters.q:
         pattern = f"%{_escape_like(filters.q)}%"
         conditions.append(
@@ -141,7 +150,27 @@ async def list_transactions(
         .limit(limit)
         .offset(offset)
     )
-    return [TransactionView(entry, to_account_id) for entry, to_account_id in rows], total
+    found = rows.all()
+    tags = await _tags_by_transaction(session, [entry.id for entry, _ in found])
+    return [TransactionView(entry, to_id, tags.get(entry.id, ())) for entry, to_id in found], total
+
+
+async def _tags_by_transaction(
+    session: AsyncSession, transaction_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[Tag]]:
+    """The tags of many transactions in one query, each list sorted by name."""
+    if not transaction_ids:
+        return {}
+    rows = await session.execute(
+        select(TransactionTag.transaction_id, Tag)
+        .join(Tag, Tag.id == TransactionTag.tag_id)
+        .where(TransactionTag.transaction_id.in_(transaction_ids))
+        .order_by(Tag.name_key, Tag.id)
+    )
+    tags: dict[uuid.UUID, list[Tag]] = {}
+    for transaction_id, tag in rows:
+        tags.setdefault(transaction_id, []).append(tag)
+    return tags
 
 
 @dataclass(frozen=True)
@@ -153,6 +182,7 @@ class ExportRow:
     to_account_name: str | None
     category_name: str | None
     parent_category_name: str | None
+    tag_names: Sequence[str] = field(default=())
 
 
 _source_account = aliased(Account, name="source_account")
@@ -165,6 +195,14 @@ async def list_export_rows(
     session: AsyncSession, user_id: uuid.UUID, filters: TransactionFilters
 ) -> list[ExportRow]:
     """Every matching transaction, in the list's order, joined with account and category names."""
+    # One value per row (NULL without tags), so the filter and the row count stay untouched.
+    tag_names = (
+        select(func.array_agg(aggregate_order_by(Tag.name, Tag.name_key, Tag.id)))
+        .select_from(TransactionTag)
+        .join(Tag, Tag.id == TransactionTag.tag_id)
+        .where(TransactionTag.transaction_id == Transaction.id)
+        .scalar_subquery()
+    )
     query = (
         _views(user_id)
         .add_columns(
@@ -172,6 +210,7 @@ async def list_export_rows(
             _destination_account.name,
             _category.name,
             _parent_category.name,
+            tag_names,
         )
         .join(_source_account, _source_account.id == Transaction.account_id)
         .outerjoin(_destination_account, _destination_account.id == _partner.account_id)
@@ -182,8 +221,8 @@ async def list_export_rows(
     )
     rows = await session.execute(query)
     return [
-        ExportRow(entry, account, to_account, category, parent)
-        for entry, _, account, to_account, category, parent in rows
+        ExportRow(entry, account, to_account, category, parent, names or ())
+        for entry, _, account, to_account, category, parent, names in rows
     ]
 
 
@@ -196,7 +235,8 @@ async def get_transaction(
     if row is None:
         return None
     entry, to_account_id = row
-    return TransactionView(entry, to_account_id)
+    tags = await _tags_by_transaction(session, [entry.id])
+    return TransactionView(entry, to_account_id, tags.get(entry.id, ()))
 
 
 async def get_transfer_partner(session: AsyncSession, entry: Transaction) -> Transaction:

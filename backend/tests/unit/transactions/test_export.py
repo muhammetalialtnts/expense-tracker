@@ -29,6 +29,7 @@ def make_row(
     to_account: str | None = None,
     category: str | None = "Food",
     parent: str | None = None,
+    tags: tuple[str, ...] = (),
 ) -> ExportRow:
     entry = Transaction(
         type=entry_type,
@@ -38,7 +39,7 @@ def make_row(
         payee=payee,
         note=note,
     )
-    return ExportRow(entry, "Wallet", to_account, category, parent)
+    return ExportRow(entry, "Wallet", to_account, category, parent, tags)
 
 
 def parse(chunks: list[str]) -> list[list[str]]:
@@ -59,6 +60,7 @@ class TestFields:
             "Food",
             "Bakery",
             "Croissants",
+            "",
         ]
 
     def test_transfer_has_both_accounts_and_no_category(self) -> None:
@@ -75,6 +77,12 @@ class TestFields:
         fields = to_csv_fields(make_row(category="Groceries", parent="Food"))
 
         assert fields[6] == "Food > Groceries"
+
+    def test_tags_are_joined_into_one_cell(self) -> None:
+        assert to_csv_fields(make_row(tags=("Holiday", "Work")))[9] == "Holiday; Work"
+
+    def test_a_formula_like_first_tag_is_neutralised(self) -> None:
+        assert to_csv_fields(make_row(tags=("=1+1", "Work")))[9] == "'=1+1; Work"
 
     @pytest.mark.parametrize(
         ("amount_minor", "currency", "expected"),

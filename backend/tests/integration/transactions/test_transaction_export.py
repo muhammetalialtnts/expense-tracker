@@ -80,10 +80,22 @@ async def test_export_returns_every_transaction_as_csv(ada: AsyncClient, book: B
             "category",
             "payee",
             "note",
+            "tags",
         ],
-        ["2026-02-10", "transfer", "50.00", "USD", "Bank", "Wallet", "", "", ""],
-        ["2026-01-05", "expense", "12.50", "USD", "Wallet", "", "Food", "Bakery", ""],
-        ["2026-01-01", "income", "3000.00", "USD", "Bank", "", "Salary", "'=cmd", "January, net"],
+        ["2026-02-10", "transfer", "50.00", "USD", "Bank", "Wallet", "", "", "", ""],
+        ["2026-01-05", "expense", "12.50", "USD", "Wallet", "", "Food", "Bakery", "", ""],
+        [
+            "2026-01-01",
+            "income",
+            "3000.00",
+            "USD",
+            "Bank",
+            "",
+            "Salary",
+            "'=cmd",
+            "January, net",
+            "",
+        ],
     ]
 
 

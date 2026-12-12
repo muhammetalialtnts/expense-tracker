@@ -12,6 +12,7 @@ from app.core.pagination import Page, PageMeta, PageParamsDep
 from app.domain.dates import parse_timezone, today_in
 from app.models import EntryType
 from app.modules.auth.dependencies import CurrentUser
+from app.modules.tags.schemas import TagSummary
 from app.modules.transactions import service
 from app.modules.transactions.export import export_filename, iter_csv
 from app.modules.transactions.repository import TransactionView
@@ -48,6 +49,7 @@ def to_transaction_read(view: TransactionView) -> TransactionRead:
         note=entry.note,
         recurring_payment_id=entry.recurring_payment_id,
         occurrence_date=entry.occurrence_date,
+        tags=[TagSummary.model_validate(tag) for tag in view.tags],
         created_at=entry.created_at,
         updated_at=entry.updated_at,
     )
@@ -90,7 +92,8 @@ async def export_transactions(
     """All transactions matching the list's filters (no paging), as a CSV file for spreadsheets.
 
     Columns: date, type, amount (positive; the direction is in `type`), currency, account,
-    to_account (transfers), category ("Parent > Child"), payee, note. UTF-8 with a BOM."""
+    to_account (transfers), category ("Parent > Child"), payee, note, tags (names joined
+    with "; "). UTF-8 with a BOM."""
     # Rows are read here, inside the request's transaction; only the text is streamed.
     rows = await service.list_export_rows(session, user, filters)
     today = today_in(parse_timezone(user.timezone), clock.now())

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { Account } from '@/features/accounts/api'
 import type { Category } from '@/features/categories/api'
+import { MAX_TAGS_PER_TRANSACTION } from '@/features/tags/tag-name'
 import { isIsoDate } from '@/lib/dates'
 import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
@@ -25,6 +26,7 @@ export const TRANSACTION_FIELDS = [
   'occurred_on',
   'payee',
   'note',
+  'tag_ids',
 ] as const
 
 const baseSchema = z.object({
@@ -57,6 +59,8 @@ const baseSchema = z.object({
       NOTE_MAX_LENGTH,
       localized((m) => m.common.validation.maxCharacters(NOTE_MAX_LENGTH)),
     ),
+  /** Ids of the chosen tags. */
+  tag_ids: z.array(z.string()).max(MAX_TAGS_PER_TRANSACTION),
 })
 
 export type TransactionFormValues = z.infer<typeof baseSchema>
@@ -120,6 +124,7 @@ export function toTransactionFormValues(
       occurred_on: defaults.today,
       payee: '',
       note: '',
+      tag_ids: [],
     }
   }
   return {
@@ -131,6 +136,7 @@ export function toTransactionFormValues(
     occurred_on: transaction.occurred_on,
     payee: transaction.payee ?? '',
     note: transaction.note ?? '',
+    tag_ids: transaction.tags.map((tag) => tag.id),
   }
 }
 
@@ -153,7 +159,13 @@ export function toTransactionCreate(
     occurred_on: values.occurred_on,
     payee: values.payee || null,
     note: values.note || null,
+    tag_ids: values.tag_ids,
   }
+}
+
+function hasSameTags(tagIds: readonly string[], transaction: Transaction): boolean {
+  const current = new Set(transaction.tags.map((tag) => tag.id))
+  return tagIds.length === current.size && tagIds.every((tagId) => current.has(tagId))
 }
 
 /** Only what changed. Clearing the payee or note sends `null`. The type is never sent. */
@@ -178,6 +190,7 @@ export function toTransactionUpdate(
   if (payee !== transaction.payee) update.payee = payee
   const note = values.note || null
   if (note !== transaction.note) update.note = note
+  if (!hasSameTags(values.tag_ids, transaction)) update.tag_ids = values.tag_ids
   return update
 }
 

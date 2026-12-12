@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { TagBadges } from '@/features/tags/components/tag-badges'
 import { formatIsoDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 
@@ -103,11 +104,12 @@ function makeColumns(
       id: 'description',
       header: text.description,
       cell: ({ row }) => {
-        const { payee, note } = row.original
+        const { payee, note, tags } = row.original
         return (
           <div className="max-w-64">
             <div className="truncate">{payee ?? (note ? null : '—')}</div>
             {note ? <div className="truncate text-xs text-muted-foreground">{note}</div> : null}
+            <TagBadges tags={tags} />
           </div>
         )
       },

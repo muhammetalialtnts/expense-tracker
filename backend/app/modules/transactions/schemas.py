@@ -4,6 +4,7 @@ from enum import StrEnum
 from typing import Annotated, Any, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -14,7 +15,9 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 
 from app.core.fields import PositiveAmountMinor
+from app.models.tag import MAX_TAGS_PER_TRANSACTION
 from app.models.transaction import NOTE_MAX_LENGTH, PAYEE_MAX_LENGTH
+from app.modules.tags.schemas import TagSummary
 
 SEARCH_MAX_LENGTH = 100
 
@@ -47,6 +50,17 @@ Payee = Annotated[str, StringConstraints(strip_whitespace=True, max_length=PAYEE
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=NOTE_MAX_LENGTH)]
 
 
+def _unique_tag_ids(tag_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Repeated ids count once, in the order first given."""
+    unique = list(dict.fromkeys(tag_ids))
+    if len(unique) > MAX_TAGS_PER_TRANSACTION:
+        raise ValueError(f"A transaction can have at most {MAX_TAGS_PER_TRANSACTION} tags")
+    return unique
+
+
+TagIds = Annotated[list[uuid.UUID], AfterValidator(_unique_tag_ids)]
+
+
 class TransactionCreate(BaseModel):
     """Transfers need `to_account_id` and no category; expenses and income need a category."""
 
@@ -60,6 +74,7 @@ class TransactionCreate(BaseModel):
     occurred_on: date
     payee: Payee | None = None
     note: Note | None = None
+    tag_ids: TagIds = Field(default_factory=list)
 
     _blank_text = field_validator("payee", "note", mode="before")(_blank_to_none)
 
@@ -82,7 +97,8 @@ class TransactionUpdate(BaseModel):
     """Only the fields sent are changed; `payee` and `note` may be cleared with `null`.
 
     The type is fixed after creation. `to_account_id` applies to transfers only and `category_id`
-    to expenses and income only."""
+    to expenses and income only. `tag_ids` replaces the transaction's tags (`[]` removes them all)
+    and is left alone when omitted."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -93,11 +109,18 @@ class TransactionUpdate(BaseModel):
     occurred_on: date | SkipJsonSchema[None] = None
     payee: Payee | None = None
     note: Note | None = None
+    tag_ids: TagIds | SkipJsonSchema[None] = None
 
     _blank_text = field_validator("payee", "note", mode="before")(_blank_to_none)
 
     @field_validator(
-        "account_id", "to_account_id", "category_id", "amount_minor", "occurred_on", mode="before"
+        "account_id",
+        "to_account_id",
+        "category_id",
+        "amount_minor",
+        "occurred_on",
+        "tag_ids",
+        mode="before",
     )
     @classmethod
     def _reject_null(cls, value: Any) -> Any:  # Any: runs before Pydantic has parsed the input.
@@ -120,6 +143,7 @@ class TransactionFilters(BaseModel):
         default=None, description="Also matches the category's subcategories."
     )
     type: TransactionType | None = None
+    tag_id: uuid.UUID | None = Field(default=None, description="Only transactions with this tag.")
     q: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=SEARCH_MAX_LENGTH)]
         | None
@@ -150,5 +174,6 @@ class TransactionRead(BaseModel):
     occurrence_date: date | None = Field(
         description="Which due date of the recurring payment it paid."
     )
+    tags: list[TagSummary] = Field(description="Sorted by name, ignoring case.")
     created_at: datetime
     updated_at: datetime

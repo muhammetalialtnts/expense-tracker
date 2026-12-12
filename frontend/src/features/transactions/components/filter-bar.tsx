@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import type { Account } from '@/features/accounts/api'
 import type { Category } from '@/features/categories/api'
+import type { Tag } from '@/features/tags/api'
 
 import { getCategoryLabels } from '../transaction-display'
 import {
@@ -24,12 +25,20 @@ interface FilterBarProps {
   filters: TransactionFilters
   accounts: readonly Account[]
   categories: readonly Category[]
+  tags: readonly Tag[]
   onChange: (change: Partial<Omit<TransactionFilters, 'page'>>) => void
   onClear: () => void
 }
 
-export function FilterBar({ filters, accounts, categories, onChange, onClear }: FilterBarProps) {
-  const { common, transactions: text } = useMessages()
+export function FilterBar({
+  filters,
+  accounts,
+  categories,
+  tags,
+  onChange,
+  onClear,
+}: FilterBarProps) {
+  const { common, tags: tagText, transactions: text } = useMessages()
   const typeOptions = TRANSACTION_TYPES.map((type) => ({ value: type, label: text.types[type] }))
   const [search, setSearch] = useState(filters.search ?? '')
   const [appliedSearch, setAppliedSearch] = useState(filters.search)
@@ -61,6 +70,8 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
       label: labels.get(category.id) ?? category.name,
     }))
   }, [categories])
+
+  const tagOptions = useMemo(() => tags.map((tag) => ({ value: tag.id, label: tag.name })), [tags])
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -109,6 +120,17 @@ export function FilterBar({ filters, accounts, categories, onChange, onClear }: 
           onChange({ categoryId })
         }}
       />
+      {tags.length > 0 || filters.tagId ? (
+        <FilterSelect
+          label={tagText.filterLabel}
+          allLabel={tagText.allTags}
+          value={filters.tagId}
+          options={tagOptions}
+          onChange={(tagId) => {
+            onChange({ tagId })
+          }}
+        />
+      ) : null}
       {hasActiveFilters(filters) ? (
         <Button variant="ghost" onClick={onClear}>
           <X aria-hidden />

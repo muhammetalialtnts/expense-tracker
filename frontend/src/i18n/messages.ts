@@ -11,6 +11,7 @@ import { reportsMessages } from '@/features/reports/messages'
 import { settingsMessages } from '@/features/settings/messages'
 import { setupMessages } from '@/features/setup/messages'
 import { subscriptionsMessages } from '@/features/subscriptions/messages'
+import { tagsMessages } from '@/features/tags/messages'
 import { transactionsMessages } from '@/features/transactions/messages'
 
 import { commonMessages } from './common-messages'
@@ -28,6 +29,7 @@ const en = {
   accounts: accountsMessages.en,
   categories: categoriesMessages.en,
   transactions: transactionsMessages.en,
+  tags: tagsMessages.en,
   exchangeRates: exchangeRatesMessages.en,
   notifications: notificationsMessages.en,
   recurring: recurringMessages.en,
@@ -50,6 +52,7 @@ const tr: Messages = {
   accounts: accountsMessages.tr,
   categories: categoriesMessages.tr,
   transactions: transactionsMessages.tr,
+  tags: tagsMessages.tr,
   exchangeRates: exchangeRatesMessages.tr,
   notifications: notificationsMessages.tr,
   recurring: recurringMessages.tr,

@@ -71,6 +71,7 @@ function makeTransaction(n: number, overrides: Partial<Transaction>): Transactio
     note: null,
     recurring_payment_id: null,
     occurrence_date: null,
+    tags: [],
     created_at: '2026-03-02T10:00:00Z',
     updated_at: '2026-03-02T10:00:00Z',
     ...overrides,
@@ -125,6 +126,7 @@ function mockTransactions(
       '/api/v1/health': healthy(),
       '/api/v1/accounts': page(accounts),
       '/api/v1/categories': page([food, salary]),
+      '/api/v1/tags': page([]),
       [TRANSACTIONS_URL]: (init) => list((init as ListInit).params.query),
       ...(recurringPayment && { [RECURRING_URL]: okResult(recurringPayment) }),
     },
@@ -278,6 +280,7 @@ describe('transactions page', () => {
         occurred_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
         payee: 'Bakery',
         note: null,
+        tag_ids: [],
       },
     })
   })
