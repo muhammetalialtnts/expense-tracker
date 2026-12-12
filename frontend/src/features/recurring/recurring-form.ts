@@ -6,6 +6,7 @@ import { isIsoDate } from '@/lib/dates'
 import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
 
 import type {
+  Frequency,
   RecurringPayment,
   RecurringPaymentCreate,
   RecurringPaymentPay,
@@ -19,6 +20,13 @@ import { positiveAmountMessage } from '@/lib/amount-messages'
 export const NAME_MAX_LENGTH = 100
 export const MIN_INTERVAL = 1
 export const MAX_INTERVAL = 366
+/** What the form accepts per frequency; tighter than the API, where "every 366 months" is valid. */
+export const MAX_INTERVALS: Record<Frequency, number> = {
+  daily: 365,
+  weekly: 52,
+  monthly: 12,
+  yearly: 10,
+}
 
 const WHOLE_NUMBER_PATTERN = /^\d+$/
 
@@ -36,12 +44,12 @@ export const RECURRING_FIELDS = [
   'auto_post',
 ] as const
 
-/** `"2"` → `2`; `null` unless it is a whole number from 1 to 366. */
-export function parseInterval(text: string): number | null {
+/** `"2"` → `2`; `null` unless it is a whole number from 1 to `max`. */
+export function parseInterval(text: string, max = MAX_INTERVAL): number | null {
   const trimmed = text.trim()
   if (!WHOLE_NUMBER_PATTERN.test(trimmed)) return null
   const interval = Number(trimmed)
-  return interval >= MIN_INTERVAL && interval <= MAX_INTERVAL ? interval : null
+  return interval >= MIN_INTERVAL && interval <= max ? interval : null
 }
 
 const baseSchema = z.object({
@@ -75,11 +83,8 @@ const baseSchema = z.object({
       localized((m) => m.common.validation.maxCharacters(PAYEE_MAX_LENGTH)),
     ),
   frequency: z.enum(FREQUENCIES),
-  /** As typed; a whole number from 1 to 366. */
-  interval: z.string().refine(
-    (value) => parseInterval(value) !== null,
-    localized((m) => m.recurring.form.intervalError(MIN_INTERVAL, MAX_INTERVAL)),
-  ),
+  /** As typed; the highest number allowed depends on the frequency. */
+  interval: z.string(),
   start_date: z.string().refine(
     isIsoDate,
     localized((m) => m.common.validation.chooseDate),
@@ -103,9 +108,32 @@ export function parsePositiveAmount(text: string, currency: string): number | nu
   return amount !== null && amount > 0 ? amount : null
 }
 
-/** The amount's allowed decimals depend on the chosen account's currency. */
-export function makeRecurringSchema(accounts: readonly Account[]) {
+/**
+ * The highest interval the form accepts. A payment that already has a longer one keeps it, so its
+ * other fields can still be edited.
+ */
+export function maxIntervalFor(frequency: Frequency, payment: RecurringPayment | null): number {
+  const max = MAX_INTERVALS[frequency]
+  return payment?.frequency === frequency ? Math.max(max, payment.interval) : max
+}
+
+/**
+ * The amount's allowed decimals depend on the chosen account's currency, and the highest interval
+ * on the frequency. `payment` is the one being edited, if any.
+ */
+export function makeRecurringSchema(
+  accounts: readonly Account[],
+  payment: RecurringPayment | null = null,
+) {
   return baseSchema.superRefine((values, context) => {
+    const maxInterval = maxIntervalFor(values.frequency, payment)
+    if (parseInterval(values.interval, maxInterval) === null) {
+      context.addIssue({
+        code: 'custom',
+        path: ['interval'],
+        message: currentMessages().recurring.form.intervalError(MIN_INTERVAL, maxInterval),
+      })
+    }
     const account = accounts.find((candidate) => candidate.id === values.account_id)
     if (account && parsePositiveAmount(values.amount, account.currency) === null) {
       context.addIssue({

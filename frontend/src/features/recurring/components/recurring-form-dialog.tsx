@@ -27,12 +27,16 @@ import { getAccountOptions, getCategoryOptions } from '@/features/transactions/t
 import { ApiError } from '@/lib/api-client'
 
 import { type RecurringPayment, useCreateRecurringPayment, useUpdateRecurringPayment } from '../api'
-import { FREQUENCIES, formatFrequency, RECURRING_TYPES } from '../recurring-display'
+import {
+  describeSchedule,
+  FREQUENCIES,
+  formatFrequency,
+  RECURRING_TYPES,
+} from '../recurring-display'
 import { RecurringErrorCode } from '../recurring-errors'
 import {
   makeRecurringSchema,
-  MAX_INTERVAL,
-  MIN_INTERVAL,
+  maxIntervalFor,
   parseInterval,
   RECURRING_FIELDS,
   type RecurringFormValues,
@@ -69,21 +73,22 @@ export function RecurringFormDialog({
   const isEditing = payment !== null
   const createPayment = useCreateRecurringPayment()
   const updatePayment = useUpdateRecurringPayment()
-  const schema = useMemo(() => makeRecurringSchema(accounts), [accounts])
+  const schema = useMemo(() => makeRecurringSchema(accounts, payment), [accounts, payment])
   const firstActive = accounts.find((account) => !account.is_archived)
   const form = useForm<RecurringFormValues>({
     resolver: zodResolver(schema),
     defaultValues: toRecurringFormValues(payment, { accountId: firstActive?.id ?? '', today }),
   })
   const { isSubmitting, errors } = form.formState
-  const [type, accountId, frequency, interval, hasEndDate] = useWatch({
+  const [type, accountId, frequency, interval, startDate, hasEndDate] = useWatch({
     control: form.control,
-    name: ['type', 'account_id', 'frequency', 'interval', 'has_end_date'],
+    name: ['type', 'account_id', 'frequency', 'interval', 'start_date', 'has_end_date'],
   })
   const currency = accounts.find((account) => account.id === accountId)?.currency
   const accountOptions = getAccountOptions(accounts, payment?.account_id)
   const categoryOptions = getCategoryOptions(categories, type)
-  const intervalNumber = parseInterval(interval)
+  const maxInterval = maxIntervalFor(frequency, payment)
+  const intervalNumber = parseInterval(interval, maxInterval)
 
   const changeType = (next: string) => {
     const nextType = RECURRING_TYPES.find((candidate) => candidate === next)
@@ -186,16 +191,26 @@ export function RecurringFormDialog({
               <TextField
                 control={form.control}
                 name="interval"
-                label={text.form.interval}
+                label={text.form.interval[frequency]}
                 autoComplete="off"
                 description={
                   intervalNumber === null
-                    ? text.form.intervalHint(MIN_INTERVAL, MAX_INTERVAL)
+                    ? text.form.intervalHint(formatFrequency(frequency, 1), maxInterval)
                     : formatFrequency(frequency, intervalNumber)
                 }
               />
             </div>
-            <DateField control={form.control} name="start_date" label={text.form.startDate} />
+            <DateField
+              control={form.control}
+              name="start_date"
+              label={text.form.startDate}
+              description={describeSchedule({
+                frequency,
+                interval: intervalNumber,
+                startDate,
+                today,
+              })}
+            />
             <SwitchField
               control={form.control}
               name="has_end_date"

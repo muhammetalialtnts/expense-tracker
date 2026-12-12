@@ -95,6 +95,27 @@ describe('recurring form schema', () => {
     ])
   })
 
+  it.each([
+    ['daily', '365', '366'],
+    ['weekly', '52', '53'],
+    ['monthly', '12', '13'],
+    ['yearly', '10', '11'],
+  ] as const)('limits a %s interval to %s', (frequency, highest, tooHigh) => {
+    expect(errorPaths(values({ frequency, interval: highest }))).toEqual([])
+    expect(errorPaths(values({ frequency, interval: tooHigh }))).toEqual(['interval'])
+  })
+
+  it('lets a payment keep the longer interval it already has', () => {
+    const existing = { ...rent, frequency: 'monthly', interval: 18 } as const
+    const schema = makeRecurringSchema(accounts, existing)
+    const accepts = (overrides: Partial<RecurringFormValues>) =>
+      schema.safeParse(values(overrides)).success
+
+    expect(accepts({ frequency: 'monthly', interval: '18' })).toBe(true)
+    expect(accepts({ frequency: 'monthly', interval: '19' })).toBe(false)
+    expect(accepts({ frequency: 'yearly', interval: '18' })).toBe(false)
+  })
+
   it('only checks the end date when the payment ends', () => {
     expect(errorPaths(values({ has_end_date: false, end_date: '' }))).toEqual([])
     expect(errorPaths(values({ has_end_date: true, end_date: '' }))).toEqual(['end_date'])

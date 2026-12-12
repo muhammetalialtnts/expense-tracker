@@ -67,3 +67,18 @@ export function formatIsoDayMonth(iso: string, locale?: string): string {
     month: 'short',
   }).format(isoToLocalDate(iso))
 }
+
+/** `"2026-12-12"` → `"Saturday"`. */
+export function formatIsoWeekday(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), { weekday: 'long' }).format(
+    isoToLocalDate(iso),
+  )
+}
+
+/** `"2026-12-12"` → `"December 12"`, for a day that comes back every year. */
+export function formatIsoYearDay(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale ?? currentLocale(), {
+    day: 'numeric',
+    month: 'long',
+  }).format(isoToLocalDate(iso))
+}
