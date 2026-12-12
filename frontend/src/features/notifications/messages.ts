@@ -1,0 +1,106 @@
+import type { Translation } from '@/i18n/types'
+
+const en = {
+  title: 'Notifications',
+  bell: (unread: number) =>
+    unread === 0 ? 'Notifications' : `Notifications, ${String(unread)} unread`,
+  markAllRead: 'Mark all as read',
+  markAllFailed: 'Could not mark them as read. Please try again.',
+  unread: 'Unread',
+  loading: 'Loading notifications',
+  loadFailed: 'Could not load your notifications.',
+  empty: 'No notifications yet. Budget limits and due payments will show up here.',
+  showOlder: 'Show older',
+  titles: {
+    budget_almost_used: (category: string) => `Budget almost used: ${category}`,
+    budget_limit_reached: (category: string) => `Budget limit reached: ${category}`,
+    budget_exceeded: (category: string) => `Budget exceeded: ${category}`,
+    payment_due: (name: string) => `Payment due: ${name}`,
+    payment_posted: (name: string) => `Payment added: ${name}`,
+    subscription_summary: (month: string) => `Your subscriptions in ${month}`,
+  },
+  bodies: {
+    budget_almost_used: (spent: string, limit: string, month: string) =>
+      `You have spent ${spent} of your ${limit} limit for ${month}.`,
+    budget_limit_reached: (limit: string, month: string) =>
+      `You have spent exactly your ${limit} limit for ${month}.`,
+    budget_exceeded: (spent: string, limit: string, month: string, over: string) =>
+      `You have spent ${spent} in ${month}. That is ${over} over your ${limit} limit.`,
+    payment_due: (amount: string, date: string) =>
+      `${amount} is due on ${date}. Once it is done, mark it as paid.`,
+    payment_posted: (amount: string, date: string) =>
+      `The ${amount} payment due on ${date} was added to your transactions automatically.`,
+    subscription_summary: (amount: string, month: string) =>
+      `You spent ${amount} on subscriptions in ${month}.`,
+  },
+  links: {
+    budget: 'Go to the budget',
+    recurring: 'Go to recurring payments',
+    subscriptions: 'Go to subscriptions',
+  },
+  page: {
+    loading: 'Loading the notification',
+    loadFailed: 'Could not load this notification.',
+    goneTitle: 'Notification not found',
+    goneDescription: 'It may have been deleted.',
+    delete: 'Delete notification',
+    deletedToast: 'Notification deleted.',
+  },
+  confirm: {
+    title: 'Are you sure?',
+    description: 'This notification will be deleted. This can’t be undone.',
+  },
+}
+
+const tr: Translation<typeof en> = {
+  title: 'Bildirimler',
+  bell: (unread) => (unread === 0 ? 'Bildirimler' : `Bildirimler, ${String(unread)} okunmamış`),
+  markAllRead: 'Tümünü okundu işaretle',
+  markAllFailed: 'Okundu olarak işaretlenemedi. Lütfen tekrar dene.',
+  unread: 'Okunmadı',
+  loading: 'Bildirimler yükleniyor',
+  loadFailed: 'Bildirimlerin yüklenemedi.',
+  empty: 'Henüz bildirim yok. Bütçe sınırların ve günü gelen ödemeler burada görünecek.',
+  showOlder: 'Daha eskileri göster',
+  titles: {
+    budget_almost_used: (category) => `Bütçe dolmak üzere: ${category}`,
+    budget_limit_reached: (category) => `Bütçe sınırındasın: ${category}`,
+    budget_exceeded: (category) => `Bütçe aşıldı: ${category}`,
+    payment_due: (name) => `Ödeme günü geldi: ${name}`,
+    payment_posted: (name) => `Ödeme kaydedildi: ${name}`,
+    subscription_summary: (month) => `Abonelik özetin: ${month}`,
+  },
+  bodies: {
+    budget_almost_used: (spent, limit, month) =>
+      `${month} için belirlediğin sınır ${limit}. Şu ana kadar ${spent} harcadın.`,
+    budget_limit_reached: (limit, month) =>
+      `${month} için belirlediğin ${limit} sınırına tam olarak ulaştın.`,
+    budget_exceeded: (spent, limit, month, over) =>
+      `${month} için belirlediğin sınır ${limit}, harcaman ${spent}. Sınırı ${over} aştın.`,
+    payment_due: (amount, date) =>
+      `Tutar: ${amount}, tarih: ${date}. Ödeme yapıldıysa ödendi olarak işaretle.`,
+    payment_posted: (amount, date) =>
+      `${date} tarihli ${amount} tutarındaki ödeme işlemlerine otomatik olarak eklendi.`,
+    subscription_summary: (amount, month) =>
+      `${month} döneminde aboneliklere toplam ${amount} harcadın.`,
+  },
+  links: {
+    budget: 'Bütçeye git',
+    recurring: 'Düzenli ödemelere git',
+    subscriptions: 'Aboneliklere git',
+  },
+  page: {
+    loading: 'Bildirim yükleniyor',
+    loadFailed: 'Bu bildirim yüklenemedi.',
+    goneTitle: 'Bildirim bulunamadı',
+    goneDescription: 'Silinmiş olabilir.',
+    delete: 'Bildirimi sil',
+    deletedToast: 'Bildirim silindi.',
+  },
+  confirm: {
+    title: 'Emin misin?',
+    description: 'Bu bildirim silinecek. Bu işlem geri alınamaz.',
+  },
+}
+
+export const notificationsMessages = { en, tr }

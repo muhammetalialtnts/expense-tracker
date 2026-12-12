@@ -29,7 +29,7 @@ async def count_unread(session: AsyncSession, user: User, clock: Clock) -> int:
     return await repository.count_unread(session, user.id)
 
 
-async def _get_or_404(
+async def get_notification(
     session: AsyncSession, user: User, notification_id: uuid.UUID
 ) -> Notification:
     notification = await repository.get_notification(session, user.id, notification_id)
@@ -41,7 +41,7 @@ async def _get_or_404(
 async def mark_read(
     session: AsyncSession, user: User, clock: Clock, notification_id: uuid.UUID
 ) -> Notification:
-    notification = await _get_or_404(session, user, notification_id)
+    notification = await get_notification(session, user, notification_id)
     if notification.read_at is None:
         notification.read_at = clock.now()
         await session.flush()
@@ -55,7 +55,7 @@ async def mark_all_read(session: AsyncSession, user: User, clock: Clock) -> None
 async def delete_notification(
     session: AsyncSession, user: User, clock: Clock, notification_id: uuid.UUID
 ) -> None:
-    notification = await _get_or_404(session, user, notification_id)
+    notification = await get_notification(session, user, notification_id)
     await delete_notifications(session, user, clock, [notification.id])
 
 

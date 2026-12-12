@@ -278,6 +278,14 @@ async def test_unread_count_finds_new_events_by_itself(ada: AsyncClient, book: B
     assert await unread_count(ada) == 1
 
 
+async def test_get_one_leaves_it_unread(ada: AsyncClient, two_notifications: list[str]) -> None:
+    response = await ada.get(f"{NOTIFICATIONS}/{two_notifications[1]}")
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["kind"] == "budget_exceeded"
+    assert await unread_count(ada) == len(two_notifications)
+
+
 async def test_mark_one_read(
     ada: AsyncClient, two_notifications: list[str], clock: FrozenClock
 ) -> None:
@@ -339,7 +347,7 @@ async def test_another_users_notifications_are_out_of_reach(
 
     assert await get_notifications(bob) == []
     assert await unread_count(bob) == 0
-    for response in (await bob.post(f"{url}/read"), await bob.delete(url)):
+    for response in (await bob.get(url), await bob.post(f"{url}/read"), await bob.delete(url)):
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert response.json()["error"]["code"] == "NOTIFICATION_NOT_FOUND"
     await bob.post(f"{NOTIFICATIONS}/read-all")
@@ -355,6 +363,7 @@ async def test_another_users_notifications_are_out_of_reach(
         ("GET", "/unread-count"),
         ("POST", "/read-all"),
         ("POST", "/delete"),
+        ("GET", f"/{uuid.uuid4()}"),
         ("POST", f"/{uuid.uuid4()}/read"),
         ("DELETE", f"/{uuid.uuid4()}"),
     ],

@@ -319,10 +319,11 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-072, T-073, T-074.
     monthly summary of what was spent on subscriptions. The same event notifies only once.
   - List, unread count, mark as read, delete one, delete selected.
 
-- [ ] **T-079 Frontend: notifications page**
+- [x] **T-079 Frontend: notification bell and page**
   - Depends on: T-078
-  - "Notifications" in the sidebar with an unread count. Read notifications look faded. Select one,
-    several or all, and delete them. Each links to the budget or payment it is about.
+  - A bell left of the profile menu with the unread count in red. It opens a small box with the
+    notifications (read ones faded) and "Mark all as read". A notification opens on its own page, which
+    marks it as read, links to its budget or payment, and can delete it after confirming.
 
 - [x] **T-080 Clearer recurring payment form**
   - Depends on: T-034

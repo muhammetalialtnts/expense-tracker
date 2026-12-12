@@ -516,7 +516,8 @@ Important constraints:
 
 ## Notifications (`app/modules/notifications/`)
 
-- `GET /notifications` (paginated, newest first), `GET /notifications/unread-count` → `{unread_count}`,
+- `GET /notifications` (paginated, newest first), `GET /notifications/{id}` (leaves it unread),
+  `GET /notifications/unread-count` → `{unread_count}`,
   `POST /notifications/{id}/read`, `POST /notifications/read-all`, `DELETE /notifications/{id}` and
   `POST /notifications/delete` with `{ids}` (1–100; unknown ids are ignored). Another user's
   notification → `404 NOTIFICATION_NOT_FOUND`.
@@ -533,6 +534,11 @@ Important constraints:
   - `subscription_summary`: last month's payments of subscriptions, one per currency, if there were any.
 - **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
+- Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and
+  opens the list in a popover; `/notifications/:notificationId` shows one, marks it as read and can
+  delete it. It has no sidebar item, so it is added to `routes.tsx` directly. `notification-display.ts`
+  turns a notification into text and a link. The count is refetched every minute and after every
+  successful mutation in the app, because any change to money or payments can cause a notification.
 
 ## Budgets
 
