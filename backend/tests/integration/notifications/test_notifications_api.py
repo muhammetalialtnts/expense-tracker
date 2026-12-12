@@ -215,6 +215,152 @@ async def test_an_automatic_payment_notifies_once_it_is_posted(
     assert found["recurring_payment_id"] == payment["id"]
 
 
+# --- subscription renewal reminders ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("start_date", "expected"),
+    [
+        ("2026-01-19", []),  # 4 days: too early
+        ("2026-01-18", ["subscription_renewal"]),  # 3 days
+        ("2026-01-17", ["subscription_renewal"]),
+        ("2026-01-16", ["subscription_renewal"]),  # 1 day
+        ("2026-01-15", []),  # the due day: payment_due takes over
+    ],
+)
+async def test_a_subscription_reminds_one_to_three_days_before_it_renews(
+    ada: AsyncClient, book: Book, start_date: str, expected: list[str]
+) -> None:
+    await subscribe(ada, book.bank, start_date=start_date)
+
+    found = await kinds(ada)
+
+    # On the due day the unpaid subscription is due instead.
+    assert found == (["payment_due"] if start_date == TODAY else expected)
+
+
+async def test_a_renewal_reminder_has_the_facts(ada: AsyncClient, book: Book) -> None:
+    subscription = await subscribe(ada, book.bank, start_date="2026-01-17")
+
+    [found] = await get_notifications(ada)
+
+    assert found["kind"] == "subscription_renewal"
+    assert found["recurring_payment_id"] == subscription["id"]
+    assert (found["subject"], found["amount_minor"], found["currency"]) == (
+        "Cinema club",
+        1500,
+        "USD",
+    )
+    assert (found["event_date"], found["limit_minor"], found["read_at"]) == (
+        "2026-01-17",
+        None,
+        None,
+    )
+
+
+async def test_the_reminder_counts_days_across_a_month_end(
+    ada: AsyncClient, book: Book, clock: FrozenClock
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-02-02")
+    clock.advance(timedelta(days=15))  # 2026-01-30: 3 days to go
+    assert await kinds(ada) == ["subscription_renewal"]
+
+
+async def test_the_reminder_follows_the_users_own_day(
+    ada: AsyncClient, book: Book, clock: FrozenClock
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-01-19")
+    clock.advance(timedelta(hours=10))  # 22:00 UTC, already the 16th in Istanbul
+    assert await kinds(ada) == []
+
+    response = await ada.patch("/api/v1/me", json={"timezone": "Europe/Istanbul"})
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    assert await kinds(ada) == ["subscription_renewal"]
+
+
+async def test_paused_ended_and_plain_payments_do_not_remind(ada: AsyncClient, book: Book) -> None:
+    soon = "2026-01-17"
+    paused = await subscribe(ada, book.bank, start_date=soon)
+    await ada.post(f"{RECURRING}/{paused['id']}/pause")
+    ended = await subscribe(ada, book.bank, start_date=soon)
+    await ada.patch(f"{RECURRING}/{ended['id']}", json={"end_date": soon})
+    await pay(ada, ended["id"])  # its last payment: nothing is due any more
+    await make_payment(ada, book, auto_post=False, start_date=soon)
+
+    assert await kinds(ada) == []
+
+
+async def test_an_automatic_subscription_reminds_before_it_is_posted(
+    ada: AsyncClient, book: Book, db_session: AsyncSession, clock: FrozenClock
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-01-17", auto_post=True)
+    assert await kinds(ada) == ["subscription_renewal"]
+
+    clock.advance(timedelta(days=2))
+    await post_due_payments(db_session, clock)
+    await db_session.commit()
+
+    assert await kinds(ada) == ["payment_posted", "subscription_renewal"]
+
+
+async def test_a_reminder_comes_once_also_after_it_is_deleted(
+    ada: AsyncClient, book: Book, clock: FrozenClock
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-01-17")
+    [found] = await get_notifications(ada)
+    await ada.post(f"{NOTIFICATIONS}/{found['id']}/read")
+    assert await kinds(ada) == ["subscription_renewal"]
+    assert await unread_count(ada) == 0
+
+    await ada.delete(f"{NOTIFICATIONS}/{found['id']}")
+    clock.advance(timedelta(days=1))
+
+    assert await kinds(ada) == []
+
+
+async def test_the_next_renewal_reminds_again(
+    ada: AsyncClient, book: Book, clock: FrozenClock
+) -> None:
+    subscription = await subscribe(ada, book.bank, start_date="2026-01-17", frequency="weekly")
+    await get_notifications(ada)
+    clock.advance(timedelta(days=2))
+    await pay(ada, subscription["id"])  # next renewal: 2026-01-24
+
+    clock.advance(timedelta(days=4))  # 2026-01-21
+
+    found = await get_notifications(ada)
+    assert [(item["kind"], item["event_date"]) for item in found] == [
+        ("subscription_renewal", "2026-01-24"),
+        ("subscription_renewal", "2026-01-17"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("frequency", "interval", "expected"),
+    [
+        ("daily", 1, []),
+        ("daily", 3, []),
+        ("daily", 4, ["subscription_renewal"]),
+        ("weekly", 1, ["subscription_renewal"]),
+    ],
+)
+async def test_short_schedules_do_not_remind_for_every_occurrence(
+    ada: AsyncClient, book: Book, frequency: str, interval: int, expected: list[str]
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-01-17", frequency=frequency, interval=interval)
+
+    assert await kinds(ada) == expected
+
+
+async def test_another_users_subscriptions_do_not_remind(
+    ada: AsyncClient, bob: AsyncClient, book: Book
+) -> None:
+    await subscribe(ada, book.bank, start_date="2026-01-17")
+
+    assert await kinds(bob) == []
+
+
 # --- monthly subscription summary ------------------------------------------------------------
 
 

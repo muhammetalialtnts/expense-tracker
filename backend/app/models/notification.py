@@ -29,6 +29,7 @@ class NotificationKind(StrEnum):
     PAYMENT_DUE = "payment_due"
     PAYMENT_POSTED = "payment_posted"
     SUBSCRIPTION_SUMMARY = "subscription_summary"
+    SUBSCRIPTION_RENEWAL = "subscription_renewal"
 
 
 class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
