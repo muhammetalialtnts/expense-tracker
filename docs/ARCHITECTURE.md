@@ -465,7 +465,8 @@ Important constraints:
 - A subscription is a recurring payment with `is_subscription = true`. `catalogue_service_id` and
   `catalogue_plan_id` say which catalogue plan it is, and are both `null` for a service of the user's own.
 - `catalogue.py` holds the services, plans and prices in Turkey (TRY), in English and Turkish where a
-  name differs. Prices are typed in from the services' own websites and dated with `prices_checked_on`;
+  name differs. Prices are typed in from the services' own websites (or their Turkish App
+  Store page when the website has no price in lira) and dated with `prices_checked_on`;
   nothing is fetched at run time. A price that could not be confirmed is `None`. **To update prices:**
   check the page named above each service, change `amount_minor` and the date. Never change or reuse an
   id, because payments store them.

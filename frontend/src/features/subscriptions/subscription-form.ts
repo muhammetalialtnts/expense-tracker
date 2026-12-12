@@ -25,6 +25,8 @@ export const SUBSCRIPTION_CATEGORIES = [
   'gaming',
   'cloud',
   'ai',
+  'education',
+  'productivity',
   'other',
 ] as const satisfies readonly SubscriptionCategoryKey[]
 

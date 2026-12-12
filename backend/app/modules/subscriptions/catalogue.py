@@ -1,6 +1,7 @@
 """Subscription services people can pick from, with their plans and prices in Turkey.
 
-Prices are typed in by hand from each service's own website and dated with `prices_checked_on`;
+Prices are typed in by hand from each service's own website, or its page on the Turkish App Store
+where the website shows no price in lira, and dated with `prices_checked_on`;
 the app never fetches them. `amount_minor` is `None` when the service's own price in lira could not
 be confirmed: the user enters what they pay. Ids are stored on recurring payments, so never
 change or reuse one.
@@ -38,6 +39,8 @@ class SubscriptionCategory(StrEnum):
     GAMING = "gaming"
     CLOUD = "cloud"
     AI = "ai"
+    EDUCATION = "education"
+    PRODUCTIVITY = "productivity"
     OTHER = "other"
 
 
@@ -65,6 +68,12 @@ CATEGORY_TEMPLATES: dict[SubscriptionCategory, CategoryTemplate] = {
     ),
     SubscriptionCategory.AI: CategoryTemplate(
         LocalizedName("AI tools", "Yapay zekâ"), "#14b8a6", "sparkles"
+    ),
+    SubscriptionCategory.EDUCATION: CategoryTemplate(
+        LocalizedName("Education and books", "Eğitim ve kitap"), "#f97316", "graduation-cap"
+    ),
+    SubscriptionCategory.PRODUCTIVITY: CategoryTemplate(
+        LocalizedName("Work and design", "Ofis ve tasarım"), "#8b5cf6", "briefcase"
     ),
     # The default category every user starts with (`categories/defaults.py`).
     SubscriptionCategory.OTHER: CategoryTemplate(
@@ -155,14 +164,14 @@ CATALOGUE: tuple[Service, ...] = (
             Plan("premium", LocalizedName("Premium", "Özel"), 34_990),
         ),
     ),
-    # Amazon's own page could not be read, so the price is left to the user.
+    # Given by the owner: Amazon's own page could not be read.
     Service(
         "amazon-prime",
-        "Amazon Prime",
+        "Amazon Prime Video",
         SubscriptionCategory.STREAMING,
         "#00688d",
         _CHECKED_2026_12_12,
-        (Plan("monthly", LocalizedName("Monthly", "Aylık"), None),),
+        (Plan("monthly", LocalizedName("Monthly", "Aylık"), 9_990),),
     ),
     # www.youtube.com/premium
     Service(
@@ -176,6 +185,79 @@ CATALOGUE: tuple[Service, ...] = (
             Plan("family", _FAMILY, 23_999),
             Plan("student", _STUDENT, 7_999),
             Plan("lite", _same("Lite"), 7_999),
+        ),
+    ),
+    # mubi.com/tr/tr/memberships
+    Service(
+        "mubi",
+        "MUBI",
+        SubscriptionCategory.STREAMING,
+        "#1e3a8a",
+        _CHECKED_2026_12_12,
+        (
+            Plan("monthly", LocalizedName("Monthly", "Aylık"), 22_900),
+            Plan("yearly", LocalizedName("Yearly", "Yıllık"), 198_000, Frequency.YEARLY),
+        ),
+    ),
+    # apps.apple.com/tr/app/id1516180910 (the website only shows an offer for new members)
+    Service(
+        "gain",
+        "GAİN",
+        SubscriptionCategory.STREAMING,
+        "#9f1239",
+        _CHECKED_2026_12_12,
+        (Plan("monthly", LocalizedName("Monthly", "Aylık"), 24_900),),
+    ),
+    # www.todtv.com.tr/sinirsiz-eglence and /sinirsiz-spor: the plans paid by the month
+    Service(
+        "tod",
+        "TOD",
+        SubscriptionCategory.STREAMING,
+        "#6d28d9",
+        _CHECKED_2026_12_12,
+        (
+            Plan("entertainment", LocalizedName("Entertainment", "Eğlence"), 16_900),
+            Plan("sports-world", LocalizedName("Sports World", "Spor Dünyası"), 35_000),
+            Plan("super-lig", LocalizedName("Süper Lig", "Süper Lig"), 159_000),
+        ),
+    ),
+    # The price is only shown to people who sign up.
+    Service(
+        "exxen",
+        "Exxen",
+        SubscriptionCategory.STREAMING,
+        "#a16207",
+        _CHECKED_2026_12_12,
+        (
+            Plan("with-ads", LocalizedName("With ads", "Reklamlı"), None),
+            Plan("ad-free", LocalizedName("Ad-free", "Reklamsız"), None),
+        ),
+    ),
+    # apps.apple.com/tr/app/id1668441657
+    Service(
+        "tabii",
+        "tabii",
+        SubscriptionCategory.STREAMING,
+        "#047857",
+        _CHECKED_2026_12_12,
+        (Plan("premium", _same("Premium"), 9_900),),
+    ),
+    # apps.apple.com/tr/app/id329913454
+    Service(
+        "crunchyroll",
+        "Crunchyroll",
+        SubscriptionCategory.STREAMING,
+        "#c2410c",
+        _CHECKED_2026_12_12,
+        (
+            Plan("fan", _same("Fan"), 6_990),
+            Plan("mega-fan", _same("Mega Fan"), 8_990),
+            Plan(
+                "mega-fan-yearly",
+                LocalizedName("Mega Fan, yearly", "Mega Fan, yıllık"),
+                74_900,
+                Frequency.YEARLY,
+            ),
         ),
     ),
     # www.spotify.com/tr-tr/premium
@@ -278,7 +360,7 @@ CATALOGUE: tuple[Service, ...] = (
             Plan("ai-pro-5-tb", _same("AI Pro (5 TB)"), 86_999),
         ),
     ),
-    # chatgpt.com/tr-TR/pricing lists prices in US dollars only.
+    # apps.apple.com/tr/app/id6448311069 (the website charges in US dollars)
     Service(
         "chatgpt",
         "ChatGPT",
@@ -286,9 +368,92 @@ CATALOGUE: tuple[Service, ...] = (
         "#0f766e",
         _CHECKED_2026_12_12,
         (
-            Plan("go", _same("Go"), None),
-            Plan("plus", _same("Plus"), None),
-            Plan("pro", _same("Pro"), None),
+            Plan("go", _same("Go"), 24_999),
+            Plan("plus", _same("Plus"), 99_999),
+            Plan("pro-100", _same("Pro 100"), 529_999),
+            Plan("pro-200", _same("Pro 200"), 999_999),
+        ),
+    ),
+    # apps.apple.com/tr/app/id6473753684 (the website charges in US dollars)
+    Service(
+        "claude",
+        "Claude",
+        SubscriptionCategory.AI,
+        "#b04a2f",
+        _CHECKED_2026_12_12,
+        (
+            Plan("pro", _same("Pro"), 99_999),
+            Plan("max", _same("Max"), 699_999),
+            Plan("ultra", _same("Ultra"), 1_299_999),
+            Plan(
+                "pro-yearly",
+                LocalizedName("Pro, yearly", "Pro, yıllık"),
+                1_199_999,
+                Frequency.YEARLY,
+            ),
+        ),
+    ),
+    # The App Store lists several prices without saying which plan each one is for.
+    Service(
+        "duolingo",
+        "Duolingo",
+        SubscriptionCategory.EDUCATION,
+        "#3f7d00",
+        _CHECKED_2026_12_12,
+        (
+            Plan("super", _same("Super"), None),
+            Plan("super-family", LocalizedName("Super Family", "Super Aile"), None),
+        ),
+    ),
+    # www.storytel.com/tr/subscriptions (the regular price, not the offer for new members)
+    Service(
+        "storytel",
+        "Storytel",
+        SubscriptionCategory.EDUCATION,
+        "#b93815",
+        _CHECKED_2026_12_12,
+        (
+            Plan("unlimited", LocalizedName("Unlimited", "Sınırsız"), 32_999),
+            Plan("family-2", LocalizedName("Family (2 accounts)", "Aile (2 hesap)"), 49_999),
+            Plan("family-3", LocalizedName("Family (3 accounts)", "Aile (3 hesap)"), 62_699),
+        ),
+    ),
+    # www.microsoft.com/tr-tr/microsoft-365/buy/compare-all-microsoft-365-products
+    Service(
+        "microsoft-365",
+        "Microsoft 365",
+        SubscriptionCategory.PRODUCTIVITY,
+        "#1d4ed8",
+        _CHECKED_2026_12_12,
+        (
+            Plan("personal", _INDIVIDUAL, 32_999),
+            Plan("family", _FAMILY, 40_999),
+            Plan(
+                "personal-yearly",
+                LocalizedName("Individual, yearly", "Bireysel, yıllık"),
+                329_999,
+                Frequency.YEARLY,
+            ),
+            Plan(
+                "family-yearly",
+                LocalizedName("Family, yearly", "Aile, yıllık"),
+                409_999,
+                Frequency.YEARLY,
+            ),
+        ),
+    ),
+    # www.canva.com/tr_tr/pricing
+    Service(
+        "canva",
+        "Canva",
+        SubscriptionCategory.PRODUCTIVITY,
+        "#7e22ce",
+        _CHECKED_2026_12_12,
+        (
+            Plan("pro", _same("Pro"), 24_000),
+            Plan(
+                "pro-yearly", LocalizedName("Pro, yearly", "Pro, yıllık"), 192_000, Frequency.YEARLY
+            ),
         ),
     ),
 )

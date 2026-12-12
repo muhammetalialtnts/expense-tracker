@@ -1300,7 +1300,7 @@ export interface components {
          * SubscriptionCategory
          * @enum {string}
          */
-        SubscriptionCategory: "streaming" | "music" | "gaming" | "cloud" | "ai" | "other";
+        SubscriptionCategory: "streaming" | "music" | "gaming" | "cloud" | "ai" | "education" | "productivity" | "other";
         /**
          * SubscriptionCategoryRead
          * @description The expense category subscriptions of this kind go to.
