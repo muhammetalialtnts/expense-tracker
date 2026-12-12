@@ -10,14 +10,17 @@ import { FieldGroup } from '@/components/ui/field'
 import { useRegisterMutation } from '../api'
 import { applyServerErrors } from '../form-errors'
 import { PASSWORD_MIN_LENGTH, type RegisterFormValues, registerSchema } from '../schemas'
-import { useMessages } from '@/i18n/language-context'
+import { useLanguage } from '@/i18n/language-context'
 
 const REGISTER_FIELDS = ['name', 'email', 'password'] as const
 
 /** Registering also signs the user in; `GuestOnly` then moves on to the intended page. */
 export function RegisterForm() {
   const register = useRegisterMutation()
-  const { auth } = useMessages()
+  const {
+    language,
+    messages: { auth },
+  } = useLanguage()
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: '', password: '' },
@@ -26,7 +29,7 @@ export function RegisterForm() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      const user = await register.mutateAsync(values)
+      const user = await register.mutateAsync({ ...values, language })
       toast.success(auth.register.welcome(user.name))
     } catch (error) {
       applyServerErrors(form.setError, error, REGISTER_FIELDS)

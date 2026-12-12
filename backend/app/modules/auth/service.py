@@ -49,7 +49,7 @@ async def register(
         password_hash=hash_password(data.password),
         name=data.name,
     )
-    await categories.create_default_categories(session, user.id)
+    await categories.create_default_categories(session, user.id, data.language)
     return await _start_session(session, user, now, ttl)
 
 

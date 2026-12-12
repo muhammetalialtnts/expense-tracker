@@ -276,7 +276,7 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
     renewals, most expensive subscriptions. Agree with the owner which finance pages move to the
     background (decided: none, the menu stays as it is).
 
-- [ ] **T-072 Default categories in the user's language**
+- [x] **T-072 Default categories in the user's language**
   - Depends on: T-070
   - Sign-up creates the default categories, including the subscription ones, in the chosen language.
 

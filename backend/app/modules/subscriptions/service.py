@@ -3,6 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
+from app.domain.localization import Language
 from app.models import Category, CategoryKind, RecurringPayment, RecurringType, User
 from app.modules.categories import repository as categories
 from app.modules.categories import service as categories_service
@@ -11,7 +12,6 @@ from app.modules.recurring import service as recurring
 from app.modules.recurring.schemas import RecurringPaymentCreate
 from app.modules.subscriptions.catalogue import (
     CATEGORY_TEMPLATES,
-    Language,
     Service,
     SubscriptionCategory,
     find_plan,

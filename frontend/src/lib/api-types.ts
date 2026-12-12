@@ -1568,6 +1568,11 @@ export interface components {
             password: string;
             /** Name */
             name: string;
+            /**
+             * @description Language of the default category names created at sign-up.
+             * @default en
+             */
+            language: components["schemas"]["Language"];
         };
         /** ServiceRead */
         ServiceRead: {
