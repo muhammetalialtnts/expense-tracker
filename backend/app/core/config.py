@@ -54,6 +54,14 @@ class Settings(BaseSettings):
     # Key for the central bank's exchange rates (EVDS). Without one no rates are fetched.
     evds_api_key: SecretStr | None = None
 
+    # Key for Google Gemini. Without one the AI features are off for everyone.
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Stored vectors belong to the model that made them: changing it means embedding again.
+    gemini_embedding_model: str = "gemini-embedding-2"
+    # Questions, receipts and so on that one user may use AI for per day.
+    ai_daily_limit: int = Field(default=50, ge=1)
+
     # Private folder for receipt files. It is never served as static files; only the API reads it,
     # for the owner. Relative paths are relative to where the API is started (`backend/`).
     receipts_dir: Path = BACKEND_DIR / "var" / "receipts"

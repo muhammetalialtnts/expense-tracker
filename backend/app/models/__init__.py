@@ -1,6 +1,7 @@
 """ORM models. Import every model module here so Alembic autogenerate sees all tables."""
 
 from app.models.account import Account, AccountType
+from app.models.ai_usage import AiUsage
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
@@ -25,6 +26,7 @@ from app.models.user_session import UserSession
 __all__ = [
     "Account",
     "AccountType",
+    "AiUsage",
     "Base",
     "Budget",
     "Category",

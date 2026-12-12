@@ -34,6 +34,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), default=None
     )
 
+    # When the user agreed to AI features, which send data to the provider. Null: they are off.
+    ai_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    @property
+    def has_ai_enabled(self) -> bool:
+        return self.ai_enabled_at is not None
+
     @property
     def needs_setup(self) -> bool:
         return self.setup_completed_at is None

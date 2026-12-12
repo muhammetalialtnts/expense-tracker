@@ -20,6 +20,8 @@ from app.jobs.scheduler import (
     create_scheduler,
 )
 from app.modules.accounts.router import router as accounts_router
+from app.modules.ai.gemini import GeminiClient
+from app.modules.ai.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
@@ -68,7 +70,20 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     scheduler.start()
     yield
     scheduler.shutdown(wait=False)
+    if isinstance(app.state.ai_client, GeminiClient):
+        await app.state.ai_client.aclose()
     await app.state.engine.dispose()
+
+
+def _create_ai_client(settings: Settings) -> GeminiClient | None:
+    # An empty GEMINI_API_KEY in .env means "no key" too.
+    if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+        return None
+    return GeminiClient(
+        api_key=settings.gemini_api_key.get_secret_value(),
+        model=settings.gemini_model,
+        embedding_model=settings.gemini_embedding_model,
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -90,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = create_session_factory(engine)
     app.state.clock = SystemClock()
     app.state.receipt_store = ReceiptStore(settings.receipts_dir)
+    app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
         max_attempts=settings.auth_rate_limit_attempts,
         window=settings.auth_rate_limit_window,
@@ -126,6 +142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
     app.include_router(goals_router, prefix=API_V1_PREFIX)
     app.include_router(households_router, prefix=API_V1_PREFIX)
+    app.include_router(ai_router, prefix=API_V1_PREFIX)
     return app
 
 
