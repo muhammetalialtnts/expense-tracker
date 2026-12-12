@@ -203,6 +203,14 @@ Important constraints:
   ("Toggle navigation"). Picking a page closes it, and focus goes back to the trigger (the sheet
   has no Radix trigger of its own, so `NavigationTrigger` restores focus itself).
 
+### Rate bar in the frontend (`src/features/exchange-rates/`)
+
+- `RateBar` above the header scrolls the newest rates slowly (CSS `animate-marquee`, two copies of the
+  list, the second hidden from screen readers). It pauses under the mouse, and with "reduce motion" it
+  stands still and can be scrolled by hand. While loading, on errors and without rates there is no bar.
+- Its close button and the switch in Settings share `rate-bar-preference.ts` (`localStorage`
+  `expense-tracker-rate-bar`, shown by default, per browser). While hidden, no rates are requested.
+
 ### Languages in the frontend (`src/i18n/`)
 
 - English and Turkish. The choice is per browser (`localStorage`, like the theme) and is not sent to
@@ -536,6 +544,8 @@ Important constraints:
 - Such a response has `conversion: {rate_date, missing_currencies}` (`null` otherwise): the day of the
   newest rate, and the currencies that were left out because a rate is missing. Amounts already in the
   target currency always count.
+- `GET /exchange-rates/latest` → `{base_currency, rate_date, rates: [{currency, rate}]}`: what one unit of
+  each other currency costs in the user's default currency, as decimal strings. Empty without rates.
 
 ## Notifications (`app/modules/notifications/`)
 

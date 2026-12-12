@@ -389,6 +389,12 @@ Where a task says "agree with the owner", ask before writing code.
   - Switch the dashboard, reports and subscriptions between separate currencies and one total in the
     default currency. Converted amounts are marked as approximate, with the date of the rate.
 
+- [x] **T-092 Exchange rate bar**
+  - Depends on: T-087
+  - A slim bar at the top of every page with the newest rates in the default currency, scrolling slowly.
+  - Optional: a close button hides it, and a switch in Settings brings it back. It stands still for people
+    who prefer reduced motion and pauses under the mouse. Without rates there is no bar.
+
 - [ ] **T-089 Shared households API**
   - Depends on: T-079
   - Create a household, invite people, leave it, and split an expense between members. Show who owes
