@@ -75,6 +75,15 @@ async def list_budgets(
     )
 
 
+async def list_current_budgets(
+    session: AsyncSession, user: User, clock: Clock
+) -> list[tuple[BudgetWithUsage, str]]:
+    """All of this month's budgets with their category names, repeating ones included."""
+    this_month = current_month(user, clock)
+    await repeating.create_due_budgets(session, user, current_month=this_month)
+    return await repository.list_month_budgets(session, user.id, this_month)
+
+
 async def get_budget(session: AsyncSession, user: User, budget_id: uuid.UUID) -> BudgetWithUsage:
     found = await repository.get_budget_with_usage(session, user.id, budget_id)
     if found is None:

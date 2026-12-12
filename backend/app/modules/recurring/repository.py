@@ -4,10 +4,10 @@ recurring job's `list_due_auto_post_payments`."""
 import uuid
 from datetime import date
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import BigInteger, cast, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import RecurringPayment, RecurringStatus, User
+from app.models import EntryType, RecurringPayment, RecurringStatus, Transaction, User
 
 
 async def get_payment(
@@ -120,3 +120,25 @@ async def list_current_subscriptions(
         RecurringPayment.status != RecurringStatus.ENDED,
     )
     return list((await session.execute(statement)).scalars())
+
+
+async def sum_subscription_spending(
+    session: AsyncSession, user_id: uuid.UUID, *, start: date, end: date
+) -> list[tuple[str, int]]:
+    """What subscriptions cost per currency: their payments dated in [start, end).
+
+    Payments of a subscription that was deleted since are no longer linked to it, so not counted."""
+    statement = (
+        # SUM(bigint) is numeric in Postgres; amounts are bounded, so bigint is safe.
+        select(Transaction.currency, cast(func.sum(Transaction.amount_minor), BigInteger))
+        .join(RecurringPayment, RecurringPayment.id == Transaction.recurring_payment_id)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.type == EntryType.EXPENSE,
+            Transaction.occurred_on >= start,
+            Transaction.occurred_on < end,
+            RecurringPayment.is_subscription.is_(True),
+        )
+        .group_by(Transaction.currency)
+    )
+    return [(currency, total) for currency, total in (await session.execute(statement)).all()]

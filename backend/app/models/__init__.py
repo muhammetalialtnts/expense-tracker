@@ -4,6 +4,7 @@ from app.models.account import Account, AccountType
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
+from app.models.notification import Notification, NotificationKind
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
 from app.models.transaction import EntryType, Transaction
@@ -18,6 +19,8 @@ __all__ = [
     "Category",
     "CategoryKind",
     "EntryType",
+    "Notification",
+    "NotificationKind",
     "RecurringPayment",
     "RecurringStatus",
     "RecurringType",

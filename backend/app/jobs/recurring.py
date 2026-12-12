@@ -7,7 +7,7 @@ and takes a Postgres advisory lock, so only one process posts at a time.
 
 import logging
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.clock import Clock
 from app.domain.dates import parse_timezone, today_in
 from app.models import RecurringPayment, RecurringStatus
+from app.modules.notifications import repository as notifications
+from app.modules.notifications.events import payment_posted
 from app.modules.recurring import repository, service
 from app.modules.transactions.errors import OccurrenceAlreadyPostedError
 
@@ -44,21 +46,26 @@ class _Tally:
 
 
 async def _post_payment_until(
-    session: AsyncSession, payment: RecurringPayment, today: date, tally: _Tally
+    session: AsyncSession, payment: RecurringPayment, timezone: str, now: datetime, tally: _Tally
 ) -> None:
-    """Post each occurrence due on or before `today`, dated on its own occurrence date."""
+    """Post each occurrence due on or before today, dated on its own date, and notify the owner."""
+    today = today_in(parse_timezone(timezone), now)
+    posted = []
     while (
         payment.status is RecurringStatus.ACTIVE
         and payment.next_due_date is not None
         and payment.next_due_date <= today
     ):
+        event = payment_posted(payment, payment.next_due_date)
         try:
             await service.record_occurrence(session, payment, occurred_on=payment.next_due_date)
+            posted.append(event)
             tally.posted += 1
         except OccurrenceAlreadyPostedError:
             # Already paid (by hand, or by an earlier run that moved on): the occurrence is done.
             await service.skip_posted_occurrence(session, payment)
             tally.already_posted += 1
+    await notifications.add_new(session, payment.user_id, posted, now=now)
 
 
 async def post_due_payments(session: AsyncSession, clock: Clock) -> JobSummary:
@@ -76,8 +83,7 @@ async def post_due_payments(session: AsyncSession, clock: Clock) -> JobSummary:
         tally = _Tally()
         try:
             async with session.begin_nested():
-                today = today_in(parse_timezone(timezone), now)
-                await _post_payment_until(session, payment, today, tally)
+                await _post_payment_until(session, payment, timezone, now, tally)
         # Deliberately broad: one broken payment must not stop every other user's payments.
         # The savepoint has rolled its changes back and the error is logged with its traceback.
         except Exception:

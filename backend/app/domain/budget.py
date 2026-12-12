@@ -1,8 +1,16 @@
 """How much of a monthly budget is used. Pure integer arithmetic on minor units."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 PERCENT = 100
+ALMOST_USED_PERCENT = 80
+
+
+class BudgetLevel(StrEnum):
+    ALMOST_USED = "almost_used"
+    LIMIT_REACHED = "limit_reached"
+    EXCEEDED = "exceeded"
 
 
 @dataclass(frozen=True)
@@ -30,3 +38,14 @@ def budget_progress(
         remaining_minor=available - spent_minor,
         percent_used=spent_minor * PERCENT // available,
     )
+
+
+def budget_level(*, available_minor: int, spent_minor: int) -> BudgetLevel | None:
+    """How close spending is to the limit; `None` while less than 80% is used."""
+    if spent_minor > available_minor:
+        return BudgetLevel.EXCEEDED
+    if spent_minor == available_minor:
+        return BudgetLevel.LIMIT_REACHED
+    if spent_minor * PERCENT >= available_minor * ALMOST_USED_PERCENT:
+        return BudgetLevel.ALMOST_USED
+    return None
