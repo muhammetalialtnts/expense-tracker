@@ -181,11 +181,12 @@ Important constraints:
   the sign-in pages, and sends a finished user to the dashboard. Both read the `me` cache, so there is
   no flash of the dashboard.
 - Four short steps (`setup-steps.tsx`: language, default currency, time zone, appearance), each with
-  "Step n of N", Back, Skip and Next, plus "Skip setup" to leave at once. The first step's heading
+  "Step n of N", Back, Skip and Next, plus "Skip setup" to leave at once. The step's heading
   gets focus whenever the step changes. To add a step (T-082's welcome goes first) add an entry there,
   its view in `components/step-views.tsx` and its texts under `setup.steps`.
 - The current step is the `?step=` query parameter: changing the language remounts the whole app, so
-  component state would be lost and the URL is what survives.
+  component state would be lost and the URL is what survives. The choices so far travel along in the
+  history entry's state, so a language change never puts a guess over a saved choice.
 - Next saves the shown value with `PATCH /me` (even an unchanged guess); Skip saves nothing. Language
   and appearance apply at once, like in Settings. The last step, or "Skip setup", calls
   `POST /me/setup-complete`; a failed save or finish shows an error and stays put.

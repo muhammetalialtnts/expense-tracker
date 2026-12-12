@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { FormError } from '@/components/form/form-error'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { useMessages } from '@/i18n/language-context'
 import { useCompleteSetup } from '../api'
 import { STEP_PARAM } from '../setup-paths'
 import { SETUP_STEPS, stepAt, stepIndexFromParam } from '../setup-steps'
-import type { SetupDrafts } from '../step-types'
+import { isSetupDrafts, type SetupDrafts } from '../step-types'
 import { guessForUser } from '../browser-guess'
 
 interface SetupWizardProps {
@@ -19,8 +19,9 @@ interface SetupWizardProps {
 }
 
 /**
- * One setup question at a time. The current step lives in the URL (`?step=`), because changing the
- * language remounts the whole app and component state would be lost. Finishing or skipping marks
+ * One setup question at a time. The current step lives in the URL (`?step=`) and the choices so far
+ * in its history entry, because changing the language remounts the whole app and component state
+ * would be lost: without them the guesses would replace what the user had already chosen. Finishing or skipping marks
  * the setup as done on the account; the page then sees that and moves on to the dashboard.
  */
 export function SetupWizard({ user }: SetupWizardProps) {
@@ -30,7 +31,10 @@ export function SetupWizard({ user }: SetupWizardProps) {
   const step = stepAt(index)
   const isLastStep = index === SETUP_STEPS.length - 1
 
-  const [drafts, setDrafts] = useState<SetupDrafts>(() => guessForUser(user))
+  const savedState: unknown = useLocation().state
+  const [drafts, setDrafts] = useState<SetupDrafts>(() =>
+    isSetupDrafts(savedState) ? savedState : guessForUser(user),
+  )
   const [errorMessage, setErrorMessage] = useState<string>()
   const updateProfile = useUpdateProfile()
   const completeSetup = useCompleteSetup()
@@ -43,7 +47,7 @@ export function SetupWizard({ user }: SetupWizardProps) {
 
   const goToStep = (target: number) => {
     setErrorMessage(undefined)
-    setSearchParams({ [STEP_PARAM]: stepAt(target).id })
+    setSearchParams({ [STEP_PARAM]: stepAt(target).id }, { state: drafts })
   }
 
   const finish = async () => {

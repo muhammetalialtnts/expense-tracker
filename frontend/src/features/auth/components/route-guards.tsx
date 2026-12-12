@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
-import { useAuth } from '../hooks/use-auth'
 import { SETUP_PATH } from '@/features/setup/setup-paths'
 
+import { useAuth } from '../hooks/use-auth'
 import { getReturnPath, LOGIN_PATH, toReturnState } from '../return-path'
 import { SessionError, SessionLoading } from './session-states'
 

@@ -182,6 +182,34 @@ describe('first-time setup', () => {
     expect(screen.getByText('Adım 2/4')).toBeInTheDocument()
   })
 
+  it('keeps a saved choice when the language changes afterwards', async () => {
+    const user = userEvent.setup()
+    const { patchSpy } = mockServer()
+    renderApp('/setup?step=currency')
+
+    await stepHeading('Default currency')
+    await user.click(screen.getByRole('combobox', { name: 'Default currency' }))
+    await user.click(await screen.findByRole('option', { name: /^EUR/ }))
+    await user.click(button('Next'))
+    await stepHeading('Time zone')
+    await user.click(button('Back'))
+    await stepHeading('Default currency')
+    await user.click(button('Back'))
+    await stepHeading('Language')
+    await user.click(screen.getByRole('combobox', { name: 'Language' }))
+    await user.click(await screen.findByRole('option', { name: 'Türkçe' }))
+    await stepHeading('Dil')
+    await user.click(button('İleri'))
+    await stepHeading('Varsayılan para birimi')
+
+    expect(screen.getByRole('combobox', { name: 'Varsayılan para birimi' })).toHaveTextContent(
+      'EUR',
+    )
+    await user.click(button('İleri'))
+    await stepHeading('Saat dilimi')
+    expect(patchSpy).toHaveBeenLastCalledWith(ME_URL, { body: { default_currency: 'EUR' } })
+  })
+
   it('opens the step named in the address and falls back to the first for an unknown one', async () => {
     mockServer()
     const { unmount } = renderApp('/setup?step=timezone')
