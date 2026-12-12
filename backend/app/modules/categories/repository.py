@@ -7,6 +7,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.localization import Language
 from app.models import Category, CategoryKind
 from app.modules.categories.defaults import DEFAULT_CATEGORIES
 
@@ -93,11 +94,13 @@ async def delete_category(session: AsyncSession, category: Category) -> None:
     await session.flush()
 
 
-async def create_default_categories(session: AsyncSession, user_id: uuid.UUID) -> None:
+async def create_default_categories(
+    session: AsyncSession, user_id: uuid.UUID, language: Language
+) -> None:
     session.add_all(
         Category(
             user_id=user_id,
-            name=default.name,
+            name=default.name.in_language(language),
             kind=default.kind,
             color=default.color,
             icon=default.icon,

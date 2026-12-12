@@ -5,10 +5,11 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.fields import PositiveAmountMinor
+from app.domain.localization import Language
 from app.domain.schedule import Frequency
 from app.modules.exchange_rates.schemas import ConversionRead
 from app.modules.recurring.schemas import Interval, RecurringName
-from app.modules.subscriptions.catalogue import Language, SubscriptionCategory
+from app.modules.subscriptions.catalogue import SubscriptionCategory
 
 
 class LocalizedNameRead(BaseModel):

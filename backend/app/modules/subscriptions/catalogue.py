@@ -11,26 +11,10 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
+from app.domain.localization import LocalizedName
 from app.domain.schedule import Frequency
 
 CATALOGUE_CURRENCY = "TRY"
-
-
-class Language(StrEnum):
-    EN = "en"
-    TR = "tr"
-
-
-@dataclass(frozen=True)
-class LocalizedName:
-    en: str
-    tr: str
-
-    def in_language(self, language: Language) -> str:
-        return self.tr if language is Language.TR else self.en
-
-    def all(self) -> tuple[str, ...]:
-        return (self.en, self.tr)
 
 
 class SubscriptionCategory(StrEnum):
