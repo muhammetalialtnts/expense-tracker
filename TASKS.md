@@ -348,13 +348,56 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-072, T-073, T-074.
 
 ---
 
+## Phase 9 — Bigger features
+
+Promoted from the backlog by the owner. Start after the open tasks of Phases 7 and 8, smallest first.
+Where a task says "agree with the owner", ask before writing code.
+
+- [ ] **T-084 Tags on transactions**
+  - Depends on: T-079
+  - Tags of the user's own, next to the category; a transaction can have several. Add and remove them
+    in the transaction form, filter the Transactions page by tag, and include them in the CSV export.
+  - Renaming or deleting a tag never deletes transactions.
+
+- [ ] **T-085 Savings goals**
+  - Depends on: T-079
+  - A goal has a name, a target amount, a currency and an optional target date. Show the progress and,
+    with a date, how much to save per month.
+  - Agree with the owner how money gets into a goal: linked to an account's balance, or added by hand.
+
+- [ ] **T-086 Receipt attachments**
+  - Depends on: T-079
+  - Attach photos or PDFs to a transaction, view and delete them. Limit the size and file types, and
+    check the content, not just the file name. Deleting the transaction deletes its files.
+  - Only the owner of the transaction can open a file. Agree with the owner where files are stored.
+
+- [ ] **T-087 Exchange rates API**
+  - Depends on: T-079
+  - Stored daily rates and totals converted to the user's default currency. Original amounts never
+    change, and past transactions use the rate of their own day. Rates are `Decimal`, never `float`.
+  - Works when the rate source is down or has no rate for a currency. Agree with the owner on the source.
+
+- [ ] **T-088 Frontend: view in one currency**
+  - Depends on: T-087
+  - Switch the dashboard, reports and subscriptions between separate currencies and one total in the
+    default currency. Converted amounts are marked as approximate, with the date of the rate.
+
+- [ ] **T-089 Shared households API**
+  - Depends on: T-079
+  - Create a household, invite people, leave it, and split an expense between members. Show who owes
+    whom and record when a debt is settled. Shares always add up to the exact amount.
+  - Members see only what is shared with the household. This changes the rule that every query is
+    filtered by `user_id`, so agree on the design with the owner first and test access thoroughly.
+
+- [ ] **T-090 Frontend: shared households**
+  - Depends on: T-089
+  - Manage the household and its members, split an expense in the transaction form, and see and settle
+    debts.
+
+---
+
 ## Backlog (not scheduled — the human promotes these into a phase)
 
-- Shared households / split expenses between users
-- Multi-currency with exchange rates and a base-currency view
-- Receipt attachments (file upload)
 - Email reminders for upcoming payments
-- Savings goals
-- Tags on transactions
 
 <!-- Agents: add newly discovered work here as "- T-1XX Title — one-line reason (found in T-0YY)". -->
