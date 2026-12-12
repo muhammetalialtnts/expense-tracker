@@ -270,11 +270,11 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
   - Acceptance: adding a catalogue plan creates the recurring payment, and its posted transactions
     show under the service's category in the dashboard donut.
 
-- [ ] **T-071 Subscriptions page**
+- [x] **T-071 Subscriptions page**
   - Depends on: T-070
   - Monthly total (other frequencies converted to a monthly amount), donut by category, upcoming
     renewals, most expensive subscriptions. Agree with the owner which finance pages move to the
-    background.
+    background (decided: none, the menu stays as it is).
 
 - [ ] **T-072 Default categories in the user's language**
   - Depends on: T-070
@@ -292,7 +292,7 @@ They come before the open Phase 5 and 6 tasks at the owner's request; see Phase 
 ## Phase 8 — Owner feedback
 
 Requested by the owner after using the app. Work order across Phases 7 and 8: T-075, T-076, T-077,
-T-080, T-081, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
+T-080, T-081, T-070, T-071, T-083, T-082, T-072, T-078, T-079, T-073, T-074.
 
 - [x] **T-075 Tidier sidebar**
   - Depends on: T-065
@@ -314,8 +314,9 @@ T-080, T-081, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
 
 - [ ] **T-078 Notifications API**
   - Depends on: T-077, T-032
-  - Stored notifications with a read state: budget almost used (80%), budget exceeded, payment due
-    today (subscriptions included), payment posted automatically. The same event notifies only once.
+  - Stored notifications with a read state: budget almost used (80%), budget limit reached exactly,
+    budget exceeded, payment due today (subscriptions included), payment posted automatically, and a
+    monthly summary of what was spent on subscriptions. The same event notifies only once.
   - List, unread count, mark as read, delete one, delete selected.
 
 - [ ] **T-079 Frontend: notifications page**
@@ -332,6 +333,17 @@ T-080, T-081, T-070, T-071, T-072, T-078, T-079, T-073, T-074.
   - Depends on: T-080
   - "Undo last payment" in the row menu deletes the payment's transaction and makes it due again.
     Deleting that transaction on the Transactions page offers the same.
+
+- [ ] **T-082 Introduce the app to new users**
+  - Depends on: T-071
+  - The log in and sign up pages say in one or two short paragraphs what the app is for.
+  - After signing up, a welcome message names the app, thanks the user and explains the first steps
+    (add an account, then a subscription). It shows once and can be closed.
+
+- [ ] **T-083 A more colourful look**
+  - Depends on: T-071
+  - Colours for the menu, per group, in the theme the owner picks from a few samples. Works in light and
+    dark mode with enough contrast; the current page stays recognisable without relying on colour.
 
 ---
 
