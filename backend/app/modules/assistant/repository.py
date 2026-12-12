@@ -19,7 +19,7 @@ async def find_category(
         .where(
             Category.user_id == user_id,
             Category.kind == kind,
-            func.lower(Category.name) == name.strip().lower(),
+            func.lower(Category.name) == func.lower(name.strip()),
         )
         .order_by(Category.parent_id.is_not(None), Category.created_at)
         .limit(1)
@@ -28,8 +28,14 @@ async def find_category(
 
 
 async def find_account(session: AsyncSession, user_id: uuid.UUID, name: str) -> Account | None:
-    statement = select(Account).where(
-        Account.user_id == user_id, func.lower(Account.name) == name.strip().lower()
+    """The user's account with the name (ignoring case). "Card" and "card" can both exist: the
+    exact spelling comes first."""
+    wanted = name.strip()
+    statement = (
+        select(Account)
+        .where(Account.user_id == user_id, func.lower(Account.name) == func.lower(wanted))
+        .order_by(Account.name != wanted, Account.created_at)
+        .limit(1)
     )
     return (await session.scalars(statement)).one_or_none()
 

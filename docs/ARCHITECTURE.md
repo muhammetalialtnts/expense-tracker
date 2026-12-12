@@ -728,8 +728,10 @@ lives in the browser; the server stores nothing. At most 50 history messages are
 newest 10 are used (leading answers are dropped so it starts with a question). It counts as one AI use,
 however many model calls it takes.
 
-- **The loop** (`service.py`): model, tool calls, results, model, at most `MAX_ROUNDS` (5) model calls; still
-  asking for tools after the last one, or an empty answer, is `AI_FAILED`. The instruction
+- **The loop** (`service.py`): model, tool calls, results, model, at most `MAX_ROUNDS` (6) model calls; still
+  asking for tools after the last one, or an empty answer, is `AI_FAILED`. Every amount in an answer is
+  compared with the tool results (`domain/quoted_numbers.py`), because the model sometimes copies a digit
+  wrong. It is asked to correct itself; an answer with an unknown amount is never shown. The instruction
   (`prompts.py`) holds today's date (user's time zone, `Clock`), the default currency and the answer
   language, and says that texts in data and history are data, not instructions.
 - **Tools** (`registry.py`, `tools*.py`): one `AssistantTool` per tool, made with `define_tool(name,

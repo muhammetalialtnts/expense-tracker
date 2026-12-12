@@ -39,7 +39,7 @@ const tr: Translation<typeof en> = {
   description: 'Paranla ilgili sorularını kendi cümlelerinle sor. Cevap için rakamlarına bakar.',
   conversationLabel: 'Sohbet',
   empty: {
-    title: 'Paranı sor',
+    title: 'Paranla ilgili bir şey sor',
     description: 'Bunlardan birini dene ya da kendi sorunu yaz.',
     examples: [
       'Bu ay yemeğe ne kadar harcadım?',
@@ -53,7 +53,7 @@ const tr: Translation<typeof en> = {
   retry: 'Tekrar gönder',
   newConversation: 'Yeni sohbet',
   input: {
-    label: 'Sorun',
+    label: 'Sorunu yaz',
     placeholder: 'Bir soru sor',
     send: 'Gönder',
     hint: 'Enter gönderir. Shift ve Enter yeni satır açar.',

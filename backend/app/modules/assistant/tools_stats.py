@@ -126,7 +126,10 @@ async def compare_periods(context: ToolContext, args: CompareArguments) -> JsonO
         ]
         totals = [sum(row.total_minor for row in period_rows) for period_rows in rows]
         notes = await conversion_facts(
-            context, amounts, first, start=min(first.start, second.start)
+            context,
+            amounts,
+            max(first, second, key=lambda period: period.end),
+            start=min(first.start, second.start),
         )
         if any(totals) or amounts.convert:
             results.append(

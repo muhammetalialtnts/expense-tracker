@@ -302,3 +302,16 @@ async def test_bobs_account_and_category_names_do_not_resolve_for_ada(
 
     assert "No account with that name" in result["error"]
     assert "BobSecret" not in result["error"].split("accounts:")[1]
+
+
+async def test_accounts_whose_names_differ_only_in_case_are_told_apart(
+    ready: AsyncClient, ai: FakeAi
+) -> None:
+    second = {"name": "wallet", "type": "cash", "currency": "USD"}
+    await post_json(ready, "/api/v1/accounts", second)
+
+    upper = await call_tool(ready, ai, "find_transactions", {"account": "Wallet"})
+    lower = await call_tool(ready, ai, "find_transactions", {"account": "wallet"})
+
+    assert upper["matching_transactions"] == 1
+    assert lower["matching_transactions"] == 0

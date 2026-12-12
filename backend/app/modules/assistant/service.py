@@ -1,15 +1,22 @@
 """One question to the assistant: the model asks for tools, the server runs them (read-only,
 for the signed-in user) and hands back the results, until the model answers."""
 
+import json
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
 from app.domain.dates import parse_timezone, today_in
+from app.domain.quoted_numbers import unknown_numbers
 from app.models import User
 from app.modules.ai.access import AiAccess
 from app.modules.ai.client import Message, ModelMessage, ToolResults, UserMessage
 from app.modules.ai.errors import AiFailedError
-from app.modules.assistant.prompts import CHAT_INSTRUCTIONS, LANGUAGE_NAMES
+from app.modules.assistant.prompts import (
+    CHAT_INSTRUCTIONS,
+    LANGUAGE_NAMES,
+    WRONG_NUMBERS_REQUEST,
+)
 from app.modules.assistant.registry import ToolContext, ToolRegistry
 from app.modules.assistant.schemas import (
     HISTORY_USED_MESSAGES,
@@ -18,8 +25,8 @@ from app.modules.assistant.schemas import (
     ChatRole,
 )
 
-#: Model calls for one question. Tool calls still pending after the last one are a failure.
-MAX_ROUNDS = 5
+#: Model calls for one question. Without a usable answer after the last one it has failed.
+MAX_ROUNDS = 6
 
 
 def _history_messages(history: list[ChatMessage]) -> list[Message]:
@@ -54,20 +61,24 @@ async def answer_question(
     instructions = _instructions(user, clock, data)
     messages = [*_history_messages(data.history), UserMessage(text=data.question)]
     context = ToolContext(session=session, user=user, clock=clock)
+    sources = [instructions, *(message.text for message in data.history), data.question]
     client = await access.begin()
     for _ in range(MAX_ROUNDS):
         reply = await client.generate(
             instructions=instructions, messages=messages, tools=registry.declarations()
         )
-        if not reply.tool_calls:
-            answer = reply.text.strip()
-            if not answer:
-                raise AiFailedError
-            return answer
         messages.append(reply)
-        messages.append(
-            ToolResults(
-                results=tuple([await registry.run(context, call) for call in reply.tool_calls])
-            )
-        )
+        if reply.tool_calls:
+            results = [await registry.run(context, call) for call in reply.tool_calls]
+            sources.extend(json.dumps(result.result, ensure_ascii=False) for result in results)
+            messages.append(ToolResults(results=tuple(results)))
+            continue
+        answer = reply.text.strip()
+        if not answer:
+            raise AiFailedError
+        # Models sometimes get a digit wrong while copying. A wrong amount must never be shown.
+        wrong = unknown_numbers(answer, sources)
+        if not wrong:
+            return answer
+        messages.append(UserMessage(text=WRONG_NUMBERS_REQUEST.format(numbers=", ".join(wrong))))
     raise AiFailedError

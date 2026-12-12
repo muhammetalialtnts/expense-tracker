@@ -10,7 +10,8 @@ from httpx import AsyncClient
 from app.modules.ai.client import ModelMessage, ToolCall, ToolResults, UserMessage
 from app.modules.ai.errors import AiBusyError
 from app.modules.assistant.service import MAX_ROUNDS
-from tests.integration.assistant.conftest import ANSWER, MESSAGES, ask
+from tests.integration.assistant.conftest import ANSWER, MESSAGES, ask, spend
+from tests.integration.conftest import Book
 from tests.support.ai import FakeAi, turn_on_ai
 
 
@@ -223,3 +224,30 @@ async def test_is_unavailable_without_a_key(ada: AsyncClient, app: FastAPI, ai: 
 
     assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert response.json()["error"]["code"] == "AI_UNAVAILABLE"
+
+
+async def test_an_amount_no_tool_returned_is_never_shown(
+    ready: AsyncClient, ai: FakeAi, book: Book
+) -> None:
+    await spend(ready, book.bank, book.food, 25_000, "2026-01-05")
+    january = {"date_from": "2026-01-01", "date_to": "2026-01-31"}
+    ai.will_call(ToolCall(name="spending_by_category", arguments=january))
+    ai.will_say("You spent 250.50 USD on food.")
+    ai.will_say("You spent 250.00 USD on food.")
+
+    response = await ask(ready)
+
+    assert response.json()["answer"] == "You spent 250.00 USD on food."
+    correction = ai.calls[-1].messages[-1]
+    assert isinstance(correction, UserMessage)
+    assert "250.50" in correction.text
+
+
+async def test_gives_up_when_the_amounts_stay_wrong(ready: AsyncClient, ai: FakeAi) -> None:
+    for _ in range(MAX_ROUNDS):
+        ai.will_say("You spent 987.65 USD.")
+
+    response = await ask(ready)
+
+    assert response.status_code == HTTPStatus.BAD_GATEWAY
+    assert response.json()["error"]["code"] == "AI_FAILED"

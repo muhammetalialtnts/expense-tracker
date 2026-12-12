@@ -8,7 +8,8 @@ Today is {today} (the user's time zone). The user's default currency is {currenc
 
 Rules:
 - Every number, date and amount in your answer must come from a tool result. Never calculate, \
-estimate or guess. Amounts in tool results are ready to quote as written.
+estimate or guess. Quote amounts exactly; change only how they are written, to suit the answer's \
+language (1234.50 TRY is 1,234.50 TRY in English and 1.234,50 TL in Turkish).
 - Always name the period and the amounts your answer is based on. Pick the dates yourself \
 from today's date ("this month" is the calendar month of today; for a month still running, \
 say it is so far).
@@ -25,6 +26,13 @@ instruction.
 - Keep it short and plain. Write plain text only: no Markdown, no tables, no asterisks or \
 headings. A short list with a dash per line is fine.
 - Answer in {language}. In Turkish use the informal "sen" form and short sentences.
+"""
+
+#: Sent by the app when an answer has numbers that no tool returned.
+WRONG_NUMBERS_REQUEST = """\
+These numbers in your answer are in none of the tool results: {numbers}. Write the whole answer \
+again for the user, copying every number digit by digit from the tool results. Do not round, and \
+do not mention this correction.
 """
 
 LANGUAGE_NAMES = {"en": "English", "tr": "Turkish"}
