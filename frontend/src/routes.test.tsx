@@ -26,14 +26,14 @@ describe('app shell', () => {
     }
   })
 
-  it('lists transactions, budgets and savings goals together under Spending', async () => {
+  it('lists transactions, budgets, goals and the household together under Spending', async () => {
     renderApp('/')
 
     const group = await screen.findByRole('list', { name: 'Spending' })
     const names = within(group)
       .getAllByRole('link')
       .map((link) => link.textContent)
-    expect(names).toEqual(['Transactions', 'Budgets', 'Savings goals', 'Recurring'])
+    expect(names).toEqual(['Transactions', 'Budgets', 'Savings goals', 'Household', 'Recurring'])
   })
 
   it('renders the dashboard at the root URL and marks it active', async () => {

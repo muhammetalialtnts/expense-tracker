@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -24,9 +24,14 @@ import { applyServerErrors, SERVER_ERROR_KEY } from '@/features/auth/form-errors
 import type { Category } from '@/features/categories/api'
 import { TagField } from '@/features/tags/components/tag-field'
 import { ReceiptsSection } from '@/features/receipts/components/receipts-section'
+import { splitFailureMessage } from '@/features/households/split/save-failure'
+import { SplitSection } from '@/features/households/split/split-section'
+import { useSplitEditor } from '@/features/households/split/use-split-editor'
+import { useSplitSave } from '@/features/households/split/use-split-save'
 import { ApiError } from '@/lib/api-client'
+import { parseAmountInput } from '@/lib/money'
 
-import { type Transaction, useCreateTransaction, useUpdateTransaction } from '../api'
+import type { Transaction } from '../api'
 import { TRANSACTION_TYPES } from '../transaction-filters'
 import {
   getAccountOptions,
@@ -61,11 +66,13 @@ export function TransactionFormDialog({
   categories,
   today,
 }: TransactionFormDialogProps) {
-  const isEditing = transaction !== null
+  // Once a new transaction exists, even if its split failed, saving again must edit it.
+  const [savedTransaction, setSavedTransaction] = useState<Transaction | null>(null)
+  const current = savedTransaction ?? transaction
+  const isEditing = current !== null
   const { common, transactions: text, receipts: receiptsText } = useMessages()
   const { form: formText } = text
-  const createTransaction = useCreateTransaction()
-  const updateTransaction = useUpdateTransaction()
+  const saveWithSplit = useSplitSave()
   const schema = useMemo(() => makeTransactionSchema(accounts), [accounts])
   const firstActive = accounts.find((account) => !account.is_archived)
   const form = useForm<TransactionFormValues>({
@@ -77,11 +84,23 @@ export function TransactionFormDialog({
     }),
   })
   const { isSubmitting, errors } = form.formState
-  const [type, accountId] = useWatch({ control: form.control, name: ['type', 'account_id'] })
+  const [type, accountId, amountText, categoryId] = useWatch({
+    control: form.control,
+    name: ['type', 'account_id', 'amount', 'category_id'],
+  })
   const currency = accounts.find((account) => account.id === accountId)?.currency
+  const amountMinor = currency ? parseAmountInput(amountText, currency) : null
+  const splitEditor = useSplitEditor({
+    transactionId: current?.id ?? null,
+    type,
+    amountMinor: amountMinor !== null && amountMinor > 0 ? amountMinor : null,
+    currency: currency ?? '',
+    // The category's name only: the payee and note are private to the payer.
+    categoryName: categories.find((category) => category.id === categoryId)?.name ?? '',
+  })
 
-  const accountOptions = getAccountOptions(accounts, transaction?.account_id)
-  const targetOptions = getTransferTargetOptions(accounts, accountId, transaction?.to_account_id)
+  const accountOptions = getAccountOptions(accounts, current?.account_id)
+  const targetOptions = getTransferTargetOptions(accounts, accountId, current?.to_account_id)
   const categoryOptions = type === 'transfer' ? [] : getCategoryOptions(categories, type)
 
   const changeType = (next: string) => {
@@ -95,25 +114,31 @@ export function TransactionFormDialog({
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      if (isEditing) {
-        const changes = toTransactionUpdate(values, transaction, accounts)
-        if (Object.keys(changes).length > 0) {
-          await updateTransaction.mutateAsync({ id: transaction.id, body: changes })
-          toast.success(text.savedToast)
-        }
-      } else {
-        await createTransaction.mutateAsync(toTransactionCreate(values, accounts))
-        toast.success(text.addedToast(text.types[values.type]))
-      }
+    if (splitEditor.hasProblems) {
+      splitEditor.markTriedToSave()
+      return
+    }
+    const outcome = await saveWithSplit({
+      transaction: current,
+      createBody: toTransactionCreate(values, accounts),
+      changes: current ? toTransactionUpdate(values, current, accounts) : {},
+      existingSplit: splitEditor.existingSplit,
+      intent: splitEditor.intent,
+    })
+    if (outcome.ok) {
+      toast.success(isEditing ? text.savedToast : text.addedToast(text.types[values.type]))
       onOpenChange(false)
-    } catch (error) {
+      return
+    }
+    if (outcome.transaction) setSavedTransaction(outcome.transaction)
+    const message = splitFailureMessage(outcome)
+    if (message) {
+      form.setError(SERVER_ERROR_KEY, { message })
+    } else if (outcome.error instanceof ApiError && outcome.error.code === INVALID_TRANSACTION) {
       // The API explains rule violations (e.g. a transfer between currencies) in plain words.
-      if (error instanceof ApiError && error.code === INVALID_TRANSACTION) {
-        form.setError(SERVER_ERROR_KEY, { message: error.message })
-        return
-      }
-      applyServerErrors(form.setError, error, TRANSACTION_FIELDS)
+      form.setError(SERVER_ERROR_KEY, { message: outcome.error.message })
+    } else {
+      applyServerErrors(form.setError, outcome.error, TRANSACTION_FIELDS)
     }
   })
 
@@ -192,8 +217,9 @@ export function TransactionFormDialog({
               autoComplete="off"
             />
             <TagField control={form.control} name="tag_ids" />
+            <SplitSection editor={splitEditor} currency={currency ?? ''} />
             {isEditing ? (
-              <ReceiptsSection transactionId={transaction.id} />
+              <ReceiptsSection transactionId={current.id} />
             ) : (
               <p className="text-xs text-muted-foreground">{receiptsText.afterSaving}</p>
             )}
@@ -204,7 +230,10 @@ export function TransactionFormDialog({
                   {common.cancel}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isSubmitting || accountOptions.length === 0}>
+              <Button
+                type="submit"
+                disabled={isSubmitting || splitEditor.isBusy || accountOptions.length === 0}
+              >
                 {isSubmitting ? common.saving : isEditing ? common.saveChanges : formText.submit}
               </Button>
             </DialogFooter>
