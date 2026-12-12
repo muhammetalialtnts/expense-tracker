@@ -10,6 +10,7 @@ from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.monthly_summary import MonthlySummary
 from app.models.notification import Notification, NotificationKind
 from app.models.receipt import Receipt
+from app.models.receipt_reading import ReceiptReading
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
 from app.models.savings_goal import SavingsGoal, SavingsGoalEntry
@@ -42,6 +43,7 @@ __all__ = [
     "Notification",
     "NotificationKind",
     "Receipt",
+    "ReceiptReading",
     "RecurringPayment",
     "RecurringStatus",
     "RecurringType",

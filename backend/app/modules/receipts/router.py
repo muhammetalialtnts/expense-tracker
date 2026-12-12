@@ -14,12 +14,10 @@ from fastapi.responses import FileResponse
 
 from app.core.db import DbSession
 from app.core.openapi import NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
-from app.domain.receipts import MAX_RECEIPT_BYTES
 from app.models import Receipt
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.receipts import service
-from app.modules.receipts.dependencies import ReceiptStoreDep
-from app.modules.receipts.errors import ReceiptTooLargeError
+from app.modules.receipts.dependencies import ReceiptStoreDep, read_receipt_body
 from app.modules.receipts.schemas import ReceiptRead
 
 router = APIRouter(prefix="/transactions/{transaction_id}/receipts", tags=["receipts"])
@@ -56,11 +54,6 @@ def _content_disposition(file_name: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(file_name, safe='')}"
 
 
-def _declared_size(request: Request) -> int | None:
-    declared = request.headers.get("content-length", "")
-    return int(declared) if declared.isascii() and declared.isdigit() else None
-
-
 @router.get("", response_model=list[ReceiptRead], responses={**UNAUTHORIZED, **NOT_FOUND})
 async def list_receipts(
     transaction_id: uuid.UUID, user: CurrentUser, session: DbSession
@@ -89,10 +82,7 @@ async def upload_receipt(
 
     The type is detected from the file's content. Refuses with `413` (too large), `415` (not a
     supported type, or not the type the `Content-Type` header says), `409` (limit reached)."""
-    declared_size = _declared_size(request)
-    if declared_size is not None and declared_size > MAX_RECEIPT_BYTES:
-        raise ReceiptTooLargeError
-    content = await service.read_limited(request.stream())
+    content = await read_receipt_body(request)
     receipt = await service.add_receipt(
         session,
         user,
