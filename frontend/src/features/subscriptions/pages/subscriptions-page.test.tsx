@@ -79,6 +79,7 @@ const summary: SubscriptionSummary = {
     { recurring_payment_id: 'spotify', monthly_minor: 11_500, yearly_minor: 138_000 },
     { recurring_payment_id: 'netflix', monthly_minor: 10_000, yearly_minor: 120_000 },
   ],
+  conversion: null,
 }
 
 function page(data: readonly unknown[]) {
