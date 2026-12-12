@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AiSettingsCard } from '@/features/ai/components/ai-settings-card'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { RateBarSwitch } from '@/features/exchange-rates/components/rate-bar-switch'
 
@@ -8,7 +9,7 @@ import { LanguageSelect } from '../components/language-select'
 import { ProfileForm } from '../components/profile-form'
 import { useMessages } from '@/i18n/language-context'
 
-/** Language, rate bar, profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
+/** Language, rate bar, AI features, profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
 export function SettingsPage() {
   const { user } = useAuth()
   const { exchangeRates, settings } = useMessages()
@@ -38,6 +39,7 @@ export function SettingsPage() {
           <RateBarSwitch />
         </CardContent>
       </Card>
+      <AiSettingsCard />
       <Card>
         <CardHeader>
           <CardTitle>{settings.profile.title}</CardTitle>

@@ -95,6 +95,7 @@ def settings(test_database_url: str, tmp_path: Path) -> Settings:
         database_url=test_database_url,  # type: ignore[arg-type]
         recurring_job_enabled=False,
         evds_api_key=None,
+        gemini_api_key=None,
     )
 
 

@@ -432,6 +432,47 @@ Where a task says "agree with the owner", ask before writing code.
 
 ---
 
+## Phase 10 — AI
+
+The owner's wish: AI in the app with Google Gemini, and a search by meaning (RAG). These rules hold for
+every task of this phase:
+
+- **AI only suggests.** Nothing is saved, changed or deleted until the user confirms it.
+- **Off until the user turns it on** in Settings, after reading what is sent to Google. Without a key,
+  without consent or while Gemini is down, the rest of the app works as before.
+- **Only the user's own data** (and expenses shared with their household). The model never chooses whose
+  data is read: the server takes the user from the session.
+- **The server calculates, the model explains.** Amounts come from our own queries through tools, never
+  from the model's arithmetic. RAG is only for text.
+- A daily limit per user. No investment advice.
+- Develop and test with made-up data only. Real data needs a Gemini key with billing: on the free plan
+  Google may use what is sent to improve its products and people may read it.
+
+- [x] **T-093 AI foundation**
+  - Depends on: T-079
+  - The Gemini client behind an interface with a fake for tests, the consent switch in Settings, the daily
+    limit, and the errors the features share.
+- [ ] **T-094 Ask about your money**
+  - Depends on: T-093
+  - A chat page: "Why did I spend more this month?". The model gets read-only tools over the existing
+    statistics; answers name the period and amounts they are based on.
+- [ ] **T-095 Monthly summary**
+  - Depends on: T-093
+  - A few sentences on what changed in a month, written when the user asks for it.
+- [ ] **T-096 Read receipts**
+  - Depends on: T-093
+  - A photo or PDF fills in shop, date, amount and category in the transaction form. The user checks and
+    saves.
+- [ ] **T-097 Quick entry**
+  - Depends on: T-093
+  - A sentence such as "450 market dün" fills in the transaction form. The user checks and saves.
+- [ ] **T-098 Search by meaning (RAG)**
+  - Depends on: T-094, T-096
+  - Find transactions, receipts and help by meaning: "Where is the receipt for the headphones?". Turning
+    AI off deletes the search index.
+
+---
+
 ## Backlog (not scheduled — the human promotes these into a phase)
 
 - Email reminders for upcoming payments

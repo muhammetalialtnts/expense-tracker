@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 
 from tests.conftest import make_client
+from tests.support.ai import FakeAi
 from tests.support.users import sign_up
 
 
@@ -26,6 +27,14 @@ async def bob(app: FastAPI) -> AsyncIterator[AsyncClient]:
     async with await make_client(app) as other:
         await sign_up(other, "bob@example.com", "Bob")
         yield other
+
+
+@pytest.fixture
+def ai(app: FastAPI) -> FakeAi:
+    """AI is set up on the server. Each user still has to turn it on (`turn_on_ai`)."""
+    fake = FakeAi()
+    app.state.ai_client = fake
+    return fake
 
 
 @dataclass(frozen=True)
