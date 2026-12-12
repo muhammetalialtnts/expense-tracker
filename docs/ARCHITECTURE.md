@@ -294,7 +294,9 @@ Important constraints:
   offers what fits the status: "Mark as paid" and "Pause" for active, "Resume" for paused.
 - One `RecurringFormDialog` creates (Expense / Income tabs) and edits (type fixed); categories are
   filtered to the type's kind and the amount is parsed with the account's currency. The interval is
-  typed as text and parsed by `parseInterval` (1–366); the optional end date sits behind an
+  typed as text and parsed by `parseInterval`, with a highest value per frequency (`MAX_INTERVALS`;
+  the API allows 366 for all); a payment that already has a longer interval keeps it. The text under
+  the first payment date (`describeSchedule`) says which day the payment falls on. The optional end date sits behind an
   "Ends on a date" switch (`components/form/SwitchField`), and edits send only changed fields
   (`end_date: null` when switched off).
 - "Mark as paid" opens `PayRecurringDialog`, prefilled with the payment's amount and today in the

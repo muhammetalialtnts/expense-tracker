@@ -4,7 +4,7 @@ import { type Control, Controller, type FieldValues, type Path } from 'react-hoo
 
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatIsoDate, isIsoDate, isoToLocalDate, localDateToIso } from '@/lib/dates'
 import { useMessages } from '@/i18n/language-context'
@@ -15,6 +15,7 @@ interface DateFieldProps<Values extends FieldValues> {
   /** Holds an ISO calendar date, `"YYYY-MM-DD"`. */
   name: Path<Values>
   label: string
+  description?: string
 }
 
 /** A labelled date picker (shadcn Popover + Calendar) bound to react-hook-form. */
@@ -22,12 +23,14 @@ export function DateField<Values extends FieldValues>({
   control,
   name,
   label,
+  description,
 }: DateFieldProps<Values>) {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   const { common } = useMessages()
   const calendarLocale = useCalendarLocale()
   const errorId = `${id}-error`
+  const descriptionId = `${id}-description`
 
   return (
     <Controller
@@ -37,6 +40,9 @@ export function DateField<Values extends FieldValues>({
         // `unknown`: the generic field type is too wide to narrow directly.
         const raw: unknown = field.value
         const value = typeof raw === 'string' && isIsoDate(raw) ? raw : null
+        const describedBy = [description && descriptionId, fieldState.error && errorId]
+          .filter(Boolean)
+          .join(' ')
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -49,7 +55,7 @@ export function DateField<Values extends FieldValues>({
                   variant="outline"
                   onBlur={field.onBlur}
                   aria-invalid={fieldState.invalid}
-                  aria-describedby={fieldState.error ? errorId : undefined}
+                  aria-describedby={describedBy || undefined}
                   className="w-full justify-start font-normal"
                 >
                   <CalendarIcon aria-hidden />
@@ -70,6 +76,9 @@ export function DateField<Values extends FieldValues>({
                 />
               </PopoverContent>
             </Popover>
+            {description ? (
+              <FieldDescription id={descriptionId}>{description}</FieldDescription>
+            ) : null}
             <FieldError id={errorId} errors={[fieldState.error]} />
           </Field>
         )

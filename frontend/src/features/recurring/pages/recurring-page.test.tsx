@@ -187,7 +187,7 @@ describe('recurring payments page', () => {
     const rentRow = paymentRow('Rent')
     expect(rentRow).toHaveTextContent('Every month · Bank · Housing')
     expect(rentRow).toHaveTextContent(formatMoney(-95_000, 'EUR', { signDisplay: 'always' }))
-    expect(rentRow).toHaveTextContent(`Next: ${formatIsoDate('2027-01-01')}`)
+    expect(rentRow).toHaveTextContent(`Next payment: ${formatIsoDate('2027-01-01')}`)
     expect(rentRow).toHaveTextContent('Active')
     expect(rentRow).toHaveTextContent('Auto-post')
 
@@ -309,10 +309,14 @@ describe('recurring payments page', () => {
     await user.type(within(dialog).getByLabelText('Amount (EUR)'), '29,90')
     await user.click(within(dialog).getByRole('combobox', { name: 'Frequency' }))
     await user.click(await screen.findByRole('option', { name: 'Weekly' }))
-    const interval = within(dialog).getByLabelText('Interval')
+    const interval = within(dialog).getByLabelText('Every how many weeks?')
     await user.clear(interval)
+    expect(within(dialog).getByText('1 = Every week. At most 52.')).toBeInTheDocument()
     await user.type(interval, '2')
     expect(within(dialog).getByText('Every 2 weeks')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('First payment date')).toHaveAccessibleDescription(
+      /^Every 2 weeks, on \w+day\. First payment: /,
+    )
     await user.click(within(dialog).getByRole('switch', { name: 'Post automatically' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add recurring payment' }))
 
