@@ -12,6 +12,7 @@ from app.core.pagination import Page, PageMeta, PageParamsDep
 from app.domain.dates import parse_timezone, today_in
 from app.models import EntryType
 from app.modules.auth.dependencies import CurrentUser
+from app.modules.receipts.dependencies import ReceiptStoreDep
 from app.modules.tags.schemas import TagSummary
 from app.modules.transactions import service
 from app.modules.transactions.export import export_filename, iter_csv
@@ -50,6 +51,7 @@ def to_transaction_read(view: TransactionView) -> TransactionRead:
         recurring_payment_id=entry.recurring_payment_id,
         occurrence_date=entry.occurrence_date,
         tags=[TagSummary.model_validate(tag) for tag in view.tags],
+        receipt_count=view.receipt_count,
         created_at=entry.created_at,
         updated_at=entry.updated_at,
     )
@@ -147,7 +149,7 @@ async def update_transaction(
     responses={**UNAUTHORIZED, **NOT_FOUND},
 )
 async def delete_transaction(
-    transaction_id: uuid.UUID, user: CurrentUser, session: DbSession
+    transaction_id: uuid.UUID, user: CurrentUser, session: DbSession, store: ReceiptStoreDep
 ) -> None:
-    """Deleting a transfer removes both sides."""
-    await service.delete_transaction(session, user, transaction_id)
+    """Deleting a transfer removes both sides. Its receipts are deleted too."""
+    await service.delete_transaction(session, user, store, transaction_id)

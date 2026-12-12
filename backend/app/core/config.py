@@ -7,11 +7,16 @@ the app fails fast at startup instead of misbehaving later.
 from datetime import timedelta
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, Request
 from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -50,6 +55,10 @@ class Settings(BaseSettings):
 
     # Key for the central bank's exchange rates (EVDS). Without one no rates are fetched.
     evds_api_key: SecretStr | None = None
+
+    # Private folder for receipt files. It is never served as static files; only the API reads it,
+    # for the owner. Relative paths are relative to where the API is started (`backend/`).
+    receipts_dir: Path = BACKEND_DIR / "var" / "receipts"
 
     @property
     def is_production(self) -> bool:

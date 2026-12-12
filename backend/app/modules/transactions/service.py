@@ -5,6 +5,7 @@ transfer are saved together or not at all.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Account, Category, EntryType, RecurringPayment, Transaction, User
 from app.modules.accounts import repository as accounts
 from app.modules.categories import repository as categories
+from app.modules.receipts import repository as receipts
+from app.modules.receipts.storage import ReceiptStore
 from app.modules.tags import repository as tags
 from app.modules.transactions import repository
 from app.modules.transactions.errors import (
@@ -75,13 +78,25 @@ async def _get_or_404(
     view = await repository.get_transaction(session, user.id, transaction_id)
     if view is None:
         raise TransactionNotFoundError
-    return view
+    return (await _with_receipt_counts(session, user, [view]))[0]
+
+
+async def _with_receipt_counts(
+    session: AsyncSession, user: User, views: list[TransactionView]
+) -> list[TransactionView]:
+    counts = await receipts.counts_for_transactions(
+        session, user.id, [view.entry.id for view in views]
+    )
+    return [replace(view, receipt_count=counts.get(view.entry.id, 0)) for view in views]
 
 
 async def list_transactions(
     session: AsyncSession, user: User, filters: TransactionFilters, *, limit: int, offset: int
 ) -> tuple[list[TransactionView], int]:
-    return await repository.list_transactions(session, user.id, filters, limit=limit, offset=offset)
+    views, total = await repository.list_transactions(
+        session, user.id, filters, limit=limit, offset=offset
+    )
+    return await _with_receipt_counts(session, user, views), total
 
 
 async def list_export_rows(
@@ -205,9 +220,11 @@ async def _update_transfer(
             setattr(row, field, value)
 
 
-async def delete_transaction(session: AsyncSession, user: User, transaction_id: uuid.UUID) -> None:
+async def delete_transaction(
+    session: AsyncSession, user: User, store: ReceiptStore, transaction_id: uuid.UUID
+) -> None:
     entry = (await _get_or_404(session, user, transaction_id)).entry
-    await repository.delete_entry(session, entry)
+    await repository.delete_entry(session, entry, store)
 
 
 async def post_occurrence(

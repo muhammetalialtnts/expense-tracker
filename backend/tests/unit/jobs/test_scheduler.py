@@ -1,20 +1,25 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.db import create_session_factory
 from app.jobs.exchange_rates import run_exchange_rates_job
+from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
 from app.jobs.scheduler import (
     EXCHANGE_RATES_JOB_ID,
+    RECEIPT_SWEEP_JOB_ID,
     RECURRING_JOB_ID,
     add_exchange_rates_job,
+    add_receipt_sweep_job,
     add_recurring_job,
     create_scheduler,
 )
 from app.modules.exchange_rates.evds import DailyRate
+from app.modules.receipts.storage import ReceiptStore
 from tests.support.clock import FrozenClock
 
 NOW = datetime(2026, 1, 15, 12, tzinfo=UTC)
@@ -66,4 +71,22 @@ def test_the_exchange_rates_job_runs_now_and_then_every_day_at_17_in_istanbul(
     first = job.trigger.get_next_fire_time(None, NOW)
     second = job.trigger.get_next_fire_time(first, first + timedelta(seconds=1))
     assert first == datetime(2026, 1, 15, 14, tzinfo=UTC)
+    assert second - first == timedelta(days=1)
+
+
+def test_the_receipt_sweep_runs_every_day_at_3_utc(
+    session_factory: async_sessionmaker[AsyncSession], tmp_path: Path
+) -> None:
+    clock = FrozenClock(NOW)
+    store = ReceiptStore(tmp_path)
+    scheduler = create_scheduler()
+
+    add_receipt_sweep_job(scheduler, store=store, session_factory=session_factory, clock=clock)
+
+    job = scheduler.get_job(RECEIPT_SWEEP_JOB_ID)
+    assert job.func is run_receipt_sweep_job
+    assert job.args == (store, session_factory, clock)
+    first = job.trigger.get_next_fire_time(None, NOW)
+    second = job.trigger.get_next_fire_time(first, first + timedelta(seconds=1))
+    assert first == datetime(2026, 1, 16, 3, tzinfo=UTC)
     assert second - first == timedelta(days=1)

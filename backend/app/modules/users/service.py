@@ -6,6 +6,8 @@ from app.core.clock import Clock
 from app.core.security import hash_password, hash_session_token, verify_password
 from app.models import User
 from app.modules.auth import repository as sessions
+from app.modules.receipts.cleanup import discard_receipts_of_user
+from app.modules.receipts.storage import ReceiptStore
 from app.modules.users import repository as users
 from app.modules.users.errors import InvalidPasswordError
 from app.modules.users.schemas import AccountDelete, PasswordChange, UserUpdate
@@ -50,7 +52,11 @@ async def change_password(
     await sessions.delete_user_sessions(session, user.id, keep_session_id=keep_session_id)
 
 
-async def delete_account(session: AsyncSession, user: User, data: AccountDelete) -> None:
-    """Delete the user and, through FK cascades, all of their data (sessions included)."""
+async def delete_account(
+    session: AsyncSession, user: User, store: ReceiptStore, data: AccountDelete
+) -> None:
+    """Delete the user and, through FK cascades, all of their data (sessions included). Their
+    receipt files are removed once the deletion has committed."""
     _require_password(user, data.password)
+    await discard_receipts_of_user(session, store, user.id)
     await users.delete_user(session, user.id)
