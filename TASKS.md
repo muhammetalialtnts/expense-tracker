@@ -463,9 +463,15 @@ every task of this phase:
   - A few sentences on what changed in a month, written when the user asks for it. It is stored until it
     is written again; turning AI off deletes it.
 - [ ] **T-096 Read receipts**
+  - A few sentences on what changed in a month, written when the user asks for it.
+- [x] **T-096 Read receipts**
   - Depends on: T-093
   - A photo or PDF fills in shop, date, amount and category in the transaction form. The user checks and
     saves.
+  - Decisions: the file travels as the request body, like a receipt upload (no multipart, no new
+    dependency). The currency comes from the chosen account: when the receipt's differs, the amount is
+    left empty and the form says why. The reading (text and the model's JSON, not the file) is kept per
+    picture hash, so reading it again costs no use and T-098 can search the text.
 - [ ] **T-097 Quick entry**
   - Depends on: T-093
   - A sentence such as "450 market dün" fills in the transaction form. The user checks and saves.
