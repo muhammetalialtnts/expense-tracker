@@ -89,7 +89,7 @@ export function BudgetCard({
               <EllipsisVertical aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
             <DropdownMenuItem
               onSelect={() => {
                 onEdit(budget)
