@@ -409,12 +409,18 @@ Where a task says "agree with the owner", ask before writing code.
   - Optional: a close button hides it, and a switch in Settings brings it back. It stands still for people
     who prefer reduced motion and pauses under the mouse. Without rates there is no bar.
 
-- [ ] **T-089 Shared households API**
+- [x] **T-089 Shared households API**
   - Depends on: T-079
   - Create a household, invite people, leave it, and split an expense between members. Show who owes
     whom and record when a debt is settled. Shares always add up to the exact amount.
   - Members see only what is shared with the household. This changes the rule that every query is
     filtered by `user_id`, so agree on the design with the owner first and test access thoroughly.
+  - Owner's decisions: people are invited with a link. Members see only the expenses split with the
+    household, never each other's accounts or other transactions. This is the one deliberate exception
+    to "every query is filtered by `user_id`": access is checked through household membership, in one
+    place (`access.require_member`). Nobody can remove another member yet; a member can only leave.
+    Your own statistics, budgets and balances are unchanged (the payer's transaction counts in full).
+    Design and API: `docs/ARCHITECTURE.md`, "Shared households".
 
 - [ ] **T-090 Frontend: shared households**
   - Depends on: T-089
