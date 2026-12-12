@@ -117,6 +117,11 @@ async def leave_all_households(session: AsyncSession, user: User, clock: Clock) 
             await _remove_member(session, member, clock.now())
 
 
+async def rename_in_households(session: AsyncSession, user: User) -> None:
+    """Called when the user changes their profile name."""
+    await repository.rename_memberships(session, user.id, user.name)
+
+
 async def create_invite(
     session: AsyncSession, user: User, clock: Clock, household_id: uuid.UUID
 ) -> tuple[HouseholdInvite, str]:

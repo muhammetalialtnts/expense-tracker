@@ -110,6 +110,16 @@ async def test_leaving_removes_access_at_once_but_keeps_the_name_in_the_list(
     assert former["left_at"] is not None
 
 
+async def test_a_new_profile_name_shows_in_the_household(
+    home: Home, ada: AsyncClient, bob: AsyncClient
+) -> None:
+    renamed = await bob.patch("/api/v1/me", json={"name": "Robert"})
+
+    assert renamed.status_code == HTTPStatus.OK, renamed.text
+    members = (await get_json(ada, f"{HOUSEHOLDS}/{home.id}"))["members"]
+    assert {member["display_name"] for member in members} == {"Ada", "Robert"}
+
+
 async def test_leaving_needs_a_zero_balance(home: Home, ada: AsyncClient, bob: AsyncClient) -> None:
     await put_split(ada, await new_expense(ada), equal_split(home.id, [home.ada, home.bob]))
 

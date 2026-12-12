@@ -4,19 +4,21 @@ The transactions service calls these on every path that changes or deletes a tra
 take the same locks, in the same order, as `split_service` (transaction, then household).
 """
 
+import uuid
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain import splitting
-from app.models import SplitMode, Transaction
+from app.models import SplitMode, Transaction, User
 from app.modules.households import expense_repository as expenses
 from app.modules.households import repository
 from app.modules.households.errors import SplitAmountMismatchError, SplitCurrencyMismatchError
 
 
-async def lock_transaction(session: AsyncSession, entry: Transaction) -> None:
-    """Call before changing a transaction, so a split being saved at the same time sees either
-    the old values or the new ones, never a mix."""
-    await expenses.lock_transaction_row(session, entry.id)
+async def lock_transaction(session: AsyncSession, user: User, transaction_id: uuid.UUID) -> None:
+    """Call before reading a transaction that is about to change. The row is read fresh under the
+    lock, so neither a split being saved nor another edit at the same time works with old values."""
+    await expenses.lock_transaction(session, user.id, transaction_id)
 
 
 async def sync_split(session: AsyncSession, entry: Transaction) -> None:

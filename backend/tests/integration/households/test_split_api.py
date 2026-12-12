@@ -15,6 +15,7 @@ from tests.integration.households.conftest import (
     TRANSACTIONS,
     Home,
     Trio,
+    balances,
     create_household,
     equal_split,
     exact_split,
@@ -327,6 +328,29 @@ async def test_a_member_who_left_freezes_their_expenses(
     expenses = (await get_json(ada, f"{HOUSEHOLDS}/{home.id}/expenses"))["data"]
     assert [item["amount_minor"] for item in expenses] == [6000]
     assert (await bob.get(f"{TRANSACTIONS}/{transaction_id}/split")).status_code == 404
+
+
+async def test_someone_who_left_stays_in_an_old_split_but_cannot_be_added_to_a_new_one(
+    home: Home, ada: AsyncClient, bob: AsyncClient
+) -> None:
+    old_id = await new_expense(ada, 6000)
+    await put_split(ada, old_id, equal_split(home.id, [home.ada, home.bob]))
+    settled = {"from_member_id": home.bob, "to_member_id": home.ada, "currency": "USD"}
+    await bob.post(f"{HOUSEHOLDS}/{home.id}/settlements", json={**settled, "amount_minor": 3000})
+    assert (await bob.post(f"{HOUSEHOLDS}/{home.id}/leave")).status_code == HTTPStatus.NO_CONTENT
+
+    renamed = await put_split(
+        ada, old_id, equal_split(home.id, [home.ada, home.bob], "Birthday dinner")
+    )
+    new_id = await new_expense(ada, 4000)
+    refused = await ada.put(
+        f"{TRANSACTIONS}/{new_id}/split", json=equal_split(home.id, [home.ada, home.bob])
+    )
+
+    assert renamed["description"] == "Birthday dinner"
+    assert {share["member_id"] for share in renamed["shares"]} == {home.ada, home.bob}
+    assert set((await balances(ada, home.id)).values()) == {0}
+    assert refused.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 
 async def test_split_endpoints_need_a_signed_in_user(

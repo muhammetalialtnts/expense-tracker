@@ -161,8 +161,8 @@ async def update_transaction(
     session: AsyncSession, user: User, transaction_id: uuid.UUID, data: TransactionUpdate
 ) -> TransactionView:
     """Apply only the fields sent; a transfer's two rows change together."""
+    await transaction_sync.lock_transaction(session, user, transaction_id)
     entry = (await _get_or_404(session, user, transaction_id)).entry
-    await transaction_sync.lock_transaction(session, entry)
     sent = data.model_fields_set
     shared = data.model_dump(include=_SHARED_FIELDS & sent)
     if data.tag_ids is not None:

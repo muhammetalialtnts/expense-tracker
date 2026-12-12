@@ -35,9 +35,11 @@ async def _owned_expense_transaction(
 
 
 async def _checked_shares(
-    session: AsyncSession, entry: Transaction, household_id: uuid.UUID, data: SplitWrite
+    session: AsyncSession, entry: Transaction, expense: SharedExpense | None, data: SplitWrite
 ) -> dict[uuid.UUID, int]:
-    """The shares to save: calculated for an equal split, validated for an exact one."""
+    """The shares to save: calculated for an equal split, validated for an exact one.
+
+    Someone who has left can't be added, but can stay in an `expense` they were already part of."""
     if data.split_mode is SplitMode.EQUAL:
         assert data.member_ids is not None  # guaranteed by SplitWrite
         member_ids = data.member_ids
@@ -45,8 +47,12 @@ async def _checked_shares(
         assert data.shares is not None  # guaranteed by SplitWrite
         member_ids = [share.member_id for share in data.shares]
 
-    found = await repository.get_active_members(session, household_id, member_ids)
-    if len(found) != len(member_ids):
+    active = await repository.get_active_members(session, data.household_id, member_ids)
+    allowed = {member.id for member in active}
+    if expense is not None:
+        current = await expenses.load_shares(session, [expense.id])
+        allowed |= {share.member_id for share in current.get(expense.id, [])}
+    if not allowed.issuperset(member_ids):
         raise InvalidSplitError("Everyone in the split must be an active member of the household")
     try:
         if data.split_mode is SplitMode.EQUAL:
@@ -69,10 +75,10 @@ async def save_split(
         raise InvalidSplitError("Only expenses can be split")
     payer = await require_member(session, user, data.household_id, lock=True)
 
-    shares = await _checked_shares(session, entry, data.household_id, data)
     expense = await expenses.get_for_transaction(session, entry.id)
     if expense is not None and expense.household_id != data.household_id:
         raise SplitInOtherHouseholdError
+    shares = await _checked_shares(session, entry, expense, data)
     if expense is None:
         expense = await expenses.add_expense(
             session,

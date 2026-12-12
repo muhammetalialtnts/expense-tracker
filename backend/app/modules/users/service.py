@@ -24,6 +24,8 @@ async def update_profile(session: AsyncSession, user: User, data: UserUpdate) ->
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(user, field, value)
     await session.flush()
+    if "name" in data.model_fields_set:
+        await households.rename_in_households(session, user)
     # `updated_at` is set by the database, so reload it rather than leave it expired.
     await session.refresh(user)
     return user

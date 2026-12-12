@@ -416,7 +416,8 @@ Where a task says "agree with the owner", ask before writing code.
   - Members see only what is shared with the household. This changes the rule that every query is
     filtered by `user_id`, so agree on the design with the owner first and test access thoroughly.
   - Owner's decisions: people are invited with a link. Members see only the expenses split with the
-    household, never each other's accounts or other transactions. This is the one deliberate exception
+    household, never each other's accounts or other transactions.
+  - Design: this is the one deliberate exception
     to "every query is filtered by `user_id`": access is checked through household membership, in one
     place (`access.require_member`). Nobody can remove another member yet; a member can only leave.
     Your own statistics, budgets and balances are unchanged (the payer's transaction counts in full).

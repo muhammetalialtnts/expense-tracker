@@ -743,7 +743,7 @@ member (by design, for now); a member can only leave.
 
 - **Members, not users.** Expenses, shares and settlements point to a `household_members` row, so history
   and balances survive when someone leaves or deletes their account (`user_id` becomes NULL, the
-  `display_name` stays). A user has one row per household: joining again reactivates it. Active = `left_at`
+  `display_name` stays; until then it follows the profile name). A user has one row per household: joining again reactivates it. Active = `left_at`
   is NULL. At most 20 active members per household, at most 20 households per user.
 - **Endpoints** (all need a session; `{h}` is a household id; lists are paginated):
   - `GET/POST /households`, `GET/PATCH /households/{h}`, `POST /households/{h}/leave`.
@@ -781,6 +781,9 @@ member (by design, for now); a member can only leave.
   others already paid back and break their balances), so balances still add up and are explainable; the
   others can settle with the departed member (a settlement involving someone who left can only reduce what
   is still owed to or by them, and can't be deleted). A household nobody is left in is deleted.
+  An expense paid by someone who is still there keeps following its transaction after a participant left:
+  a person who left can stay in that split (not be added to a new one), and if the payer changes the
+  amount or removes the split, what they owe or are owed shows up again and can be settled.
 - **Settlements** (`household_settlements`): from, to, amount > 0, currency, date (default today in the
   user's time zone), recorded by. Either of the two people involved records it (`403 SETTLEMENT_FORBIDDEN`
   for anyone else); only the recorder deletes it. It creates no transaction and changes no account.

@@ -133,6 +133,27 @@ async def test_changing_the_amount_while_splitting_keeps_them_equal(
     await balances(live.bob, created["id"])
 
 
+@pytest.mark.parametrize("round_number", range(5))
+async def test_two_edits_at_once_keep_the_split_equal_to_the_transaction(
+    live: Live, round_number: int
+) -> None:
+    created = await create_household(live.ada, f"Race {round_number}")
+    bob = await join(live.ada, live.bob, created["id"])
+    transaction_id = await new_expense(live.ada, 5000)
+    members = [created["my_member_id"], bob["my_member_id"]]
+    await put_split(live.ada, transaction_id, equal_split(created["id"], members))
+
+    edits = await asyncio.gather(
+        live.ada.patch(f"{TRANSACTIONS}/{transaction_id}", json={"amount_minor": 7001}),
+        live.ada.patch(f"{TRANSACTIONS}/{transaction_id}", json={"occurred_on": "2026-01-12"}),
+    )
+
+    assert [edit.status_code for edit in edits] == [HTTPStatus.OK, HTTPStatus.OK]
+    expense = await get_json(live.ada, f"{TRANSACTIONS}/{transaction_id}/split")
+    assert expense["amount_minor"] == 7001
+    assert expense["occurred_on"] == "2026-01-12"
+
+
 async def test_settling_while_leaving_never_leaves_a_debt_behind(live: Live) -> None:
     created = await create_household(live.ada)
     bob = await join(live.ada, live.bob, created["id"])

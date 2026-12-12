@@ -174,6 +174,15 @@ async def get_active_memberships(
     return list((await session.scalars(statement)).all())
 
 
+async def rename_memberships(session: AsyncSession, user_id: uuid.UUID, name: str) -> None:
+    """Show the user's new name in the households they are in."""
+    await session.execute(
+        update(HouseholdMember)
+        .where(HouseholdMember.user_id == user_id, HouseholdMember.left_at.is_(None))
+        .values(display_name=name)
+    )
+
+
 async def add_invite(
     session: AsyncSession,
     *,
