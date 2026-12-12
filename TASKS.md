@@ -254,6 +254,41 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Acceptance: switching the language changes the whole UI without a reload; a missing Turkish
     string is a type error; tests for detection, persistence and the switch.
 
+## Phase 7 — Subscriptions first
+
+The owner's goal: the app is mainly a **subscription tracker**. You pick a service and a plan, and the
+app shows what you pay each month, by category. These tasks build on recurring payments (Phase 3).
+They come before the open Phase 5 and 6 tasks, in this order, at the owner's request.
+
+- [ ] **T-070 Subscription catalogue**
+  - Depends on: T-034, T-065
+  - A curated list of services (e.g. Spotify, Netflix, YouTube Premium, Disney+, Amazon Prime) with an
+    icon, a category (Music, Streaming, …) and plans with prices in TRY. Prices are kept in the
+    repository with the date they were last checked; nothing is scraped from the services' websites.
+  - "Add subscription": pick service → plan → start date → account; creates a recurring payment in the
+    matching category (created if missing). Price stays editable; a custom service is possible.
+  - Acceptance: adding a catalogue plan creates the recurring payment, and its posted transactions
+    show under the service's category in the dashboard donut.
+
+- [ ] **T-071 Subscriptions page**
+  - Depends on: T-070
+  - Monthly total (other frequencies converted to a monthly amount), donut by category, upcoming
+    renewals, most expensive subscriptions. Agree with the owner which finance pages move to the
+    background.
+
+- [ ] **T-072 Default categories in the user's language**
+  - Depends on: T-070
+  - Sign-up creates the default categories, including the subscription ones, in the chosen language.
+
+- [ ] **T-073 Price change notice**
+  - Depends on: T-070
+  - When a plan's catalogue price differs from what a subscription pays, show a notice and update it in
+    one click. Never change an amount without the user's confirmation; past transactions stay as is.
+
+- [ ] **T-074 Renewal reminders**
+  - Depends on: T-071
+  - In-app reminder a few days before a subscription renews (email stays in the backlog).
+
 ---
 
 ## Backlog (not scheduled — the human promotes these into a phase)
