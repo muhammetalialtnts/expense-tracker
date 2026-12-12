@@ -19,6 +19,7 @@ const en = {
     payment_posted: (name: string) => `Payment added: ${name}`,
     subscription_summary: (month: string) => `Your subscriptions in ${month}`,
     subscription_renewal: (name: string) => `Renews soon: ${name}`,
+    price_changed: (name: string) => `Price changed: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent: string, limit: string, month: string) =>
@@ -35,11 +36,18 @@ const en = {
       `You spent ${amount} on subscriptions in ${month}.`,
     subscription_renewal: (name: string, amount: string, date: string) =>
       `${name} renews on ${date} and costs ${amount}.`,
+    price_changed: (current: string, price: string) =>
+      `The listed price is now ${price}, but you pay ${current}. Payments you already made stay as they are.`,
   },
   links: {
     budget: 'Go to the budget',
     recurring: 'Go to recurring payments',
     subscriptions: 'Go to subscriptions',
+  },
+  price: {
+    update: (price: string) => `Update to ${price}`,
+    updatedToast: (price: string) => `The amount is now ${price} for payments from now on.`,
+    alreadyUpdated: (price: string) => `This subscription already pays ${price}.`,
   },
   page: {
     loading: 'Loading the notification',
@@ -73,6 +81,7 @@ const tr: Translation<typeof en> = {
     payment_posted: (name) => `Ödeme kaydedildi: ${name}`,
     subscription_summary: (month) => `Abonelik özetin: ${month}`,
     subscription_renewal: (name) => `Abonelik yenileniyor: ${name}`,
+    price_changed: (name) => `Fiyat değişti: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent, limit, month) =>
@@ -89,11 +98,18 @@ const tr: Translation<typeof en> = {
       `${month} döneminde aboneliklere toplam ${amount} harcadın.`,
     subscription_renewal: (name, amount, date) =>
       `Abonelik: ${name}. Yenilenme tarihi: ${date}. Tutar: ${amount}.`,
+    price_changed: (current, price) =>
+      `Listelenen fiyat artık ${price}, sen ise ${current} ödüyorsun. Daha önce yaptığın ödemeler olduğu gibi kalır.`,
   },
   links: {
     budget: 'Bütçeye git',
     recurring: 'Düzenli ödemelere git',
     subscriptions: 'Aboneliklere git',
+  },
+  price: {
+    update: (price) => `${price} olarak güncelle`,
+    updatedToast: (price) => `Tutar bundan sonraki ödemeler için ${price} oldu.`,
+    alreadyUpdated: (price) => `Bu abonelik zaten ${price} ödüyor.`,
   },
   page: {
     loading: 'Bildirim yükleniyor',

@@ -1229,7 +1229,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary" | "subscription_renewal";
+        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary" | "subscription_renewal" | "price_changed";
         /** NotificationRead */
         NotificationRead: {
             /**
@@ -1255,12 +1255,12 @@ export interface components {
             subject: string | null;
             /**
              * Amount Minor
-             * @description Spent from the budget, the payment's amount, or the month's subscription total
+             * @description Spent from the budget, the payment's amount, the month's subscription total, or what the subscription pays now (price change)
              */
             amount_minor: number;
             /**
              * Limit Minor
-             * @description The budget's limit including any carry-over
+             * @description The budget's limit including any carry-over, or the new catalogue price
              */
             limit_minor: number | null;
             /** Currency */
@@ -1268,7 +1268,7 @@ export interface components {
             /**
              * Event Date
              * Format: date
-             * @description The payment's due or renewal date, or the first day of the month it is about
+             * @description The payment's due or renewal date, the first day of the month it is about, or the day the catalogue price was checked
              */
             event_date: string;
             /** Read At */

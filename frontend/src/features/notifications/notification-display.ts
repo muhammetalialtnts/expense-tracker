@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   PiggyBank,
   RefreshCw,
+  Tag,
 } from 'lucide-react'
 
 import { formatMonth, MONTH_PARAM, monthOfDate } from '@/features/budgets/budget-month'
@@ -24,6 +25,7 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   payment_posted: CircleCheck,
   subscription_summary: ChartPie,
   subscription_renewal: RefreshCw,
+  price_changed: Tag,
 }
 
 export function notificationPath(id: string): string {
@@ -43,7 +45,7 @@ export function describeNotification(
   const { kind, currency, amount_minor: amountMinor } = notification
   const subject = notification.subject ?? ''
   const amount = formatMoney(amountMinor, currency)
-  // Only budgets have a limit.
+  // Budgets have a limit; a price change has the new price in its place.
   const limitMinor = notification.limit_minor ?? amountMinor
   const limit = formatMoney(limitMinor, currency)
   const month = formatMonth(monthOfDate(notification.event_date))
@@ -61,6 +63,8 @@ export function describeNotification(
     case 'payment_due':
     case 'payment_posted':
       return { title: titles[kind](subject), body: bodies[kind](amount, date) }
+    case 'price_changed':
+      return { title: titles[kind](subject), body: bodies[kind](amount, limit) }
     case 'subscription_summary':
       return { title: titles[kind](month), body: bodies[kind](amount, month) }
     case 'subscription_renewal':
@@ -78,9 +82,11 @@ export function notificationLink(
   notification: Notification,
   { links }: NotificationMessages,
 ): NotificationLink | null {
-  const isRenewalOfExistingPayment =
-    notification.kind === 'subscription_renewal' && notification.recurring_payment_id !== null
-  if (notification.kind === 'subscription_summary' || isRenewalOfExistingPayment) {
+  const { kind } = notification
+  const isAboutExistingSubscription =
+    (kind === 'subscription_renewal' || kind === 'price_changed') &&
+    notification.recurring_payment_id !== null
+  if (kind === 'subscription_summary' || isAboutExistingSubscription) {
     return { to: '/subscriptions', label: links.subscriptions }
   }
   if (notification.budget_id) {
