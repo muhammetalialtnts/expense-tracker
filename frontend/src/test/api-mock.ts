@@ -21,6 +21,7 @@ export const testUser: User = {
   default_currency: 'EUR',
   timezone: 'Europe/London',
   created_at: '2026-01-01T00:00:00Z',
+  needs_setup: false,
 }
 
 export function okResult(data: unknown, status = OK_STATUS): MockResult {
