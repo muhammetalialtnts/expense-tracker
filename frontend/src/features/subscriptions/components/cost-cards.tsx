@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMessages } from '@/i18n/language-context'
+import { MoneyAmount } from '@/components/money/money-amount'
 import { formatMoney } from '@/lib/money'
 
 import type { CurrencyCost } from '../api'
@@ -9,15 +12,24 @@ interface CostCardsProps {
   totals: readonly CurrencyCost[]
   /** Shown as zero when there are no totals. */
   defaultCurrency: string
+  /** The totals were converted to one currency: marked "≈". */
+  isApproximate?: boolean
 }
 
 /** Cost per month and per year, and how many active subscriptions that is. */
-export function CostCards({ totals, defaultCurrency }: CostCardsProps) {
+export function CostCards({ totals, defaultCurrency, isApproximate = false }: CostCardsProps) {
   const { costs } = useMessages().subscriptions
-  const amounts = (read: (total: CurrencyCost) => number) =>
+  const amounts = (read: (total: CurrencyCost) => number): ReactNode[] =>
     totals.length === 0
       ? [formatMoney(0, defaultCurrency)]
-      : totals.map((total) => formatMoney(read(total), total.currency))
+      : totals.map((total) => (
+          <MoneyAmount
+            key={total.currency}
+            amountMinor={read(total)}
+            currency={total.currency}
+            isApproximate={isApproximate}
+          />
+        ))
   const count = totals.reduce((sum, total) => sum + total.subscription_count, 0)
 
   return (
@@ -40,7 +52,7 @@ export function CostCards({ totals, defaultCurrency }: CostCardsProps) {
 interface CostCardProps {
   title: string
   /** One line each: amounts in different currencies are never added up. */
-  values: readonly string[]
+  values: readonly ReactNode[]
   hint: string
 }
 
@@ -52,8 +64,8 @@ function CostCard({ title, values, hint }: CostCardProps) {
           <h2>{title}</h2>
         </CardDescription>
         <CardTitle className="text-2xl font-semibold tabular-nums">
-          {values.map((value) => (
-            <div key={value}>{value}</div>
+          {values.map((value, index) => (
+            <div key={index}>{value}</div>
           ))}
         </CardTitle>
       </CardHeader>

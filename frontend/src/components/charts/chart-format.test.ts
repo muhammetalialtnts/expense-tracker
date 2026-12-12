@@ -92,3 +92,11 @@ describe('tooltipItemColor', () => {
     expect(tooltipItemColor({ payload: null })).toBeUndefined()
   })
 })
+
+describe('approximate amounts', () => {
+  it('marks axis ticks and chart values with a leading "≈" only when asked', () => {
+    expect(formatAxisMoney(120_000, 'USD', 'en-US', true)).toBe('≈\u00A0$1.2K')
+    expect(formatChartMoney(120050, 'USD', 'en-US', true)).toBe('≈\u00A0$1,200.50')
+    expect(formatChartMoney(120050, 'USD', 'en-US')).toBe('$1,200.50')
+  })
+})

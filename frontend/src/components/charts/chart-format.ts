@@ -1,4 +1,4 @@
-import { formatMoney } from '@/lib/money'
+import { formatApproximateMoney, formatMoney } from '@/lib/money'
 import { currentLocale } from '@/i18n/current'
 
 /**
@@ -16,15 +16,27 @@ export function sumMinor(amounts: readonly number[]): number {
  * Axis tick → compact money text (`"$1.2K"`). Recharts picks "nice" tick values, which are not
  * always whole minor units; a tick is only a position on the axis, so rounding it is harmless.
  */
-export function formatAxisMoney(value: unknown, currency: string, locale?: string): string {
+export function formatAxisMoney(
+  value: unknown,
+  currency: string,
+  locale?: string,
+  isApproximate = false,
+): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return ''
-  return formatMoney(Math.round(value), currency, { locale, notation: 'compact' })
+  const format = isApproximate ? formatApproximateMoney : formatMoney
+  return format(Math.round(value), currency, { locale, notation: 'compact' })
 }
 
 /** A tooltip/payload value → full money text, or `null` when it is not a whole minor-unit amount. */
-export function formatChartMoney(value: unknown, currency: string, locale?: string): string | null {
+export function formatChartMoney(
+  value: unknown,
+  currency: string,
+  locale?: string,
+  isApproximate = false,
+): string | null {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) return null
-  return formatMoney(value, currency, { locale })
+  const format = isApproximate ? formatApproximateMoney : formatMoney
+  return format(value, currency, { locale })
 }
 
 /** `part` as a share of `total` (`"42.5%"`). A ratio for display, not a money calculation. */

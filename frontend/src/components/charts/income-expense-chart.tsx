@@ -7,22 +7,29 @@ import {
   ChartLegendContent,
   ChartTooltip,
 } from '@/components/ui/chart'
-import { formatMoney } from '@/lib/money'
-
 import { ChartFigure, type ChartTableColumn } from './chart-figure'
 import { formatAxisMoney, hasIncomeOrExpense, type IncomeExpensePeriod } from './chart-format'
 import { MoneyTooltip } from './money-tooltip'
+import { MoneyAmount } from '@/components/money/money-amount'
 import { useMessages } from '@/i18n/language-context'
 
 interface IncomeExpenseChartProps {
   data: readonly IncomeExpensePeriod[]
   currency: string
+  /** Converted amounts: marked "≈" everywhere they are written. */
+  isApproximate?: boolean
   title?: string
   className?: string
 }
 
 /** Grouped bars of income and expense per period (month, week…), coloured by theme variables. */
-export function IncomeExpenseChart({ data, currency, title, className }: IncomeExpenseChartProps) {
+export function IncomeExpenseChart({
+  data,
+  currency,
+  isApproximate = false,
+  title,
+  className,
+}: IncomeExpenseChartProps) {
   const { charts } = useMessages()
   const seriesLabels = { incomeMinor: charts.income, expenseMinor: charts.expense }
   const chartConfig = {
@@ -31,8 +38,26 @@ export function IncomeExpenseChart({ data, currency, title, className }: IncomeE
   } satisfies ChartConfig
   const columns: ChartTableColumn<IncomeExpensePeriod>[] = [
     { header: charts.period, cell: (period) => period.label },
-    { header: charts.income, cell: (period) => formatMoney(period.incomeMinor, currency) },
-    { header: charts.expense, cell: (period) => formatMoney(period.expenseMinor, currency) },
+    {
+      header: charts.income,
+      cell: (period) => (
+        <MoneyAmount
+          amountMinor={period.incomeMinor}
+          currency={currency}
+          isApproximate={isApproximate}
+        />
+      ),
+    },
+    {
+      header: charts.expense,
+      cell: (period) => (
+        <MoneyAmount
+          amountMinor={period.expenseMinor}
+          currency={currency}
+          isApproximate={isApproximate}
+        />
+      ),
+    },
   ]
 
   return (
@@ -54,11 +79,19 @@ export function IncomeExpenseChart({ data, currency, title, className }: IncomeE
             axisLine={false}
             width={64}
             allowDecimals={false}
-            tickFormatter={(value: unknown) => formatAxisMoney(value, currency)}
+            tickFormatter={(value: unknown) =>
+              formatAxisMoney(value, currency, undefined, isApproximate)
+            }
           />
           <ChartTooltip
             cursor={false}
-            content={<MoneyTooltip currency={currency} seriesLabels={seriesLabels} />}
+            content={
+              <MoneyTooltip
+                currency={currency}
+                isApproximate={isApproximate}
+                seriesLabels={seriesLabels}
+              />
+            }
           />
           {/* Keep the legend in series order (income first), not alphabetical. */}
           <ChartLegend itemSorter={null} content={<ChartLegendContent />} />

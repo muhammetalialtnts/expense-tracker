@@ -25,12 +25,17 @@ export const RECENT_TRANSACTIONS_COUNT = 5
 /** The API's largest page: a month rarely has more budgets than this. */
 const BUDGETS_PAGE_SIZE = 100
 
-interface StatsParams extends DateRange {
+export interface StatsParams extends DateRange {
   currency: string
+  /**
+   * One total in the default currency (then `currency` is that currency) instead of only `currency`.
+   * Part of every query key, so the two views never share cached answers.
+   */
+  convert: boolean
 }
 
-function statsQuery({ dateFrom, dateTo, currency }: StatsParams) {
-  return { date_from: dateFrom, date_to: dateTo, currency }
+function statsQuery({ dateFrom, dateTo, currency, convert }: StatsParams) {
+  return { date_from: dateFrom, date_to: dateTo, currency, convert }
 }
 
 export function useSummary(params: StatsParams) {

@@ -23,11 +23,16 @@ export function useCatalogue() {
   })
 }
 
-/** Under the recurring prefix: every change to a recurring payment can change the costs. */
-export function useSubscriptionSummary() {
+/**
+ * Under the recurring prefix: every change to a recurring payment can change the costs. With
+ * `convert` the total is in the default currency, which is in the key so changing it in Settings
+ * fetches again.
+ */
+export function useSubscriptionSummary(convert: boolean, defaultCurrency: string) {
   return useQuery({
-    queryKey: [...recurringQueryKey, 'subscription-summary'],
-    queryFn: () => unwrap(apiClient.GET('/api/v1/subscriptions/summary')),
+    queryKey: [...recurringQueryKey, 'subscription-summary', { convert, defaultCurrency }],
+    queryFn: () =>
+      unwrap(apiClient.GET('/api/v1/subscriptions/summary', { params: { query: { convert } } })),
   })
 }
 

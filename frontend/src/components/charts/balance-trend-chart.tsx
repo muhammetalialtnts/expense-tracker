@@ -2,22 +2,29 @@ import { useId } from 'react'
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from '@/components/ui/chart'
-import { formatMoney } from '@/lib/money'
-
 import { ChartFigure, type ChartTableColumn } from './chart-figure'
 import { type BalancePoint, formatAxisMoney, toSvgId } from './chart-format'
 import { MoneyTooltip } from './money-tooltip'
+import { MoneyAmount } from '@/components/money/money-amount'
 import { useMessages } from '@/i18n/language-context'
 
 interface BalanceTrendChartProps {
   data: readonly BalancePoint[]
   currency: string
+  /** Converted amounts: marked "≈" everywhere they are written. */
+  isApproximate?: boolean
   title?: string
   className?: string
 }
 
 /** Area chart of the balance over time, with a soft gradient under the line. */
-export function BalanceTrendChart({ data, currency, title, className }: BalanceTrendChartProps) {
+export function BalanceTrendChart({
+  data,
+  currency,
+  isApproximate = false,
+  title,
+  className,
+}: BalanceTrendChartProps) {
   const { charts } = useMessages()
   const seriesLabels = { balanceMinor: charts.balance }
   const chartConfig = {
@@ -26,7 +33,16 @@ export function BalanceTrendChart({ data, currency, title, className }: BalanceT
   const gradientId = `balance-fill-${toSvgId(useId())}`
   const columns: ChartTableColumn<BalancePoint>[] = [
     { header: charts.date, cell: (point) => point.label },
-    { header: charts.balance, cell: (point) => formatMoney(point.balanceMinor, currency) },
+    {
+      header: charts.balance,
+      cell: (point) => (
+        <MoneyAmount
+          amountMinor={point.balanceMinor}
+          currency={currency}
+          isApproximate={isApproximate}
+        />
+      ),
+    },
   ]
 
   return (
@@ -54,10 +70,18 @@ export function BalanceTrendChart({ data, currency, title, className }: BalanceT
             axisLine={false}
             width={64}
             allowDecimals={false}
-            tickFormatter={(value: unknown) => formatAxisMoney(value, currency)}
+            tickFormatter={(value: unknown) =>
+              formatAxisMoney(value, currency, undefined, isApproximate)
+            }
           />
           <ChartTooltip
-            content={<MoneyTooltip currency={currency} seriesLabels={seriesLabels} />}
+            content={
+              <MoneyTooltip
+                currency={currency}
+                isApproximate={isApproximate}
+                seriesLabels={seriesLabels}
+              />
+            }
           />
           <Area
             dataKey="balanceMinor"

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import type { Account } from '@/features/accounts/api'
+import { setCurrencyView } from '@/features/exchange-rates/currency-view'
 import type { Category } from '@/features/categories/api'
 import type { RecurringPayment } from '@/features/recurring/api'
 import { errorResult, healthy, mockApi, type MockResult, okResult, testUser } from '@/test/api-mock'
@@ -138,6 +139,46 @@ async function openPage({
 describe('subscriptions page', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    setCurrencyView('separate')
+  })
+
+  it('shows one approximate total in the default currency when asked to', async () => {
+    setCurrencyView('converted')
+    await openPage({
+      summaryResult: okResult({
+        ...summary,
+        totals: [{ ...summary.totals[0], currency: 'EUR', monthly_minor: 1_250 }],
+        conversion: { rate_date: '2026-12-11', missing_currencies: ['JPY'] },
+      }),
+    })
+
+    const monthly = await screen.findByRole('group', { name: 'Per month' })
+    expect(monthly).toHaveTextContent('≈')
+    expect(monthly).toHaveTextContent('12.50')
+    expect(await screen.findByRole('note')).toHaveTextContent('Converted to EUR with the rates of')
+    expect(screen.getByRole('note')).toHaveTextContent('Not in the total: JPY')
+    // The list keeps each subscription's own price.
+    const list = await screen.findByRole('list', { name: 'Most expensive first' })
+    expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent('115.00')
+    expect(list).not.toHaveTextContent('≈')
+  })
+
+  it('explains when nothing could be converted and goes back to separate currencies', async () => {
+    setCurrencyView('converted')
+    const user = await openPage({
+      summaryResult: okResult({
+        ...summary,
+        totals: [],
+        conversion: { rate_date: null, missing_currencies: ['TRY'] },
+      }),
+    })
+
+    expect(await screen.findByText('No total to show yet')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Per month' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show separate currencies' }))
+
+    expect(await screen.findByRole('group', { name: 'Per month' })).toBeInTheDocument()
   })
 
   it('shows the cost per month and year, by category', async () => {

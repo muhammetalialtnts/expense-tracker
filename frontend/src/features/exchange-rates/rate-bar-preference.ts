@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createStoredPreference } from '@/lib/stored-preference'
 
 /**
  * Whether the rate bar is shown. Per browser, like the theme and the language. Shown until someone
@@ -8,48 +8,18 @@ export const RATE_BAR_STORAGE_KEY = 'expense-tracker-rate-bar'
 const HIDDEN = 'hidden'
 const VISIBLE = 'visible'
 
-const listeners = new Set<() => void>()
+type RateBarState = typeof HIDDEN | typeof VISIBLE
 
-function readStored(): boolean {
-  try {
-    return window.localStorage.getItem(RATE_BAR_STORAGE_KEY) !== HIDDEN
-  } catch {
-    // Storage can be blocked (privacy mode, sandboxed iframes); fall back to the default.
-    return true
-  }
-}
-
-let isVisible = readStored()
-
-function update(next: boolean) {
-  isVisible = next
-  listeners.forEach((listener) => {
-    listener()
-  })
-}
+const preference = createStoredPreference<RateBarState>({
+  key: RATE_BAR_STORAGE_KEY,
+  defaultValue: VISIBLE,
+  isValid: (stored): stored is RateBarState => stored === HIDDEN || stored === VISIBLE,
+})
 
 export function setRateBarVisible(next: boolean): void {
-  try {
-    window.localStorage.setItem(RATE_BAR_STORAGE_KEY, next ? VISIBLE : HIDDEN)
-  } catch {
-    // Not saving is acceptable: the choice still applies until the page is reloaded.
-  }
-  update(next)
-}
-
-function subscribe(listener: () => void): () => void {
-  // Other tabs: `key` is null when the whole storage was cleared.
-  function onStorage(event: StorageEvent) {
-    if (event.key === RATE_BAR_STORAGE_KEY || event.key === null) update(readStored())
-  }
-  listeners.add(listener)
-  window.addEventListener('storage', onStorage)
-  return () => {
-    listeners.delete(listener)
-    window.removeEventListener('storage', onStorage)
-  }
+  preference.set(next ? VISIBLE : HIDDEN)
 }
 
 export function useRateBarVisible(): boolean {
-  return useSyncExternalStore(subscribe, () => isVisible)
+  return preference.use() !== HIDDEN
 }

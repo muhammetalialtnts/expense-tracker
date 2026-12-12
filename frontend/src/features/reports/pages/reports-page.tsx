@@ -4,10 +4,15 @@ import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
+import { ConversionStatus } from '@/features/exchange-rates/components/conversion-status'
+import { CurrencyViewSwitch } from '@/features/exchange-rates/components/currency-view-switch'
+import { cannotShowTotal } from '@/features/exchange-rates/conversion'
+import { useCurrencyView } from '@/features/exchange-rates/currency-view'
 import { clipToToday, trendRange } from '@/features/dashboard/dashboard-period'
 import { formatIsoDate, todayInTimeZone } from '@/lib/dates'
 import { env } from '@/lib/env'
 
+import { useCategoryBreakdown } from '../api'
 import { CategoryBreakdown } from '../components/category-breakdown'
 import { ReportFilterBar } from '../components/report-filter-bar'
 import { BalanceTrendCard, IncomeExpenseCard } from '../components/trend-cards'
@@ -42,8 +47,15 @@ function ReportsContent({
   const today = todayInTimeZone(timezone)
   const defaults = defaultReportFilters(today, defaultCurrency)
   const filters = readReportFilters(searchParams, defaults)
-  const { dateFrom, dateTo, currency } = filters
+  const { isConverted } = useCurrencyView(defaultCurrency)
   const currencies = useCurrencyOptions(defaultCurrency, filters.currency)
+  // The one-total view ignores the currency choice but keeps it, so it is back when switching.
+  const queryFilters = isConverted ? { ...filters, currency: defaultCurrency } : filters
+  const { dateFrom, dateTo, currency } = queryFilters
+  // The same query the breakdown card runs (one cached request); it also tells whether rates exist.
+  const breakdown = useCategoryBreakdown(queryFilters, isConverted)
+  const hasAmounts = breakdown.data ? breakdown.data.categories.length > 0 : true
+  const isTotalMissing = isConverted && cannotShowTotal(breakdown.data?.conversion, hasAmounts)
 
   const apply = (next: ReportFilters) => {
     setSearchParams(toSearchParams(next, defaults))
@@ -55,7 +67,7 @@ function ReportsContent({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{reports.title}</h1>
           <p className="text-muted-foreground">
-            {formatIsoDate(filters.dateFrom)} – {formatIsoDate(filters.dateTo)} · {filters.currency}
+            {formatIsoDate(filters.dateFrom)} – {formatIsoDate(filters.dateTo)} · {currency}
           </p>
         </div>
         <Button asChild variant="outline">
@@ -66,9 +78,12 @@ function ReportsContent({
         </Button>
       </div>
 
+      <CurrencyViewSwitch defaultCurrency={defaultCurrency} />
+
       <ReportFilterBar
         filters={filters}
         currencies={currencies}
+        showCurrency={!isConverted}
         onChange={(changes) => {
           apply({ ...filters, ...changes })
         }}
@@ -77,12 +92,32 @@ function ReportsContent({
         }}
       />
 
-      <CategoryBreakdown filters={filters} />
+      {isConverted ? (
+        <ConversionStatus
+          conversion={breakdown.data?.conversion}
+          currency={defaultCurrency}
+          hasAmounts={hasAmounts}
+        />
+      ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <IncomeExpenseCard range={trendRange(today)} currency={currency} />
-        <BalanceTrendCard range={clipToToday({ dateFrom, dateTo }, today)} currency={currency} />
-      </div>
+      {isTotalMissing ? null : (
+        <>
+          <CategoryBreakdown filters={queryFilters} convert={isConverted} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <IncomeExpenseCard
+              range={trendRange(today)}
+              currency={currency}
+              convert={isConverted}
+            />
+            <BalanceTrendCard
+              range={clipToToday({ dateFrom, dateTo }, today)}
+              currency={currency}
+              convert={isConverted}
+            />
+          </div>
+        </>
+      )}
 
       <p className="text-sm text-muted-foreground">{reports.csvNote}</p>
     </div>

@@ -2,6 +2,8 @@ import { formatChartMoney, type MoneyTooltipItem, tooltipItemColor } from './cha
 
 interface MoneyTooltipProps {
   currency: string
+  /** Converted amounts are shown with a leading "≈". */
+  isApproximate?: boolean
   /** Display names per series `dataKey` (e.g. `{ incomeMinor: 'Income' }`); else the item name. */
   seriesLabels?: Readonly<Record<string, string>>
   /** Hide the heading, e.g. for the donut where each item already names its category. */
@@ -25,6 +27,7 @@ function itemName(item: MoneyTooltipItem, seriesLabels: MoneyTooltipProps['serie
  */
 export function MoneyTooltip({
   currency,
+  isApproximate = false,
   seriesLabels,
   hideLabel = false,
   active,
@@ -46,7 +49,7 @@ export function MoneyTooltip({
             />
             <span className="flex-1 text-muted-foreground">{itemName(item, seriesLabels)}</span>
             <span className="font-mono font-medium text-foreground tabular-nums">
-              {formatChartMoney(item.value, currency)}
+              {formatChartMoney(item.value, currency, undefined, isApproximate)}
             </span>
           </div>
         ))}

@@ -395,10 +395,13 @@ Where a task says "agree with the owner", ask before writing code.
     change, and past transactions use the rate of their own day. Rates are `Decimal`, never `float`.
   - Works when the rate source is down or has no rate for a currency. Agree with the owner on the source.
 
-- [ ] **T-088 Frontend: view in one currency**
+- [x] **T-088 Frontend: view in one currency**
   - Depends on: T-087
   - Switch the dashboard, reports and subscriptions between separate currencies and one total in the
     default currency. Converted amounts are marked as approximate, with the date of the rate.
+  - Decisions: one shared choice for the three pages, saved in this browser; the switch is hidden when all
+    accounts are in the default currency; the currency filter of reports is hidden (not reset) in the
+    converted view; budgets stay out of scope.
 
 - [x] **T-092 Exchange rate bar**
   - Depends on: T-087

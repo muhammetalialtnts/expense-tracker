@@ -1,8 +1,13 @@
 import { useSearchParams } from 'react-router'
 
 import { useAuth } from '@/features/auth/hooks/use-auth'
+import { CurrencyViewSwitch } from '@/features/exchange-rates/components/currency-view-switch'
+import { ConversionStatus } from '@/features/exchange-rates/components/conversion-status'
+import { cannotShowTotal } from '@/features/exchange-rates/conversion'
+import { useCurrencyView } from '@/features/exchange-rates/currency-view'
 import { formatIsoDate, todayInTimeZone } from '@/lib/dates'
 
+import { useSummary } from '../api'
 import { BudgetStatusCard } from '../components/budget-status-card'
 import { KpiCards } from '../components/kpi-cards'
 import { PeriodSelect } from '../components/period-select'
@@ -19,14 +24,11 @@ import {
 } from '../dashboard-period'
 import { useMessages } from '@/i18n/language-context'
 
-export function DashboardPage() {
-  const { user } = useAuth()
+function DashboardContent({ timezone, currency }: { timezone: string; currency: string }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const period = parsePeriod(searchParams.get(PERIOD_PARAM))
   const { dashboard } = useMessages()
-
-  // Rendered under RequireAuth, so the user is known; this only narrows the type.
-  if (!user) return null
+  const { isConverted } = useCurrencyView(currency)
 
   const onPeriodChange = (next: DashboardPeriod) => {
     setSearchParams((params) => {
@@ -37,9 +39,15 @@ export function DashboardPage() {
   }
 
   // "Today" and month boundaries follow the user's time zone, like the API's defaults.
-  const today = todayInTimeZone(user.timezone)
+  const today = todayInTimeZone(timezone)
   const range = periodRange(period, today)
-  const currency = user.default_currency
+
+  // The same query the KPI cards run (one cached request); it also tells whether rates exist.
+  const summary = useSummary({ ...range, currency, convert: isConverted })
+  const hasAmounts = summary.data
+    ? summary.data.income_minor !== 0 || summary.data.expense_minor !== 0
+    : true
+  const isTotalMissing = isConverted && cannotShowTotal(summary.data?.conversion, hasAmounts)
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,15 +58,28 @@ export function DashboardPage() {
             {formatIsoDate(range.dateFrom)} – {formatIsoDate(range.dateTo)} · {currency}
           </p>
         </div>
-        <PeriodSelect value={period} onChange={onPeriodChange} />
+        <div className="flex flex-wrap items-end gap-2">
+          <CurrencyViewSwitch defaultCurrency={currency} />
+          <PeriodSelect value={period} onChange={onPeriodChange} />
+        </div>
       </div>
 
-      <KpiCards range={range} currency={currency} />
+      {isConverted ? (
+        <ConversionStatus
+          conversion={summary.data?.conversion}
+          currency={currency}
+          hasAmounts={hasAmounts}
+        />
+      ) : null}
+
+      {isTotalMissing ? null : <KpiCards range={range} currency={currency} convert={isConverted} />}
 
       {/* Two independent columns, so a short card never leaves a gap next to a tall one. */}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <SpendingByCategoryCard range={range} currency={currency} />
+          {isTotalMissing ? null : (
+            <SpendingByCategoryCard range={range} currency={currency} convert={isConverted} />
+          )}
           <UpcomingPaymentsCard />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -68,4 +89,11 @@ export function DashboardPage() {
       </div>
     </div>
   )
+}
+
+export function DashboardPage() {
+  const { user } = useAuth()
+  // Rendered under RequireAuth, so the user is known; this only narrows the type.
+  if (!user) return null
+  return <DashboardContent timezone={user.timezone} currency={user.default_currency} />
 }
