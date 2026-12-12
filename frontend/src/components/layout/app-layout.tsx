@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { RateBar } from '@/features/exchange-rates/components/rate-bar'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
 import { useMessages } from '@/i18n/language-context'
 
@@ -15,7 +16,9 @@ export function AppLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      {/* min-w-0: the rate bar's long line must not widen the page. */}
+      <SidebarInset className="min-w-0">
+        <RateBar />
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
           <NavigationTrigger />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />

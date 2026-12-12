@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/hooks/use-auth'
+import { RateBarSwitch } from '@/features/exchange-rates/components/rate-bar-switch'
 
 import { ChangePasswordForm } from '../components/change-password-form'
 import { DeleteAccountDialog } from '../components/delete-account-dialog'
@@ -7,10 +8,10 @@ import { LanguageSelect } from '../components/language-select'
 import { ProfileForm } from '../components/profile-form'
 import { useMessages } from '@/i18n/language-context'
 
-/** Language, profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
+/** Language, rate bar, profile, password and account deletion. `RequireAuth` guarantees a signed-in user here. */
 export function SettingsPage() {
   const { user } = useAuth()
-  const { settings } = useMessages()
+  const { exchangeRates, settings } = useMessages()
   if (!user) return null
 
   return (
@@ -26,6 +27,15 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent>
           <LanguageSelect />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{exchangeRates.title}</CardTitle>
+          <CardDescription>{exchangeRates.setting.description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RateBarSwitch />
         </CardContent>
       </Card>
       <Card>

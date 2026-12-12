@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain.exchange import convert_minor
+from app.domain.exchange import convert_minor, cross_rate
 
 
 @pytest.mark.parametrize(
@@ -32,3 +32,14 @@ def test_converts_through_the_lira(
 def test_rates_must_be_positive(rates: tuple[str, str]) -> None:
     with pytest.raises(ValueError, match="positive"):
         convert_minor(1, "USD", "TRY", source_rate=Decimal(rates[0]), target_rate=Decimal(rates[1]))
+
+
+def test_cross_rate_is_the_price_in_the_base_currency() -> None:
+    assert cross_rate(Decimal("55.4255"), Decimal(1)) == Decimal("55.4255")
+    assert cross_rate(Decimal("55.4255"), Decimal("51.0035")) == Decimal("1.0866999")
+    assert cross_rate(Decimal("0.03839"), Decimal("51.0035")) == Decimal("0.00075269344")
+
+
+def test_cross_rates_must_be_positive() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        cross_rate(Decimal(1), Decimal(0))
