@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { type NavPage, navItems } from '@/config/navigation'
 import { AccountsPage } from '@/features/accounts/pages/accounts-page'
+import { AssistantPage } from '@/features/assistant/pages/assistant-page'
 import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
@@ -28,6 +29,7 @@ import { NotFoundPage } from '@/pages/not-found-page'
 const pages: Record<NavPage, ReactNode> = {
   dashboard: <DashboardPage />,
   accounts: <AccountsPage />,
+  assistant: <AssistantPage />,
   budgets: <BudgetsPage />,
   goals: <GoalsPage />,
   households: <HouseholdsPage />,
