@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.budget import BudgetProgress, budget_progress
+from app.domain.budget import BudgetLevel, BudgetProgress, budget_level, budget_progress
 
 
 @pytest.mark.parametrize(
@@ -30,3 +30,19 @@ def test_budget_progress(amount: int, carried: int, spent: int, expected: Budget
 def test_budget_progress_rejects_impossible_inputs(amount: int, carried: int, spent: int) -> None:
     with pytest.raises(ValueError, match=r"positive|negative"):
         budget_progress(amount_minor=amount, carried_over_minor=carried, spent_minor=spent)
+
+
+@pytest.mark.parametrize(
+    ("available", "spent", "expected"),
+    [
+        (10_000, 0, None),
+        (10_000, 7_999, None),
+        (10_000, 8_000, BudgetLevel.ALMOST_USED),
+        (10_000, 9_999, BudgetLevel.ALMOST_USED),
+        (10_000, 10_000, BudgetLevel.LIMIT_REACHED),
+        (10_000, 10_001, BudgetLevel.EXCEEDED),
+        (3, 2, None),  # 66%
+    ],
+)
+def test_budget_level(available: int, spent: int, expected: BudgetLevel | None) -> None:
+    assert budget_level(available_minor=available, spent_minor=spent) is expected

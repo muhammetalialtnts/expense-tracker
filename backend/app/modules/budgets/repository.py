@@ -157,6 +157,19 @@ async def list_budgets(
     return [BudgetWithUsage(*row) for row in rows], total
 
 
+async def list_month_budgets(
+    session: AsyncSession, user_id: uuid.UUID, month: date
+) -> list[tuple[BudgetWithUsage, str]]:
+    """All of one month's budgets, each with its category's name."""
+    rows = await session.execute(
+        _with_usage(user_id)
+        .add_columns(Category.name)
+        .join(Category, Category.id == Budget.category_id)
+        .where(Budget.month == month)
+    )
+    return [(BudgetWithUsage(*usage), name) for *usage, name in rows]
+
+
 async def get_budget_with_usage(
     session: AsyncSession, user_id: uuid.UUID, budget_id: uuid.UUID
 ) -> BudgetWithUsage | None:

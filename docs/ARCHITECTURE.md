@@ -100,6 +100,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
+| `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor, currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 
 Important constraints:
 
@@ -512,6 +513,26 @@ Important constraints:
   `RECURRING_JOB_INTERVAL_SECONDS` (first right after startup; no overlapping runs). The app lifespan
   starts it only when `RECURRING_JOB_ENABLED=true` (default off, so tests and CI never run it) and
   shuts it down on exit.
+
+## Notifications (`app/modules/notifications/`)
+
+- `GET /notifications` (paginated, newest first), `GET /notifications/unread-count` → `{unread_count}`,
+  `POST /notifications/{id}/read`, `POST /notifications/read-all`, `DELETE /notifications/{id}` and
+  `POST /notifications/delete` with `{ids}` (1–100; unknown ids are ignored). Another user's
+  notification → `404 NOTIFICATION_NOT_FOUND`.
+- A notification stores facts (`kind`, `subject`, amounts, `event_date`), not text: the frontend writes
+  it in the user's language. It outlives its budget or payment, whose id then becomes `null`.
+- **Events are found when notifications are read** (`events.py`, also for the unread count), so budgets
+  and transactions know nothing about notifications. An event that comes and goes between two reads
+  does not notify. Kinds:
+  - `budget_almost_used` (80%), `budget_limit_reached` (exactly) and `budget_exceeded`: this month's
+    budgets, only the highest level reached (`domain/budget.py`). Repeating budgets are created first.
+    Changing a budget's amount lets it notify again.
+  - `payment_due`: an unpaid active payment due today (user timezone) or earlier, unless it is `auto_post`.
+  - `payment_posted`: stored by the recurring job, in the same savepoint as the transaction.
+  - `subscription_summary`: last month's payments of subscriptions, one per currency, if there were any.
+- **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
+  Deleting only sets `deleted_at`, or the event would notify again at the next read.
 
 ## Budgets
 
