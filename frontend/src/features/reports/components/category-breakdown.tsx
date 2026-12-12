@@ -12,7 +12,7 @@ import {
 import { DashboardCard, QueryContent } from '@/features/dashboard/components/dashboard-card'
 import { toCategorySpending } from '@/features/dashboard/chart-data'
 import type { components } from '@/lib/api-types'
-import { formatMoney } from '@/lib/money'
+import { MoneyAmount } from '@/components/money/money-amount'
 
 import { useCategoryBreakdown } from '../api'
 import type { ReportFilters } from '../report-filters'
@@ -22,7 +22,13 @@ type Breakdown = components['schemas']['ByCategoryRead']
 
 const CHART_LOADING_CLASS = 'h-64'
 
-function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
+function BreakdownTable({
+  breakdown,
+  isApproximate,
+}: {
+  breakdown: Breakdown
+  isApproximate: boolean
+}) {
   const { currency, total_minor: total } = breakdown
   const { common, charts, reports } = useMessages()
   return (
@@ -48,7 +54,11 @@ function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
               </span>
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              {formatMoney(category.total_minor, currency)}
+              <MoneyAmount
+                amountMinor={category.total_minor}
+                currency={currency}
+                isApproximate={isApproximate}
+              />
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {formatShare(category.total_minor, total)}
@@ -59,7 +69,9 @@ function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
       <TableFooter>
         <TableRow>
           <TableCell>{common.total}</TableCell>
-          <TableCell className="text-right tabular-nums">{formatMoney(total, currency)}</TableCell>
+          <TableCell className="text-right tabular-nums">
+            <MoneyAmount amountMinor={total} currency={currency} isApproximate={isApproximate} />
+          </TableCell>
           <TableCell className="text-right tabular-nums">{formatShare(total, total)}</TableCell>
         </TableRow>
       </TableFooter>
@@ -68,8 +80,15 @@ function BreakdownTable({ breakdown }: { breakdown: Breakdown }) {
 }
 
 /** Totals per top-level category (subcategories included) for the report's filters. */
-export function CategoryBreakdown({ filters }: { filters: ReportFilters }) {
-  const breakdown = useCategoryBreakdown(filters)
+export function CategoryBreakdown({
+  filters,
+  convert,
+}: {
+  filters: ReportFilters
+  /** `filters.currency` is then the default currency and every other currency is converted. */
+  convert: boolean
+}) {
+  const breakdown = useCategoryBreakdown(filters, convert)
   const { reports } = useMessages()
   const title = reports.breakdownTitle[filters.kind]
   return (
@@ -87,9 +106,12 @@ export function CategoryBreakdown({ filters }: { filters: ReportFilters }) {
               title={title}
               data={toCategorySpending(data.categories)}
               currency={data.currency}
+              isApproximate={convert}
               emptyMessage={reports.emptyPeriod[filters.kind]}
             />
-            {data.categories.length > 0 ? <BreakdownTable breakdown={data} /> : null}
+            {data.categories.length > 0 ? (
+              <BreakdownTable breakdown={data} isApproximate={convert} />
+            ) : null}
           </div>
         )}
       </QueryContent>

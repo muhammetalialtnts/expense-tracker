@@ -1,16 +1,17 @@
 import { Pie, PieChart } from 'recharts'
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from '@/components/ui/chart'
-import { formatMoney } from '@/lib/money'
-
 import { ChartFigure, type ChartTableColumn } from './chart-figure'
 import { type CategorySpending, formatShare, sumMinor, visibleSlices } from './chart-format'
 import { MoneyTooltip } from './money-tooltip'
+import { MoneyAmount } from '@/components/money/money-amount'
 import { useMessages } from '@/i18n/language-context'
 
 interface CategorySpendingChartProps {
   data: readonly CategorySpending[]
   currency: string
+  /** Converted amounts: marked "≈" everywhere they are written. */
+  isApproximate?: boolean
   title?: string
   /** Shown instead of the chart when there is nothing to draw. */
   emptyMessage?: string
@@ -24,6 +25,7 @@ const EMPTY_CONFIG: ChartConfig = {}
 export function CategorySpendingChart({
   data,
   currency,
+  isApproximate = false,
   title,
   emptyMessage,
   className,
@@ -33,7 +35,16 @@ export function CategorySpendingChart({
   const total = sumMinor(slices.map((slice) => slice.amountMinor))
   const columns: ChartTableColumn<CategorySpending>[] = [
     { header: charts.category, cell: (slice) => slice.name },
-    { header: charts.amount, cell: (slice) => formatMoney(slice.amountMinor, currency) },
+    {
+      header: charts.amount,
+      cell: (slice) => (
+        <MoneyAmount
+          amountMinor={slice.amountMinor}
+          currency={currency}
+          isApproximate={isApproximate}
+        />
+      ),
+    },
     { header: charts.share, cell: (slice) => formatShare(slice.amountMinor, total) },
   ]
 
@@ -52,7 +63,11 @@ export function CategorySpendingChart({
           <div className="relative w-full max-w-56 shrink-0">
             <ChartContainer config={EMPTY_CONFIG} className="aspect-square w-full">
               <PieChart accessibilityLayer={false}>
-                <ChartTooltip content={<MoneyTooltip currency={currency} hideLabel />} />
+                <ChartTooltip
+                  content={
+                    <MoneyTooltip currency={currency} isApproximate={isApproximate} hideLabel />
+                  }
+                />
                 <Pie
                   data={slices.map((slice) => ({ ...slice, fill: slice.color }))}
                   dataKey="amountMinor"
@@ -65,7 +80,11 @@ export function CategorySpendingChart({
             </ChartContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-lg font-semibold tabular-nums">
-                {formatMoney(total, currency)}
+                <MoneyAmount
+                  amountMinor={total}
+                  currency={currency}
+                  isApproximate={isApproximate}
+                />
               </span>
               <span className="text-xs text-muted-foreground">{charts.total}</span>
             </div>
@@ -82,7 +101,11 @@ export function CategorySpendingChart({
                   {formatShare(slice.amountMinor, total)}
                 </span>
                 <span className="font-medium tabular-nums">
-                  {formatMoney(slice.amountMinor, currency)}
+                  <MoneyAmount
+                    amountMinor={slice.amountMinor}
+                    currency={currency}
+                    isApproximate={isApproximate}
+                  />
                 </span>
               </li>
             ))}

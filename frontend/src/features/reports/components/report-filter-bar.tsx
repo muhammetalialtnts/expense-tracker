@@ -13,6 +13,8 @@ import { useMessages } from '@/i18n/language-context'
 interface ReportFilterBarProps {
   filters: ReportFilters
   currencies: readonly string[]
+  /** Hidden in the one-total view: every amount is in the default currency then. */
+  showCurrency: boolean
   /** Clearing the date range goes back to the default period (this month). */
   onChange: (changes: Partial<ReportFilters>) => void
   onResetRange: () => void
@@ -25,6 +27,7 @@ function isReportKind(value: string): value is ReportKind {
 export function ReportFilterBar({
   filters,
   currencies,
+  showCurrency,
   onChange,
   onResetRange,
 }: ReportFilterBarProps) {
@@ -56,23 +59,25 @@ export function ReportFilterBar({
           ))}
         </SelectContent>
       </Select>
-      <Select
-        value={filters.currency}
-        onValueChange={(currency) => {
-          onChange({ currency })
-        }}
-      >
-        <SelectTrigger aria-label={common.currency} className="w-full sm:w-28">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {currencies.map((currency) => (
-            <SelectItem key={currency} value={currency}>
-              {currency}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {showCurrency ? (
+        <Select
+          value={filters.currency}
+          onValueChange={(currency) => {
+            onChange({ currency })
+          }}
+        >
+          <SelectTrigger aria-label={common.currency} className="w-full sm:w-28">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {currencies.map((currency) => (
+              <SelectItem key={currency} value={currency}>
+                {currency}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : null}
     </div>
   )
 }

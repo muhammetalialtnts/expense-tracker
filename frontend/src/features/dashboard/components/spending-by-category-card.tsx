@@ -9,6 +9,8 @@ import { useMessages } from '@/i18n/language-context'
 interface SpendingByCategoryCardProps {
   range: DateRange
   currency: string
+  /** One approximate total in `currency` (the default currency) instead of `currency` only. */
+  convert: boolean
   className?: string
 }
 
@@ -17,10 +19,11 @@ const CHART_LOADING_CLASS = 'h-64'
 export function SpendingByCategoryCard({
   range,
   currency,
+  convert,
   className,
 }: SpendingByCategoryCardProps) {
   const text = useMessages().dashboard.charts
-  const spending = useSpendingByCategory({ ...range, currency })
+  const spending = useSpendingByCategory({ ...range, currency, convert })
   return (
     <DashboardCard title={text.spending} className={className}>
       <QueryContent
@@ -34,6 +37,7 @@ export function SpendingByCategoryCard({
           <CategorySpendingChart
             data={toCategorySpending(data.categories)}
             currency={data.currency}
+            isApproximate={convert}
           />
         )}
       </QueryContent>

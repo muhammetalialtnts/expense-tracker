@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatMoney } from '@/lib/money'
+import { MoneyAmount } from '@/components/money/money-amount'
 import { cn } from '@/lib/utils'
 
 import { type Summary, useSummary } from '../api'
@@ -19,6 +19,8 @@ import { useMessages } from '@/i18n/language-context'
 interface KpiCardsProps {
   range: DateRange
   currency: string
+  /** One approximate total in `currency` (the default currency) instead of `currency` only. */
+  convert: boolean
 }
 
 const KPI_METRICS = ['income', 'expense', 'net'] as const satisfies readonly KpiMetric[]
@@ -30,9 +32,9 @@ const TONE_CLASSES: Record<ChangeTone, string> = {
 }
 
 /** Income, expenses and net for the period, each with its change from the previous period. */
-export function KpiCards({ range, currency }: KpiCardsProps) {
+export function KpiCards({ range, currency, convert }: KpiCardsProps) {
   const { kpi } = useMessages().dashboard
-  const summary = useSummary({ ...range, currency })
+  const summary = useSummary({ ...range, currency, convert })
 
   if (summary.isPending) {
     return (
@@ -60,7 +62,7 @@ export function KpiCards({ range, currency }: KpiCardsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       {KPI_METRICS.map((metric) => (
-        <KpiCard key={metric} metric={metric} summary={summary.data} />
+        <KpiCard key={metric} metric={metric} summary={summary.data} isApproximate={convert} />
       ))}
     </div>
   )
@@ -90,9 +92,10 @@ function ChangeIcon({ percent }: { percent: number | null }) {
 interface KpiCardProps {
   metric: KpiMetric
   summary: Summary
+  isApproximate: boolean
 }
 
-function KpiCard({ metric, summary }: KpiCardProps) {
+function KpiCard({ metric, summary, isApproximate }: KpiCardProps) {
   const { kpi } = useMessages().dashboard
   const { amountMinor, percent } = metricValues(metric, summary)
   const tone = changeTone(metric, percent)
@@ -104,7 +107,11 @@ function KpiCard({ metric, summary }: KpiCardProps) {
           <h2>{kpi[metric]}</h2>
         </CardDescription>
         <CardTitle className="text-2xl font-semibold tabular-nums">
-          {formatMoney(amountMinor, summary.currency)}
+          <MoneyAmount
+            amountMinor={amountMinor}
+            currency={summary.currency}
+            isApproximate={isApproximate}
+          />
         </CardTitle>
       </CardHeader>
       <CardContent>

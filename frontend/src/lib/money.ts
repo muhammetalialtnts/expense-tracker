@@ -58,6 +58,18 @@ export function formatMoney(
   )
 }
 
+/** Put before an amount that was converted from other currencies: it is not exact. */
+export const APPROXIMATE_SIGN = '≈'
+
+/** `formatMoney` with a leading "≈", for plain text such as chart axes and tooltips. */
+export function formatApproximateMoney(
+  amountMinor: number,
+  currency: string,
+  options: FormatMoneyOptions = {},
+): string {
+  return `${APPROXIMATE_SIGN}\u00A0${formatMoney(amountMinor, currency, options)}`
+}
+
 /** Optional minus, whole part, optional "." or "," and fraction digits. No thousands separators. */
 const AMOUNT_INPUT_PATTERN = /^(-?)(\d+)(?:[.,](\d*))?$/
 

@@ -240,6 +240,25 @@ Important constraints:
 - Its close button and the switch in Settings share `rate-bar-preference.ts` (`localStorage`
   `expense-tracker-rate-bar`, shown by default, per browser). While hidden, no rates are requested.
 
+### One-currency view in the frontend (`src/features/exchange-rates/`)
+
+- `currency-view.ts`: one choice for the dashboard, reports and subscriptions, `separate` (default) or
+  `converted` (`localStorage` `expense-tracker-currency-view`, per browser; both preferences use
+  `lib/stored-preference.ts`). The switch (`CurrencyViewSwitch`) is hidden, and the view is `separate`,
+  when every account (archived too) is in the default currency; this reads the cached accounts list, no
+  extra endpoint. While that list is loading the stored choice already applies; if it fails the switch
+  stays.
+- Converted view: stats requests send `convert=true` with the default currency, subscriptions
+  `convert=true`. The mode is in every query key (stats: in the params; subscriptions: with the default
+  currency), so caches never mix and changing the default currency fetches again. The reports' currency
+  select is hidden but its URL value is kept for the way back.
+- Converted amounts are written with `MoneyAmount` / `formatApproximateMoney`: a leading "≈" (hidden from
+  screen readers, who hear "approximately"), also in chart tooltips and axes. `ConversionStatus` says once
+  per page how new the newest rate is and which currencies are left out (`missing_currencies`; on the
+  reports page merged from its three cards with `mergeConversions`). With no
+  rate (`rate_date` null) or nothing convertible (`cannotShowTotal`) it explains this and offers the way
+  back instead of cards with zeros. Budgets and lists of single transactions are never converted.
+
 ### Languages in the frontend (`src/i18n/`)
 
 - English and Turkish. The choice is per browser (`localStorage`, like the theme) and is not sent to

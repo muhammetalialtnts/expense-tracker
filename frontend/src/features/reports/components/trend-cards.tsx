@@ -9,16 +9,18 @@ import { useMessages } from '@/i18n/language-context'
 interface ChartCardProps {
   range: DateRange
   currency: string
+  /** One approximate total in `currency` (the default currency) instead of `currency` only. */
+  convert: boolean
   className?: string
 }
 
 const CHART_LOADING_CLASS = 'h-64'
 
 /** Fed the last six months, whatever the report's date range is: it shows the trend. */
-export function IncomeExpenseCard({ range, currency, className }: ChartCardProps) {
+export function IncomeExpenseCard({ range, currency, convert, className }: ChartCardProps) {
   const text = useMessages().reports.trends
   const title = text.incomeExpense(TREND_MONTHS)
-  const timeseries = useMonthlyTimeseries({ ...range, currency })
+  const timeseries = useMonthlyTimeseries({ ...range, currency, convert })
   return (
     <DashboardCard title={title} className={className}>
       <QueryContent
@@ -33,6 +35,7 @@ export function IncomeExpenseCard({ range, currency, className }: ChartCardProps
             title={title}
             data={toIncomeExpensePeriods(data.points)}
             currency={data.currency}
+            isApproximate={convert}
           />
         )}
       </QueryContent>
@@ -40,9 +43,9 @@ export function IncomeExpenseCard({ range, currency, className }: ChartCardProps
   )
 }
 
-export function BalanceTrendCard({ range, currency, className }: ChartCardProps) {
+export function BalanceTrendCard({ range, currency, convert, className }: ChartCardProps) {
   const text = useMessages().reports.trends
-  const history = useBalanceHistory({ ...range, currency })
+  const history = useBalanceHistory({ ...range, currency, convert })
   return (
     <DashboardCard title={text.balance} className={className}>
       <QueryContent
@@ -53,7 +56,11 @@ export function BalanceTrendCard({ range, currency, className }: ChartCardProps)
         loadingClassName={CHART_LOADING_CLASS}
       >
         {(data) => (
-          <BalanceTrendChart data={toBalancePoints(data.points)} currency={data.currency} />
+          <BalanceTrendChart
+            data={toBalancePoints(data.points)}
+            currency={data.currency}
+            isApproximate={convert}
+          />
         )}
       </QueryContent>
     </DashboardCard>

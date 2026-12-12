@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 
-import { formatMoney } from '@/lib/money'
+import { formatApproximateMoney, formatMoney } from '@/lib/money'
 
 import { MoneyTooltip } from './money-tooltip'
 
@@ -47,5 +47,21 @@ describe('MoneyTooltip', () => {
 
     expect(screen.queryByText('ignored')).not.toBeInTheDocument()
     expect(screen.getByText('Food').nextSibling?.textContent).toBe(formatMoney(4250, 'TRY'))
+  })
+
+  it('puts a "≈" before converted amounts', () => {
+    render(
+      <MoneyTooltip
+        currency="EUR"
+        isApproximate
+        active
+        payload={[{ name: 'Food', value: 4250 }]}
+      />,
+    )
+
+    expect(screen.getByText('Food').nextSibling?.textContent).toBe(
+      formatApproximateMoney(4250, 'EUR'),
+    )
+    expect(screen.getByText('Food').nextSibling?.textContent).toMatch(/^≈/)
   })
 })
