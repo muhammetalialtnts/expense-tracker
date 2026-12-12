@@ -1,5 +1,5 @@
 import { Wallet } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import {
   Card,
@@ -16,10 +16,21 @@ interface AuthCardProps {
   description: string
   children: ReactNode
   footer: ReactNode
+  /** Small line above the title, e.g. "Step 2 of 4". */
+  eyebrow?: string
+  /** Makes the title focusable from code, so a page can move focus there when its content changes. */
+  titleRef?: Ref<HTMLHeadingElement>
 }
 
 /** Centered card shared by the sign-in and sign-up pages, shown outside the app layout. */
-export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+export function AuthCard({
+  title,
+  description,
+  children,
+  footer,
+  eyebrow,
+  titleRef,
+}: AuthCardProps) {
   const { shell } = useMessages()
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6">
@@ -29,8 +40,11 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
+          {eyebrow ? <p className="text-sm text-muted-foreground">{eyebrow}</p> : null}
           <CardTitle>
-            <h1>{title}</h1>
+            <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="outline-none">
+              {title}
+            </h1>
           </CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>

@@ -12,11 +12,13 @@ import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
 import { SubscriptionsPage } from '@/features/subscriptions/pages/subscriptions-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
-import { GuestOnly, RequireAuth } from '@/features/auth/components/route-guards'
+import { GuestOnly, RequireAuth, RequireSetupDone } from '@/features/auth/components/route-guards'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
 import { LOGIN_PATH, REGISTER_PATH } from '@/features/auth/return-path'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
+import { SetupPage } from '@/features/setup/pages/setup-page'
+import { SETUP_PATH } from '@/features/setup/setup-paths'
 import { NotFoundPage } from '@/pages/not-found-page'
 
 const pages: Record<NavPage, ReactNode> = {
@@ -49,14 +51,22 @@ export const routes: RouteObject[] = [
     // Everything else requires a session.
     element: <RequireAuth />,
     children: [
+      // First-time setup, outside the app layout; it sends finished users to the dashboard.
+      { path: SETUP_PATH, element: <SetupPage /> },
       {
-        path: '/',
-        element: <AppLayout />,
+        // The app proper: new users are sent to the setup first.
+        element: <RequireSetupDone />,
         children: [
-          ...pageRoutes,
-          // Opened from the bell in the header, so it has no sidebar item.
-          { path: 'notifications/:notificationId', element: <NotificationPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          {
+            path: '/',
+            element: <AppLayout />,
+            children: [
+              ...pageRoutes,
+              // Opened from the bell in the header, so it has no sidebar item.
+              { path: 'notifications/:notificationId', element: <NotificationPage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
         ],
       },
     ],

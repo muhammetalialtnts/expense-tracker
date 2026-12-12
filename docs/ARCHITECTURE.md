@@ -93,7 +93,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 
 | Table                | Key columns                                                                                   |
 |----------------------|-----------------------------------------------------------------------------------------------|
-| `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone                  |
+| `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone, setup_completed_at (nullable; null ⇒ first-time setup still to do) |
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
@@ -145,6 +145,10 @@ Important constraints:
 - `PATCH /me` → `UserRead`. Only the fields sent change (`name`, `default_currency`, `timezone`);
   `null` and unknown fields (e.g. `email`) are rejected. Currencies go through `normalize_currency`,
   timezones through `parse_timezone` (exact IANA names) → `422 VALIDATION_ERROR` when invalid.
+- `UserRead` carries `needs_setup` (true while `users.setup_completed_at` is null). `POST /me/setup-complete`
+  → `UserRead` marks the first-time setup as finished or skipped; it stamps the time from the injected
+  `Clock` once and calling it again changes nothing. The migration marks every existing user as done, so
+  only accounts created afterwards see the setup.
 - `POST /me/password` `{current_password, new_password}` → `204`. Keeps the current session and deletes
   all of the user's other sessions.
 - `DELETE /me` `{password}` (JSON body) → `204` and clears the cookie. Deletes the `users` row; every
@@ -169,6 +173,26 @@ Important constraints:
   codes onto the form: `EMAIL_ALREADY_REGISTERED` and `VALIDATION_ERROR` details go on fields,
   everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
 - The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
+
+### First-time setup in the frontend (`src/features/setup/`)
+
+- A user with `needs_setup` is sent from every app page to `/setup` (`RequireSetupDone` in
+  `route-guards.tsx`, below `RequireAuth`); `/setup` itself sits outside the app layout, in the style of
+  the sign-in pages, and sends a finished user to the dashboard. Both read the `me` cache, so there is
+  no flash of the dashboard.
+- Four short steps (`setup-steps.tsx`: language, default currency, time zone, appearance), each with
+  "Step n of N", Back, Skip and Next, plus "Skip setup" to leave at once. The step's heading
+  gets focus whenever the step changes. To add a step (T-082's welcome goes first) add an entry there,
+  its view in `components/step-views.tsx` and its texts under `setup.steps`.
+- The current step is the `?step=` query parameter: changing the language remounts the whole app, so
+  component state would be lost and the URL is what survives. The choices so far travel along in the
+  history entry's state, so a language change never puts a guess over a saved choice.
+- Next saves the shown value with `PATCH /me` (even an unchanged guess); Skip saves nothing. Language
+  and appearance apply at once, like in Settings. The last step, or "Skip setup", calls
+  `POST /me/setup-complete`; a failed save or finish shows an error and stays put.
+- Starting values come from `guessSetupDefaults()` (pure, `setup-defaults.ts`): the browser's time zone
+  if the picker knows it, and a currency from the zone, else the browser's country, else the account's.
+- `components/form/combobox.tsx` is the form-library-free searchable select; `ComboboxField` wraps it.
 
 ### Settings in the frontend (`src/features/settings/`)
 

@@ -1,4 +1,6 @@
-from sqlalchemy import CheckConstraint, String
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -27,6 +29,14 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     timezone: Mapped[str] = mapped_column(
         String(TIMEZONE_MAX_LENGTH), server_default=DEFAULT_TIMEZONE
     )
+    # Null until the user finishes or skips the first-time setup; set once, never cleared.
+    setup_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+
+    @property
+    def needs_setup(self) -> bool:
+        return self.setup_completed_at is None
 
     sessions: Mapped[list[UserSession]] = relationship(
         back_populates="user",

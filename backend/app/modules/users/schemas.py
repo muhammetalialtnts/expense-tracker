@@ -19,6 +19,7 @@ class UserRead(BaseModel):
     default_currency: str
     timezone: str
     created_at: datetime
+    needs_setup: bool
 
 
 def _validate_timezone(name: str) -> str:

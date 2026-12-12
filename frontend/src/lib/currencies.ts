@@ -1,4 +1,4 @@
-import type { ComboboxOption } from '@/components/form/combobox-field'
+import type { ComboboxOption } from '@/components/form/combobox'
 import { currentLocale } from '@/i18n/current'
 
 /**

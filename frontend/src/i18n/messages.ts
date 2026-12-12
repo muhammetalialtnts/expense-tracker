@@ -9,6 +9,7 @@ import { notificationsMessages } from '@/features/notifications/messages'
 import { recurringMessages } from '@/features/recurring/messages'
 import { reportsMessages } from '@/features/reports/messages'
 import { settingsMessages } from '@/features/settings/messages'
+import { setupMessages } from '@/features/setup/messages'
 import { subscriptionsMessages } from '@/features/subscriptions/messages'
 import { transactionsMessages } from '@/features/transactions/messages'
 
@@ -23,6 +24,7 @@ const en = {
   charts: chartMessages.en,
   auth: authMessages.en,
   settings: settingsMessages.en,
+  setup: setupMessages.en,
   accounts: accountsMessages.en,
   categories: categoriesMessages.en,
   transactions: transactionsMessages.en,
@@ -44,6 +46,7 @@ const tr: Messages = {
   charts: chartMessages.tr,
   auth: authMessages.tr,
   settings: settingsMessages.tr,
+  setup: setupMessages.tr,
   accounts: accountsMessages.tr,
   categories: categoriesMessages.tr,
   transactions: transactionsMessages.tr,

@@ -1,5 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import { SETUP_PATH } from '@/features/setup/setup-paths'
+
 import { useAuth } from '../hooks/use-auth'
 import { getReturnPath, LOGIN_PATH, toReturnState } from '../return-path'
 import { SessionError, SessionLoading } from './session-states'
@@ -30,5 +32,16 @@ export function GuestOnly() {
   if (status === 'authenticated') {
     return <Navigate to={getReturnPath(location.state)} replace />
   }
+  return <Outlet />
+}
+
+/**
+ * Layout route for the app proper: someone who has not done the first-time setup yet is sent
+ * there first. It sits below `RequireAuth`, so the user is known by now.
+ */
+export function RequireSetupDone() {
+  const { user } = useAuth()
+
+  if (user?.needs_setup) return <Navigate to={SETUP_PATH} replace />
   return <Outlet />
 }

@@ -346,12 +346,14 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-091, T-072, T-073, T-0
   - The menu item under the mouse and the current page have a clearly visible shade, in light and dark
     mode; the current page's is the stronger one. (The owner saw colour themes and decided against them.)
 
-- [ ] **T-091 First-time setup screen**
+- [x] **T-091 First-time setup screen**
   - Depends on: T-082
   - After signing up, a short introduction lets the user set up the app: language, default currency, time
     zone and light or dark mode, already filled in with sensible guesses.
   - It shows once, every step can be skipped, and everything can be changed later in Settings. It comes
     together with T-082's welcome message as one flow, not two messages in a row.
+  - Built before T-082 (the app's name is not chosen yet). T-082 adds its welcome as the first step of
+    this flow (`features/setup/setup-steps.tsx`), so the user sees one introduction, not two messages.
 
 ---
 
