@@ -58,6 +58,7 @@ interface MockApiRoutes {
   get?: MockRoutes
   post?: MockRoutes
   patch?: MockRoutes
+  put?: MockRoutes
   delete?: MockRoutes
 }
 
@@ -65,7 +66,13 @@ interface MockApiRoutes {
  * Replace the `apiClient` methods with canned responses keyed by path. Unmocked paths reject,
  * which `unwrap()` reports as a network error. Restore with `vi.restoreAllMocks()`.
  */
-export function mockApi({ get = {}, post = {}, patch = {}, delete: del = {} }: MockApiRoutes) {
+export function mockApi({
+  get = {},
+  post = {},
+  patch = {},
+  put = {},
+  delete: del = {},
+}: MockApiRoutes) {
   const getSpy = vi.spyOn(apiClient, 'GET').mockImplementation(respondWith(get))
   const postSpy = vi.spyOn(apiClient, 'POST').mockImplementation(respondWith(post))
   // PATCH and DELETE each have a single path, so their typed response is too narrow for `unknown`
@@ -73,10 +80,18 @@ export function mockApi({ get = {}, post = {}, patch = {}, delete: del = {} }: M
   const patchSpy = vi
     .spyOn(apiClient, 'PATCH')
     .mockImplementation(respondWith(patch) as typeof apiClient.PATCH)
+  const putSpy = vi
+    .spyOn(apiClient, 'PUT')
+    .mockImplementation(respondWith(put) as typeof apiClient.PUT)
   const deleteSpy = vi
     .spyOn(apiClient, 'DELETE')
     .mockImplementation(respondWith(del) as typeof apiClient.DELETE)
-  return { getSpy, postSpy, patchSpy, deleteSpy }
+  return { getSpy, postSpy, patchSpy, putSpy, deleteSpy }
+}
+
+/** The calls a spy from `mockApi` received for one path (the typed overloads hide `mock.calls`). */
+export function callsTo(spy: { mock: { calls: unknown[][] } }, path: string): unknown[][] {
+  return spy.mock.calls.filter(([calledPath]) => calledPath === path)
 }
 
 /** A signed-in session as `testUser`, with a healthy API. */

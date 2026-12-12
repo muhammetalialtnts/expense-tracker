@@ -39,6 +39,15 @@ describe('delete account dialog', () => {
     vi.restoreAllMocks()
   })
 
+  it('says that households keep the person’s name and shared expenses', async () => {
+    mockSignedIn()
+    const { dialog } = await openDeleteDialog()
+
+    expect(dialog).toHaveTextContent(
+      'Households you are in keep your name and the expenses you shared',
+    )
+  })
+
   it('requires the password before calling the API', async () => {
     const { deleteSpy } = mockSignedIn()
     const { user, dialog } = await openDeleteDialog()
