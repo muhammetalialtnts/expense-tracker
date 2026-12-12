@@ -8,6 +8,7 @@ from app.models.exchange_rate import ExchangeRate
 from app.models.notification import Notification, NotificationKind
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
+from app.models.savings_goal import SavingsGoal, SavingsGoalEntry
 from app.models.tag import Tag, TransactionTag
 from app.models.transaction import EntryType, Transaction
 from app.models.user import User
@@ -28,6 +29,8 @@ __all__ = [
     "RecurringStatus",
     "RecurringType",
     "RepeatingBudget",
+    "SavingsGoal",
+    "SavingsGoalEntry",
     "Tag",
     "TimestampMixin",
     "Transaction",

@@ -7,6 +7,7 @@ import { AccountsPage } from '@/features/accounts/pages/accounts-page'
 import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { GoalsPage } from '@/features/goals/pages/goals-page'
 import { NotificationPage } from '@/features/notifications/pages/notification-page'
 import { RecurringPage } from '@/features/recurring/pages/recurring-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
@@ -25,6 +26,7 @@ const pages: Record<NavPage, ReactNode> = {
   dashboard: <DashboardPage />,
   accounts: <AccountsPage />,
   budgets: <BudgetsPage />,
+  goals: <GoalsPage />,
   categories: <CategoriesPage />,
   recurring: <RecurringPage />,
   reports: <ReportsPage />,

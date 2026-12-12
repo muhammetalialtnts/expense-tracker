@@ -19,6 +19,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
 from app.modules.exchange_rates.router import router as exchange_rates_router
+from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.recurring.router import router as recurring_router
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notifications_router, prefix=API_V1_PREFIX)
     app.include_router(stats_router, prefix=API_V1_PREFIX)
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
+    app.include_router(goals_router, prefix=API_V1_PREFIX)
     return app
 
 
