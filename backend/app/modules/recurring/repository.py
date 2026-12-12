@@ -110,6 +110,20 @@ async def list_active_payments_due_by(
     return list((await session.execute(statement)).scalars())
 
 
+async def list_active_subscriptions_due_between(
+    session: AsyncSession, user_id: uuid.UUID, *, first_day: date, last_day: date
+) -> list[RecurringPayment]:
+    """The user's active subscriptions whose next due date is in [first_day, last_day]."""
+    statement = select(RecurringPayment).where(
+        RecurringPayment.user_id == user_id,
+        RecurringPayment.is_subscription.is_(True),
+        RecurringPayment.status == RecurringStatus.ACTIVE,
+        RecurringPayment.next_due_date >= first_day,
+        RecurringPayment.next_due_date <= last_day,
+    )
+    return list((await session.execute(statement)).scalars())
+
+
 async def list_current_subscriptions(
     session: AsyncSession, user_id: uuid.UUID
 ) -> list[RecurringPayment]:

@@ -572,6 +572,13 @@ Important constraints:
   - `payment_due`: an unpaid active payment due today (user timezone) or earlier, unless it is `auto_post`.
   - `payment_posted`: stored by the recurring job, in the same savepoint as the transaction.
   - `subscription_summary`: last month's payments of subscriptions, one per currency, if there were any.
+  - `subscription_renewal`: an active subscription whose next due date is 1 to 3 days away
+    (`RENEWAL_REMINDER_DAYS`, user timezone), `auto_post` ones included: for them it is the only warning
+    before the money leaves. On the due day `payment_due` / `payment_posted` take over. The key holds
+    the payment and the due date, so it is one reminder per renewal and the next renewal reminds
+    again. Daily schedules repeating every 3 days or less are skipped, or every occurrence would remind.
+    Paused and ended subscriptions, and payments that are not subscriptions, never remind. It links
+    to `/subscriptions`. Email reminders stay in the backlog.
 - **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
 - Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and

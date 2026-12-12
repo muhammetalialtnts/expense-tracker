@@ -1,4 +1,11 @@
-import { CalendarClock, ChartPie, CircleCheck, type LucideIcon, PiggyBank } from 'lucide-react'
+import {
+  CalendarClock,
+  ChartPie,
+  CircleCheck,
+  type LucideIcon,
+  PiggyBank,
+  RefreshCw,
+} from 'lucide-react'
 
 import { formatMonth, MONTH_PARAM, monthOfDate } from '@/features/budgets/budget-month'
 import type { Messages } from '@/i18n/messages'
@@ -16,6 +23,7 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   payment_due: CalendarClock,
   payment_posted: CircleCheck,
   subscription_summary: ChartPie,
+  subscription_renewal: RefreshCw,
 }
 
 export function notificationPath(id: string): string {
@@ -55,6 +63,8 @@ export function describeNotification(
       return { title: titles[kind](subject), body: bodies[kind](amount, date) }
     case 'subscription_summary':
       return { title: titles[kind](month), body: bodies[kind](amount, month) }
+    case 'subscription_renewal':
+      return { title: titles[kind](subject), body: bodies[kind](subject, amount, date) }
   }
 }
 
@@ -68,7 +78,9 @@ export function notificationLink(
   notification: Notification,
   { links }: NotificationMessages,
 ): NotificationLink | null {
-  if (notification.kind === 'subscription_summary') {
+  const isRenewalOfExistingPayment =
+    notification.kind === 'subscription_renewal' && notification.recurring_payment_id !== null
+  if (notification.kind === 'subscription_summary' || isRenewalOfExistingPayment) {
     return { to: '/subscriptions', label: links.subscriptions }
   }
   if (notification.budget_id) {

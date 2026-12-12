@@ -23,7 +23,7 @@ class NotificationRead(BaseModel):
     limit_minor: int | None = Field(description="The budget's limit including any carry-over")
     currency: str
     event_date: date = Field(
-        description="The payment's due date, or the first day of the month it is about"
+        description="The payment's due or renewal date, or the first day of the month it is about"
     )
     read_at: datetime | None
     created_at: datetime

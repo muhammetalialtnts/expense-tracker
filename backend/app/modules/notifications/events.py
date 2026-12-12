@@ -12,10 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import Clock
 from app.domain.budget import BudgetLevel, budget_level
 from app.domain.dates import month_start, parse_timezone, today_in
+from app.domain.schedule import Frequency
 from app.models import NotificationKind, RecurringPayment, User
 from app.modules.budgets import service as budgets
 from app.modules.notifications.repository import NewNotification
 from app.modules.recurring import repository as recurring
+
+RENEWAL_REMINDER_DAYS = 3
 
 _BUDGET_KINDS = {
     BudgetLevel.ALMOST_USED: NotificationKind.BUDGET_ALMOST_USED,
@@ -82,6 +85,25 @@ async def _due_payment_events(
     ]
 
 
+async def _renewal_events(session: AsyncSession, user: User, today: date) -> list[NewNotification]:
+    """Subscriptions renewing in 1 to `RENEWAL_REMINDER_DAYS` days, the auto-posted ones too.
+
+    On the due day itself `payment_due` or `payment_posted` takes over. A daily schedule that
+    repeats within the window would remind for every occurrence, so it is left out."""
+    subscriptions = await recurring.list_active_subscriptions_due_between(
+        session,
+        user.id,
+        first_day=today + timedelta(days=1),
+        last_day=today + timedelta(days=RENEWAL_REMINDER_DAYS),
+    )
+    return [
+        _payment_event(NotificationKind.SUBSCRIPTION_RENEWAL, payment, payment.next_due_date)
+        for payment in subscriptions
+        if payment.next_due_date is not None
+        and not (payment.frequency == Frequency.DAILY and payment.interval <= RENEWAL_REMINDER_DAYS)
+    ]
+
+
 async def _summary_events(session: AsyncSession, user: User, today: date) -> list[NewNotification]:
     """What subscriptions cost last month, per currency."""
     this_month = month_start(today)
@@ -108,5 +130,6 @@ async def find_events(session: AsyncSession, user: User, clock: Clock) -> list[N
     return [
         *await _budget_events(session, user, clock),
         *await _due_payment_events(session, user, today),
+        *await _renewal_events(session, user, today),
         *await _summary_events(session, user, today),
     ]
