@@ -17,7 +17,7 @@ const en = {
     /** Read aloud in place of the "≈" sign. */
     approximately: 'approximately',
     notice: (currency: string, date: string) =>
-      `Converted to ${currency} with the rates of ${date}. Amounts marked ≈ are approximate.`,
+      `Converted to ${currency}. Newest rate used: ${date}. Amounts marked ≈ are approximate.`,
     noticeWithoutDate: (currency: string) => `In ${currency}. Amounts marked ≈ are approximate.`,
     missing: (currencies: string) =>
       `Not in the total: ${currencies}. There is no exchange rate for them yet.`,
@@ -44,7 +44,7 @@ const tr: Translation<typeof en> = {
     converted: (currency) => `Tek toplam (${currency})`,
     approximately: 'yaklaşık',
     notice: (currency, date) =>
-      `Tutarlar ${date} kurlarıyla ${currency} cinsine çevrildi. ≈ işaretli tutarlar yaklaşıktır.`,
+      `Tutarlar ${currency} cinsine çevrildi. Kullanılan en yeni kur: ${date}. ≈ işaretli tutarlar yaklaşıktır.`,
     noticeWithoutDate: (currency) => `Tutarlar ${currency} cinsinden. ≈ işaretliler yaklaşıktır.`,
     missing: (currencies) => `Toplama katılmayanlar: ${currencies}. Bunların kuru henüz yok.`,
     noRatesTitle: 'Gösterilecek toplam yok',

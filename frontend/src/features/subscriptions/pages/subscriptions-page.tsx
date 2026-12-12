@@ -89,12 +89,6 @@ export function SubscriptionsPage() {
       return <EmptyState hasAccount={hasActiveAccount} onAdd={openDialog} />
     }
     const { conversion } = summary.data
-    const hasTotals = summary.data.totals.length > 0
-    if (isConverted && cannotShowTotal(conversion, hasTotals)) {
-      return (
-        <ConversionStatus conversion={conversion} currency={defaultCurrency} hasAmounts={false} />
-      )
-    }
     return (
       <Overview
         conversion={isConverted ? conversion : null}
@@ -155,38 +149,44 @@ function Overview({
   const monthlyById = new Map(
     subscriptions.map(({ payment, monthlyMinor }) => [payment.id, monthlyMinor]),
   )
+  // Without rates only the totals go: the renewals and the list show the real amounts.
+  const isTotalMissing = cannotShowTotal(conversion, totals.length > 0)
   return (
     <>
       {conversion ? (
         <ConversionStatus
           conversion={conversion}
           currency={defaultCurrency}
-          hasAmounts={totals.length > 0}
+          isTotalMissing={isTotalMissing}
         />
       ) : null}
-      <CostCards
-        totals={totals}
-        defaultCurrency={defaultCurrency}
-        isApproximate={conversion !== null}
-      />
+      {isTotalMissing ? null : (
+        <CostCards
+          totals={totals}
+          defaultCurrency={defaultCurrency}
+          isApproximate={conversion !== null}
+        />
+      )}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DashboardCard title={text.page.byCategory}>
-          {totals.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{text.page.allPaused}</p>
-          ) : (
-            <div className="flex flex-col gap-6">
-              {totals.map((total) => (
-                <CategorySpendingChart
-                  key={total.currency}
-                  title={text.page.byCategoryIn(total.currency)}
-                  data={toCategoryCosts(total, categories, recurring.unknown)}
-                  currency={total.currency}
-                  isApproximate={conversion !== null}
-                />
-              ))}
-            </div>
-          )}
-        </DashboardCard>
+        {isTotalMissing ? null : (
+          <DashboardCard title={text.page.byCategory}>
+            {totals.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{text.page.allPaused}</p>
+            ) : (
+              <div className="flex flex-col gap-6">
+                {totals.map((total) => (
+                  <CategorySpendingChart
+                    key={total.currency}
+                    title={text.page.byCategoryIn(total.currency)}
+                    data={toCategoryCosts(total, categories, recurring.unknown)}
+                    currency={total.currency}
+                    isApproximate={conversion !== null}
+                  />
+                ))}
+              </div>
+            )}
+          </DashboardCard>
+        )}
         <RenewalsCard subscriptionIds={new Set(monthlyById.keys())} />
       </div>
       <DashboardCard title={text.page.list}>

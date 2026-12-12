@@ -127,7 +127,7 @@ describe('one-currency view', () => {
       expect(income).toHaveTextContent('≈')
       expect(within(income).getByText('approximately')).toBeInTheDocument()
       const note = await screen.findByRole('note')
-      expect(note).toHaveTextContent('Converted to EUR with the rates of')
+      expect(note).toHaveTextContent('Converted to EUR. Newest rate used:')
       expect(note).toHaveTextContent('Not in the total: JPY')
       expect(getSpy).toHaveBeenCalledWith(
         '/api/v1/stats/summary',

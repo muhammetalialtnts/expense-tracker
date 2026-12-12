@@ -6,8 +6,9 @@ import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { ConversionStatus } from '@/features/exchange-rates/components/conversion-status'
 import { CurrencyViewSwitch } from '@/features/exchange-rates/components/currency-view-switch'
-import { cannotShowTotal } from '@/features/exchange-rates/conversion'
+import { cannotShowTotal, mergeConversions } from '@/features/exchange-rates/conversion'
 import { useCurrencyView } from '@/features/exchange-rates/currency-view'
+import { useBalanceHistory, useMonthlyTimeseries } from '@/features/dashboard/api'
 import { clipToToday, trendRange } from '@/features/dashboard/dashboard-period'
 import { formatIsoDate, todayInTimeZone } from '@/lib/dates'
 import { env } from '@/lib/env'
@@ -52,10 +53,25 @@ function ReportsContent({
   // The one-total view ignores the currency choice but keeps it, so it is back when switching.
   const queryFilters = isConverted ? { ...filters, currency: defaultCurrency } : filters
   const { dateFrom, dateTo, currency } = queryFilters
-  // The same query the breakdown card runs (one cached request); it also tells whether rates exist.
+  const trendDates = trendRange(today)
+  const balanceDates = clipToToday({ dateFrom, dateTo }, today)
+  // The same queries the cards run (cached requests). Each covers other dates and amounts, so each
+  // can lack the rate of another currency.
   const breakdown = useCategoryBreakdown(queryFilters, isConverted)
-  const hasAmounts = breakdown.data ? breakdown.data.categories.length > 0 : true
-  const isTotalMissing = isConverted && cannotShowTotal(breakdown.data?.conversion, hasAmounts)
+  const trend = useMonthlyTimeseries({ ...trendDates, currency, convert: isConverted })
+  const balance = useBalanceHistory({ ...balanceDates, currency, convert: isConverted })
+  const conversion = mergeConversions([
+    breakdown.data?.conversion,
+    trend.data?.conversion,
+    balance.data?.conversion,
+  ])
+  const isLoading = breakdown.isPending || trend.isPending || balance.isPending
+  const hasAmounts =
+    isLoading ||
+    Boolean(breakdown.data?.categories.length) ||
+    Boolean(trend.data?.points.some((point) => point.income_minor || point.expense_minor)) ||
+    Boolean(balance.data?.points.some((point) => point.balance_minor))
+  const isTotalMissing = isConverted && !isLoading && cannotShowTotal(conversion, hasAmounts)
 
   const apply = (next: ReportFilters) => {
     setSearchParams(toSearchParams(next, defaults))
@@ -94,9 +110,9 @@ function ReportsContent({
 
       {isConverted ? (
         <ConversionStatus
-          conversion={breakdown.data?.conversion}
+          conversion={conversion}
           currency={defaultCurrency}
-          hasAmounts={hasAmounts}
+          isTotalMissing={isTotalMissing}
         />
       ) : null}
 
@@ -105,16 +121,8 @@ function ReportsContent({
           <CategoryBreakdown filters={queryFilters} convert={isConverted} />
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <IncomeExpenseCard
-              range={trendRange(today)}
-              currency={currency}
-              convert={isConverted}
-            />
-            <BalanceTrendCard
-              range={clipToToday({ dateFrom, dateTo }, today)}
-              currency={currency}
-              convert={isConverted}
-            />
+            <IncomeExpenseCard range={trendDates} currency={currency} convert={isConverted} />
+            <BalanceTrendCard range={balanceDates} currency={currency} convert={isConverted} />
           </div>
         </>
       )}

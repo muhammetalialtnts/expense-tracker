@@ -1,6 +1,6 @@
 import type { Account } from '@/features/accounts/api'
 
-import { cannotShowTotal } from './conversion'
+import { cannotShowTotal, mergeConversions } from './conversion'
 import { hasOtherCurrency } from './currency-view'
 
 describe('cannotShowTotal', () => {
@@ -18,6 +18,23 @@ describe('cannotShowTotal', () => {
     ['no rates but nothing needed one', { rate_date: null, missing_currencies: [] }, true, false],
   ])('%s', (_name, conversion, hasAmounts, expected) => {
     expect(cannotShowTotal(conversion, hasAmounts)).toBe(expected)
+  })
+})
+
+describe('mergeConversions', () => {
+  it('keeps the newest rate day and names every left-out currency once', () => {
+    expect(
+      mergeConversions([
+        { rate_date: '2026-03-02', missing_currencies: ['JPY'] },
+        { rate_date: '2026-03-05', missing_currencies: ['AED', 'JPY'] },
+        { rate_date: null, missing_currencies: [] },
+        undefined,
+      ]),
+    ).toEqual({ rate_date: '2026-03-05', missing_currencies: ['AED', 'JPY'] })
+  })
+
+  it('is null when nothing was converted', () => {
+    expect(mergeConversions([null, undefined])).toBeNull()
   })
 })
 

@@ -5,27 +5,27 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { useMessages } from '@/i18n/language-context'
 import { formatIsoDate } from '@/lib/dates'
 
-import { type Conversion, cannotShowTotal } from '../conversion'
+import type { Conversion } from '../conversion'
 import { setCurrencyView } from '../currency-view'
 
 interface ConversionStatusProps {
   conversion: Conversion | null | undefined
   /** The currency of the total (the user's default currency). */
   currency: string
-  /** Whether the converted answer holds any amount at all. */
-  hasAmounts: boolean
+  /** The page's `cannotShowTotal()`: it hides its totals, and this explains why. */
+  isTotalMissing: boolean
 }
 
 /**
  * Said once per page: from which day the rates are and what is left out of the total. When
  * nothing can be converted it explains why and offers the way back, instead of showing zeros.
  */
-export function ConversionStatus({ conversion, currency, hasAmounts }: ConversionStatusProps) {
+export function ConversionStatus({ conversion, currency, isTotalMissing }: ConversionStatusProps) {
   const { view } = useMessages().exchangeRates
   if (!conversion) return null
 
   const missing = conversion.missing_currencies.join(', ')
-  if (cannotShowTotal(conversion, hasAmounts)) {
+  if (isTotalMissing) {
     return (
       <Empty className="border">
         <EmptyHeader>

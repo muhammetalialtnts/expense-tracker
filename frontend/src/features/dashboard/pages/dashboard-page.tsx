@@ -68,7 +68,7 @@ function DashboardContent({ timezone, currency }: { timezone: string; currency: 
         <ConversionStatus
           conversion={summary.data?.conversion}
           currency={currency}
-          hasAmounts={hasAmounts}
+          isTotalMissing={isTotalMissing}
         />
       ) : null}
 

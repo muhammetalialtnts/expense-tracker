@@ -254,7 +254,8 @@ Important constraints:
   select is hidden but its URL value is kept for the way back.
 - Converted amounts are written with `MoneyAmount` / `formatApproximateMoney`: a leading "≈" (hidden from
   screen readers, who hear "approximately"), also in chart tooltips and axes. `ConversionStatus` says once
-  per page from which day the rates are and which currencies are left out (`missing_currencies`). With no
+  per page how new the newest rate is and which currencies are left out (`missing_currencies`; on the
+  reports page merged from its three cards with `mergeConversions`). With no
   rate (`rate_date` null) or nothing convertible (`cannotShowTotal`) it explains this and offers the way
   back instead of cards with zeros. Budgets and lists of single transactions are never converted.
 

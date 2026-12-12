@@ -14,3 +14,18 @@ export function cannotShowTotal(
   if (!conversion || conversion.missing_currencies.length === 0) return false
   return conversion.rate_date === null || !hasAmounts
 }
+
+/** One statement for several converted answers: the newest rate used, and everything left out. */
+export function mergeConversions(
+  conversions: readonly (Conversion | null | undefined)[],
+): Conversion | null {
+  const known = conversions.filter((conversion) => conversion != null)
+  if (known.length === 0) return null
+  const dates = known.map((conversion) => conversion.rate_date).filter((date) => date !== null)
+  return {
+    rate_date: dates.toSorted().at(-1) ?? null,
+    missing_currencies: [
+      ...new Set(known.flatMap((conversion) => conversion.missing_currencies)),
+    ].toSorted(),
+  }
+}

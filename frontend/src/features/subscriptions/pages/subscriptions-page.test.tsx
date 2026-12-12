@@ -155,7 +155,7 @@ describe('subscriptions page', () => {
     const monthly = await screen.findByRole('group', { name: 'Per month' })
     expect(monthly).toHaveTextContent('≈')
     expect(monthly).toHaveTextContent('12.50')
-    expect(await screen.findByRole('note')).toHaveTextContent('Converted to EUR with the rates of')
+    expect(await screen.findByRole('note')).toHaveTextContent('Converted to EUR. Newest rate used:')
     expect(screen.getByRole('note')).toHaveTextContent('Not in the total: JPY')
     // The list keeps each subscription's own price.
     const list = await screen.findByRole('list', { name: 'Most expensive first' })
@@ -175,6 +175,8 @@ describe('subscriptions page', () => {
 
     expect(await screen.findByText('No total to show yet')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Per month' })).not.toBeInTheDocument()
+    // The list holds the real amounts, so it stays.
+    expect(screen.getByRole('list', { name: 'Most expensive first' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show separate currencies' }))
 
