@@ -4,24 +4,18 @@ import { useAuth } from '@/features/auth/hooks/use-auth'
 import { formatIsoDate, todayInTimeZone } from '@/lib/dates'
 
 import { BudgetStatusCard } from '../components/budget-status-card'
-import {
-  BalanceTrendCard,
-  IncomeExpenseCard,
-  SpendingByCategoryCard,
-} from '../components/chart-cards'
 import { KpiCards } from '../components/kpi-cards'
 import { PeriodSelect } from '../components/period-select'
 import { RecentTransactionsCard } from '../components/recent-transactions-card'
+import { SpendingByCategoryCard } from '../components/spending-by-category-card'
 import { UpcomingPaymentsCard } from '../components/upcoming-payments-card'
 import {
-  clipToToday,
   currentMonth,
   DEFAULT_PERIOD,
   type DashboardPeriod,
   parsePeriod,
   PERIOD_PARAM,
   periodRange,
-  trendRange,
 } from '../dashboard-period'
 import { useMessages } from '@/i18n/language-context'
 
@@ -61,13 +55,16 @@ export function DashboardPage() {
 
       <KpiCards range={range} currency={currency} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SpendingByCategoryCard range={range} currency={currency} />
-        <IncomeExpenseCard range={trendRange(today)} currency={currency} />
-        <BalanceTrendCard range={clipToToday(range, today)} currency={currency} />
-        <BudgetStatusCard month={currentMonth(today)} />
-        <UpcomingPaymentsCard />
-        <RecentTransactionsCard />
+      {/* Two independent columns, so a short card never leaves a gap next to a tall one. */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <SpendingByCategoryCard range={range} currency={currency} />
+          <UpcomingPaymentsCard />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <BudgetStatusCard month={currentMonth(today)} />
+          <RecentTransactionsCard />
+        </div>
       </div>
     </div>
   )

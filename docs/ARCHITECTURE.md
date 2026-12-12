@@ -324,17 +324,16 @@ Important constraints:
 
 ### Dashboard in the frontend (`src/features/dashboard/`)
 
-- `/` (index route) is a grid of independent cards. Each card owns its query and its loading
+- `/` (index route): KPI cards, then two columns of independent cards: spending by category above
+  upcoming payments, and budgets above recent transactions (phones show them in that order). Each card owns its query and its loading
   (skeleton), empty and error (retry) states via `QueryContent` / `CardError` in
   `components/dashboard-card.tsx`, so one failing request never blanks the page.
 - **Period in the URL** (`?period=this-month|last-month|last-3-months|year-to-date`, default
   omitted). `dashboard-period.ts` turns it into an inclusive date range from "today" in the
   **user's** time zone (`todayInTimeZone`); it is pure string/integer maths, no `new Date(iso)`.
   Month periods are whole calendar months (like the API's default), year to date ends today.
-- What follows the period: the KPI cards (`/stats/summary`), spending by category
-  (`/stats/by-category`) and the balance trend (`/stats/balance-history`, clipped at today since
-  later days only repeat today's balance). Always fixed: income vs expense (last 6 whole months,
-  `/stats/timeseries?interval=month`), budgets (current month), upcoming payments
+- What follows the period: the KPI cards (`/stats/summary`) and spending by category
+  (`/stats/by-category`). Always fixed: budgets (current month), upcoming payments
   (`/recurring/upcoming?days=7`) and the 5 newest transactions. Stats use the user's
   `default_currency`; other currencies are not shown (no FX).
 - KPI changes (`dashboard-display.ts`): `null` percent → "—"; colour by meaning, not sign — more
@@ -344,13 +343,17 @@ Important constraints:
 - The upcoming-payments and budgets hooks live in `dashboard/api.ts` for now (query keys start with
   `recurring` / `budgets`, so those features' mutations can invalidate them by prefix); recent
   transactions sit under the `transactions` key. Chart data is mapped in `chart-data.ts`, with
-  labels from `formatIsoMonth` / `formatIsoDayMonth` in `lib/dates.ts`; an all-zero balance
-  history shows the chart's empty state.
+  labels from `formatIsoMonth` / `formatIsoDayMonth` in `lib/dates.ts`.
 
 ### Reports in the frontend (`src/features/reports/`)
 
 - `/reports`: totals per top-level category (`/stats/by-category`) as the shared donut plus a table
   with amounts, shares and a total, and a **Download CSV** link.
+- Two trend charts (`components/trend-cards.tsx`) in the report's currency: income vs expense, always
+  the last 6 whole months (`/stats/timeseries?interval=month`), and the balance trend for the report's
+  range (`/stats/balance-history`), clipped at today since later days only repeat today's balance. An
+  all-zero balance history shows the chart's empty state. Their hooks and data mapping are the
+  dashboard's (`dashboard/api.ts`, `chart-data.ts`).
 - **Filters in the URL** (`report-filters.ts`): `?from&to` (inclusive; both or neither), `kind`
   (`expense` default, `income`) and `currency` (default: the user's `default_currency`; the picker
   offers every currency an account is in). Missing or invalid values fall back to the defaults, and

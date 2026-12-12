@@ -10,7 +10,7 @@ import { renderApp } from '@/test/render'
 
 import type { Budget, Summary, UpcomingOccurrence } from '../api'
 import { formatPercent, formatPercentChange, NO_CHANGE_TEXT } from '../dashboard-display'
-import { periodRange, trendRange } from '../dashboard-period'
+import { periodRange } from '../dashboard-period'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const eur = (amountMinor: number) => formatMoney(amountMinor, 'EUR')
@@ -65,24 +65,6 @@ const byCategory = {
       icon: 'utensils',
       total_minor: 30_050,
     },
-  ],
-}
-
-const timeseries = {
-  ...range,
-  interval: 'month',
-  points: [
-    { period_start: '2026-02-01', income_minor: 0, expense_minor: 100_000, net_minor: -100_000 },
-    { period_start: '2026-03-01', income_minor: 300_000, expense_minor: 120_050, net_minor: 1 },
-  ],
-}
-
-const balanceHistory = {
-  ...range,
-  account_id: null,
-  points: [
-    { day: '2026-03-01', balance_minor: 50_000 },
-    { day: '2026-03-02', balance_minor: 42_000 },
   ],
 }
 
@@ -173,8 +155,6 @@ type Routes = Record<string, MockResult>
 const fullRoutes: Routes = {
   '/api/v1/stats/summary': okResult(summary),
   '/api/v1/stats/by-category': okResult(byCategory),
-  '/api/v1/stats/timeseries': okResult(timeseries),
-  '/api/v1/stats/balance-history': okResult(balanceHistory),
   '/api/v1/recurring/upcoming': okResult(upcoming),
   '/api/v1/budgets': okResult(budgets),
   '/api/v1/transactions': okResult(page([bakery])),
@@ -227,8 +207,6 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('figure', { name: 'Spending by category' })).toBeInTheDocument()
     expect(within(card('Spending by category')).getAllByText('Rent').length).toBeGreaterThan(0)
-    expect(screen.getByRole('figure', { name: 'Income vs expense (6 months)' })).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: 'Balance trend' })).toBeInTheDocument()
 
     const upcomingCard = card('Upcoming payments')
     expect(await within(upcomingCard).findByText('Gym')).toBeInTheDocument()
@@ -262,14 +240,30 @@ describe('DashboardPage', () => {
     )
   })
 
-  it('asks the API for the period, the six-month trend and the current month', async () => {
+  it('puts upcoming payments right below spending by category', async () => {
+    mockDashboard()
+    renderApp('/')
+
+    await screen.findByRole('group', { name: 'Income' })
+    const titles = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent)
+      .slice(-4)
+    expect(titles).toEqual([
+      'Spending by category',
+      'Upcoming payments',
+      'Budgets this month',
+      'Recent transactions',
+    ])
+  })
+
+  it('asks the API for the period and the current month', async () => {
     const { getSpy } = mockDashboard()
     renderApp('/?period=last-month')
 
     await screen.findByRole('group', { name: 'Income' })
     const today = todayInTimeZone(testUser.timezone)
     const lastMonth = periodRange('last-month', today)
-    const trend = trendRange(today)
 
     expect(getSpy).toHaveBeenCalledWith(
       '/api/v1/stats/summary',
@@ -278,10 +272,6 @@ describe('DashboardPage', () => {
         date_to: lastMonth.dateTo,
         currency: testUser.default_currency,
       }),
-    )
-    expect(getSpy).toHaveBeenCalledWith(
-      '/api/v1/stats/timeseries',
-      withQuery({ date_from: trend.dateFrom, date_to: trend.dateTo, interval: 'month' }),
     )
     expect(getSpy).toHaveBeenCalledWith('/api/v1/budgets', withQuery({ month: today.slice(0, 7) }))
     expect(getSpy).toHaveBeenCalledWith('/api/v1/recurring/upcoming', withQuery({ days: 7 }))
@@ -339,19 +329,6 @@ describe('DashboardPage', () => {
   it('shows empty states when there is nothing yet', async () => {
     mockDashboard({
       '/api/v1/stats/by-category': okResult({ ...byCategory, total_minor: 0, categories: [] }),
-      '/api/v1/stats/timeseries': okResult({
-        ...timeseries,
-        points: timeseries.points.map((point) => ({
-          ...point,
-          income_minor: 0,
-          expense_minor: 0,
-          net_minor: 0,
-        })),
-      }),
-      '/api/v1/stats/balance-history': okResult({
-        ...balanceHistory,
-        points: balanceHistory.points.map((point) => ({ ...point, balance_minor: 0 })),
-      }),
       '/api/v1/recurring/upcoming': okResult({ ...upcoming, occurrences: [], totals: [] }),
       '/api/v1/budgets': okResult(page([])),
       '/api/v1/transactions': okResult(page([])),
@@ -362,7 +339,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('No budgets this month')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set up budgets' })).toHaveAttribute('href', '/budgets')
     expect(await screen.findByText('No transactions yet')).toBeInTheDocument()
-    // The three charts fall back to their own empty state.
-    expect(await screen.findAllByText('No data yet')).toHaveLength(3)
+    // The chart falls back to its own empty state.
+    expect(await screen.findByText('No data yet')).toBeInTheDocument()
   })
 })

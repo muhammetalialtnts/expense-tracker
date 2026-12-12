@@ -57,6 +57,11 @@ describe('clipToToday', () => {
     const range = { dateFrom: '2026-02-01', dateTo: '2026-02-28' }
     expect(clipToToday(range, '2026-03-15')).toBe(range)
   })
+
+  it('leaves a range that is wholly in the future alone', () => {
+    const range = { dateFrom: '2026-04-01', dateTo: '2026-04-30' }
+    expect(clipToToday(range, '2026-03-15')).toBe(range)
+  })
 })
 
 describe('currentMonth', () => {

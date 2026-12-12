@@ -298,10 +298,10 @@ T-070, T-071, T-072, T-078, T-079, T-073, T-074.
   - Depends on: T-065
   - More space between links and labelled groups; Transactions and Budgets next to each other.
 
-- [ ] **T-076 Simpler dashboard**
+- [x] **T-076 Simpler dashboard**
   - Depends on: T-052
-  - Upcoming payments move up, directly below Spending by category. Less clutter: the cards that
-    matter most come first and the rest are less prominent (agree with the owner before removing any).
+  - Upcoming payments move up, directly below Spending by category. Less clutter: Income
+    vs expense and Balance trend move to the Reports page (agreed with the owner).
 
 - [ ] **T-077 Budgets that repeat every month**
   - Depends on: T-041
