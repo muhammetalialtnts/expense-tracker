@@ -26,6 +26,7 @@ from app.modules.categories.router import router as categories_router
 from app.modules.exchange_rates.router import router as exchange_rates_router
 from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
+from app.modules.households.router import router as households_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.receipts.router import router as receipts_router
 from app.modules.receipts.storage import ReceiptStore
@@ -94,6 +95,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         window=settings.auth_rate_limit_window,
     )
 
+    # Invite lookups are limited per signed-in user, with the same numbers as logins.
+    app.state.invite_rate_limiter = RateLimiter(
+        max_attempts=settings.auth_rate_limit_attempts,
+        window=settings.auth_rate_limit_window,
+    )
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -118,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats_router, prefix=API_V1_PREFIX)
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
     app.include_router(goals_router, prefix=API_V1_PREFIX)
+    app.include_router(households_router, prefix=API_V1_PREFIX)
     return app
 
 

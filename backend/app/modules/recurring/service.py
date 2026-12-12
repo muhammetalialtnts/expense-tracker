@@ -312,7 +312,7 @@ async def undo_payment(
     if entry is None or entry.id != transaction_id:
         raise NotLastPaymentError
     assert entry.occurrence_date is not None  # set on every linked transaction
-    await transactions_repository.delete_entry(session, entry, store)
+    await transactions.delete_entry(session, entry, store)
 
     # The schedule may have changed since, so find the occurrence on today's schedule, and never
     # move past one that is already due.

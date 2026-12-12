@@ -107,6 +107,12 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor (>0; a budget's limit or a price change's new price), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 | `tags`               | user_id (FK `ON DELETE CASCADE`), name (1–30 chars), name_key (the name folded by `domain/tags.py`); unique (user_id, name_key) |
 | `transaction_tags`   | transaction_id and tag_id (FKs, both `ON DELETE CASCADE`), primary key on both. A transfer's tags hang on its `transfer_out` row |
+| `households`         | name                                                                                          |
+| `household_members`  | household_id (cascade), user_id (nullable, `ON DELETE SET NULL`), display_name, joined_at, left_at (null = active); unique (household_id, user_id) |
+| `household_invites`  | household_id, invited_by_member_id, token_hash (unique, SHA-256), created_at, expires_at, accepted_at, revoked_at |
+| `shared_expenses`    | household_id, transaction_id (nullable unique, `ON DELETE SET NULL`), payer_member_id, split_mode (`equal`/`exact`), description, amount_minor (>0), currency, occurred_on |
+| `shared_expense_shares` | shared_expense_id, member_id, amount_minor (>=0); unique (shared_expense_id, member_id)    |
+| `household_settlements` | household_id, from_member_id, to_member_id (different), recorded_by_member_id, amount_minor (>0), currency, occurred_on |
 | `exchange_rates`     | currency, rate_date, lira_per_unit (`NUMERIC(20, 10)`, >0); unique (currency, rate_date). Shared: no user_id |
 
 Important constraints:
@@ -157,7 +163,9 @@ Important constraints:
 - `POST /me/password` `{current_password, new_password}` → `204`. Keeps the current session and deletes
   all of the user's other sessions.
 - `DELETE /me` `{password}` (JSON body) → `204` and clears the cookie. Deletes the `users` row; every
-  table holding user data must reference `users.id` with `ON DELETE CASCADE` so it goes too.
+  table holding user data must reference `users.id` with `ON DELETE CASCADE` so it goes too. The one
+  exception is `household_members` (`SET NULL`, see Shared households): the person's name and the
+  household's balances stay.
 - A wrong confirming password is `400 INVALID_PASSWORD` (not `401`, which clients treat as signed out).
 - OpenAPI error responses for routes are shared from `app/core/openapi.py`.
 
@@ -722,6 +730,73 @@ Important constraints:
   item, so it is added to `routes.tsx` directly. `notification-display.ts`
   turns a notification into text and a link. The count is refetched every minute and after every
   successful mutation in the app, because any change to money or payments can cause a notification.
+
+## Shared households (`app/modules/households/`)
+
+Owner's decisions (T-089): people join with a **link**; members see only the expenses split with the
+household, never each other's accounts or other transactions. This is the **one deliberate exception
+to "every query is filtered by `user_id`"**: a household's data belongs to its members, so access is
+checked through membership, in one place (`access.require_member`: active member row of the signed-in
+user, else `404 HOUSEHOLD_NOT_FOUND`). Every other query in the module is filtered by the `household_id`
+that check returned, so an id from another household is simply "not found". Nobody can remove another
+member (by design, for now); a member can only leave.
+
+- **Members, not users.** Expenses, shares and settlements point to a `household_members` row, so history
+  and balances survive when someone leaves or deletes their account (`user_id` becomes NULL, the
+  `display_name` stays; until then it follows the profile name). A user has one row per household: joining again reactivates it. Active = `left_at`
+  is NULL. At most 20 active members per household, at most 20 households per user.
+- **Endpoints** (all need a session; `{h}` is a household id; lists are paginated):
+  - `GET/POST /households`, `GET/PATCH /households/{h}`, `POST /households/{h}/leave`.
+  - `GET/POST /households/{h}/invites`, `DELETE /households/{h}/invites/{id}`.
+  - `POST /household-invites/preview` and `/accept`, both with `{token}` in the body.
+  - `GET /households/{h}/expenses`, `GET /households/{h}/expenses/{id}`, `GET /households/{h}/balances`,
+    `GET/POST /households/{h}/settlements`, `DELETE /households/{h}/settlements/{id}`.
+  - `GET/PUT/DELETE /transactions/{id}/split` (the owner's side: split one of your own expenses).
+- **Invites.** 32 random bytes (`secrets.token_urlsafe`), returned once, stored as a SHA-256 hash like
+  sessions. Valid 7 days by the `Clock`, one use, revocable by any member, at most 20 open per household.
+  Unknown, expired, used and revoked all give the same `404 INVITE_NOT_FOUND`. Preview shows only the
+  household name and who invited. Accept locks the invite row (`FOR UPDATE`) then the household row, so
+  two people cannot use one invite. Preview and accept share a per-user rate limit (same numbers as logins,
+  `app.state.invite_rate_limiter`). `409 ALREADY_MEMBER`, `HOUSEHOLD_FULL`, `TOO_MANY_HOUSEHOLDS` leave
+  the invite unused.
+- **Splitting** (`split_service.py`, maths in `app/domain/splitting.py`). Only the owner of an `expense`
+  transaction can split it and is the payer. `split_mode` `equal` (send `member_ids`) or `exact` (send
+  `shares`, which must add up to the amount; zero is allowed). Shares always add up to the amount; for an
+  equal split the `amount % n` leftover minor units go one each to the members with the smallest ids.
+  Members see only: description (given by the payer), amount, currency, date, payer and shares, never the
+  account, category, payee, note, tags or the transaction id.
+- **The shared expense keeps its own copy of amount, currency and date** (`shared_expenses`) so the
+  household's history does not depend on the payer's transaction, and `transaction_sync.py` keeps it equal
+  to the transaction while the payer is an active member. Every path that changes a transaction goes
+  through it: `PATCH /transactions/{id}` (amount: an equal split is recalculated for the same members, an
+  exact one is refused with `409 SPLIT_AMOUNT_MISMATCH`: remove the split, change the amount, split again;
+  date follows; a currency change is `409 SPLIT_CURRENCY_MISMATCH`; the type cannot change), deleting the
+  transaction (`transactions.service.delete_entry`, also used by undoing a recurring payment) removes
+  the split. A transaction can be split with one household at a time (`409 SPLIT_IN_OTHER_HOUSEHOLD`).
+- **Leaving** needs a zero balance in every currency (`409 BALANCE_NOT_ZERO`). The member's expenses are
+  then frozen (`transaction_id` set to NULL: their later edits no longer touch the household). The last
+  active member leaving deletes the household and all its data. **Deleting an account** (`DELETE /me`)
+  always works: the member row stays with its name and no user, its expenses are frozen the same way
+  (`transaction_id` is `ON DELETE SET NULL`, not `CASCADE`, on purpose: cascading would silently erase what
+  others already paid back and break their balances), so balances still add up and are explainable; the
+  others can settle with the departed member (a settlement involving someone who left can only reduce what
+  is still owed to or by them, and can't be deleted). A household nobody is left in is deleted.
+  An expense paid by someone who is still there keeps following its transaction after a participant left:
+  a person who left can stay in that split (not be added to a new one), and if the payer changes the
+  amount or removes the split, what they owe or are owed shows up again and can be settled.
+- **Settlements** (`household_settlements`): from, to, amount > 0, currency, date (default today in the
+  user's time zone), recorded by. Either of the two people involved records it (`403 SETTLEMENT_FORBIDDEN`
+  for anyone else); only the recorder deletes it. It creates no transaction and changes no account.
+- **Balances** (`balances.py`, SQL): per member and currency, paid minus own shares plus settlements sent
+  minus settlements received; positive = owed money. Each currency sums to zero. `suggestions` is a short
+  list of payments (`suggest_payments`, at most members-1 per currency). Currencies are never mixed.
+- **Locks.** Everything that changes members, expenses or settlements holds the household row lock
+  (`repository.lock_household`); splitting and changing a transaction take the transaction row first.
+  Order: invite, then transaction, then household. Deleting your account while editing a split of
+  yours at the same moment can deadlock (Postgres aborts one request).
+- **Your own numbers are untouched:** the payer's transaction still counts in full in their statistics,
+  budgets and account balances. The household's balances are a separate ledger.
+- Tables: see the data model. Settings: none new (the invite limit reuses `AUTH_RATE_LIMIT_*`).
 
 ## Budgets
 

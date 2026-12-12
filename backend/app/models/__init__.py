@@ -5,11 +5,18 @@ from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
 from app.models.exchange_rate import ExchangeRate
+from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.notification import Notification, NotificationKind
 from app.models.receipt import Receipt
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
 from app.models.savings_goal import SavingsGoal, SavingsGoalEntry
+from app.models.shared_expense import (
+    HouseholdSettlement,
+    SharedExpense,
+    SharedExpenseShare,
+    SplitMode,
+)
 from app.models.tag import Tag, TransactionTag
 from app.models.transaction import EntryType, Transaction
 from app.models.user import User
@@ -24,6 +31,10 @@ __all__ = [
     "CategoryKind",
     "EntryType",
     "ExchangeRate",
+    "Household",
+    "HouseholdInvite",
+    "HouseholdMember",
+    "HouseholdSettlement",
     "Notification",
     "NotificationKind",
     "Receipt",
@@ -33,6 +44,9 @@ __all__ = [
     "RepeatingBudget",
     "SavingsGoal",
     "SavingsGoalEntry",
+    "SharedExpense",
+    "SharedExpenseShare",
+    "SplitMode",
     "Tag",
     "TimestampMixin",
     "Transaction",

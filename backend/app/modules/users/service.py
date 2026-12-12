@@ -6,6 +6,7 @@ from app.core.clock import Clock
 from app.core.security import hash_password, hash_session_token, verify_password
 from app.models import User
 from app.modules.auth import repository as sessions
+from app.modules.households import service as households
 from app.modules.receipts.cleanup import discard_receipts_of_user
 from app.modules.receipts.storage import ReceiptStore
 from app.modules.users import repository as users
@@ -23,6 +24,8 @@ async def update_profile(session: AsyncSession, user: User, data: UserUpdate) ->
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(user, field, value)
     await session.flush()
+    if "name" in data.model_fields_set:
+        await households.rename_in_households(session, user)
     # `updated_at` is set by the database, so reload it rather than leave it expired.
     await session.refresh(user)
     return user
@@ -53,10 +56,15 @@ async def change_password(
 
 
 async def delete_account(
-    session: AsyncSession, user: User, store: ReceiptStore, data: AccountDelete
+    session: AsyncSession, user: User, store: ReceiptStore, data: AccountDelete, clock: Clock
 ) -> None:
     """Delete the user and, through FK cascades, all of their data (sessions included). Their
-    receipt files are removed once the deletion has committed."""
+    receipt files are removed once the deletion has committed.
+
+    Households are the exception: the user's member rows stay (name only, no user) so the others'
+    balances still add up, and their shared expenses stay as fixed records. A household nobody
+    is left in is deleted."""
     _require_password(user, data.password)
     await discard_receipts_of_user(session, store, user.id)
+    await households.leave_all_households(session, user, clock)
     await users.delete_user(session, user.id)
