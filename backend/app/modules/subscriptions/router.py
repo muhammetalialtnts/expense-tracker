@@ -11,11 +11,15 @@ from app.modules.subscriptions import service
 from app.modules.subscriptions.catalogue import CATALOGUE, CATALOGUE_CURRENCY, CATEGORY_TEMPLATES
 from app.modules.subscriptions.schemas import (
     CatalogueRead,
+    CurrencyCostRead,
     LocalizedNameRead,
     ServiceRead,
     SubscriptionCategoryRead,
+    SubscriptionCostRead,
     SubscriptionCreate,
+    SubscriptionSummaryRead,
 )
+from app.modules.subscriptions.summary import summarize_subscriptions
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
@@ -35,6 +39,23 @@ async def get_catalogue(_user: CurrentUser) -> CatalogueRead:
             for key, template in CATEGORY_TEMPLATES.items()
         ],
         services=[ServiceRead.model_validate(item) for item in CATALOGUE],
+    )
+
+
+@router.get("/summary", response_model=SubscriptionSummaryRead, responses=UNAUTHORIZED)
+async def get_summary(user: CurrentUser, session: DbSession) -> SubscriptionSummaryRead:
+    """Average cost per month and year. Paused subscriptions are listed but not in the totals."""
+    summary = await summarize_subscriptions(session, user)
+    return SubscriptionSummaryRead(
+        totals=[CurrencyCostRead.model_validate(total) for total in summary.totals],
+        subscriptions=[
+            SubscriptionCostRead(
+                recurring_payment_id=item.payment.id,
+                monthly_minor=item.cost.monthly_minor,
+                yearly_minor=item.cost.yearly_minor,
+            )
+            for item in summary.subscriptions
+        ],
     )
 
 

@@ -1,7 +1,6 @@
 import { Plus, Repeat } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 
 import { FormError } from '@/components/form/form-error'
 import { Button } from '@/components/ui/button'
@@ -19,23 +18,13 @@ import { useAccounts } from '@/features/accounts/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useCategories } from '@/features/categories/api'
 import { SubscriptionDialog } from '@/features/subscriptions/components/subscription-dialog'
-import { getCategoryLabels } from '@/features/transactions/transaction-display'
 import { todayInTimeZone } from '@/lib/dates'
 
-import {
-  type LastPayment,
-  type RecurringPayment,
-  usePauseRecurringPayment,
-  useRecurringPayments,
-  useResumeRecurringPayment,
-} from '../api'
-import { DeleteRecurringDialog } from '../components/delete-recurring-dialog'
+import { type RecurringPayment, useRecurringPayments } from '../api'
 import { PayRecurringDialog } from '../components/pay-recurring-dialog'
 import { RecurringFormDialog } from '../components/recurring-form-dialog'
-import { RecurringPaymentRow } from '../components/recurring-payment-row'
-import { UndoRecurringDialog } from '../components/undo-recurring-dialog'
+import { RecurringPaymentList } from '../components/recurring-payment-list'
 import { UpcomingSection } from '../components/upcoming-section'
-import { recurringErrorMessage } from '../recurring-errors'
 import { useMessages } from '@/i18n/language-context'
 
 const LOADING_ROW_COUNT = 4
@@ -46,10 +35,7 @@ type DialogState =
   | { mode: 'closed' }
   | { mode: 'create' }
   | { mode: 'subscribe' }
-  | { mode: 'edit'; payment: RecurringPayment }
   | { mode: 'pay'; payment: RecurringPayment }
-  | { mode: 'undo'; payment: RecurringPayment; lastPayment: LastPayment }
-  | { mode: 'delete'; payment: RecurringPayment }
 
 const CLOSED: DialogState = { mode: 'closed' }
 
@@ -59,8 +45,6 @@ export function RecurringPage() {
   const payments = useRecurringPayments()
   const accounts = useAccounts(INCLUDE_ARCHIVED)
   const categories = useCategories()
-  const pause = usePauseRecurringPayment()
-  const resume = useResumeRecurringPayment()
   const [dialog, setDialog] = useState<DialogState>(CLOSED)
   const closeDialog = (open: boolean) => {
     if (!open) setDialog(CLOSED)
@@ -69,11 +53,6 @@ export function RecurringPage() {
   const paymentList = useMemo(() => payments.data ?? [], [payments.data])
   const accountList = useMemo(() => accounts.data?.data ?? [], [accounts.data])
   const categoryList = useMemo(() => categories.data ?? [], [categories.data])
-  const accountNames = useMemo(
-    () => new Map(accountList.map((account) => [account.id, account.name])),
-    [accountList],
-  )
-  const categoryLabels = useMemo(() => getCategoryLabels(categoryList), [categoryList])
   const hasActiveAccount = accountList.some((account) => !account.is_archived)
   const today = user ? todayInTimeZone(user.timezone) : ''
 
@@ -85,18 +64,6 @@ export function RecurringPage() {
     void categories.refetch()
   }
 
-  const changeStatus = (payment: RecurringPayment, action: 'pause' | 'resume') => {
-    const mutation = action === 'pause' ? pause : resume
-    mutation.mutate(payment.id, {
-      onSuccess: () => {
-        toast.success((action === 'pause' ? text.pausedToast : text.resumedToast)(payment.name))
-      },
-      onError: (error) => {
-        toast.error(recurringErrorMessage(error))
-      },
-    })
-  }
-  const busyId = pause.isPending ? pause.variables : resume.isPending ? resume.variables : null
   const openPay = (paymentId: string) => {
     const payment = paymentList.find((candidate) => candidate.id === paymentId)
     if (payment) setDialog({ mode: 'pay', payment })
@@ -133,37 +100,13 @@ export function RecurringPage() {
       )
     }
     return (
-      <ul className="divide-y" aria-label={text.listLabel}>
-        {paymentList.map((payment) => (
-          <RecurringPaymentRow
-            key={payment.id}
-            payment={payment}
-            accountName={accountNames.get(payment.account_id) ?? text.unknown}
-            categoryLabel={categoryLabels.get(payment.category_id) ?? text.unknown}
-            isBusy={busyId === payment.id}
-            onPay={(target) => {
-              setDialog({ mode: 'pay', payment: target })
-            }}
-            onUndo={(target) => {
-              if (target.last_payment) {
-                setDialog({ mode: 'undo', payment: target, lastPayment: target.last_payment })
-              }
-            }}
-            onEdit={(target) => {
-              setDialog({ mode: 'edit', payment: target })
-            }}
-            onPause={(target) => {
-              changeStatus(target, 'pause')
-            }}
-            onResume={(target) => {
-              changeStatus(target, 'resume')
-            }}
-            onDelete={(target) => {
-              setDialog({ mode: 'delete', payment: target })
-            }}
-          />
-        ))}
-      </ul>
+      <RecurringPaymentList
+        payments={paymentList}
+        accounts={accountList}
+        categories={categoryList}
+        today={today}
+        label={text.listLabel}
+      />
     )
   }
 
@@ -213,10 +156,9 @@ export function RecurringPage() {
       {dialog.mode === 'subscribe' ? (
         <SubscriptionDialog accounts={accountList} today={today} onOpenChange={closeDialog} />
       ) : null}
-      {dialog.mode === 'create' || dialog.mode === 'edit' ? (
+      {dialog.mode === 'create' ? (
         <RecurringFormDialog
-          key={dialog.mode === 'edit' ? dialog.payment.id : 'new'}
-          payment={dialog.mode === 'edit' ? dialog.payment : null}
+          payment={null}
           accounts={accountList}
           categories={categoryList}
           today={today}
@@ -228,21 +170,6 @@ export function RecurringPage() {
           key={dialog.payment.id}
           payment={dialog.payment}
           today={today}
-          onOpenChange={closeDialog}
-        />
-      ) : null}
-      {dialog.mode === 'undo' ? (
-        <UndoRecurringDialog
-          key={dialog.payment.id}
-          payment={dialog.payment}
-          lastPayment={dialog.lastPayment}
-          onOpenChange={closeDialog}
-        />
-      ) : null}
-      {dialog.mode === 'delete' ? (
-        <DeleteRecurringDialog
-          key={dialog.payment.id}
-          payment={dialog.payment}
           onOpenChange={closeDialog}
         />
       ) : null}

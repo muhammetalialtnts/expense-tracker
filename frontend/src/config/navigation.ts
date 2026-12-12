@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   ChartColumn,
+  CreditCard,
   LayoutDashboard,
   type LucideIcon,
   PiggyBank,
@@ -35,6 +36,7 @@ export const navGroups: readonly NavGroup[] = [
     id: 'overview',
     items: [
       { page: 'dashboard', path: '/', icon: LayoutDashboard },
+      { page: 'subscriptions', path: '/subscriptions', icon: CreditCard },
       { page: 'reports', path: '/reports', icon: ChartColumn },
     ],
   },

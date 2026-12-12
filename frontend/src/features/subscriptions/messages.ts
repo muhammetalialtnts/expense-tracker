@@ -2,6 +2,41 @@ import type { Translation } from '@/i18n/types'
 
 const en = {
   add: 'Add subscription',
+  page: {
+    title: 'Subscriptions',
+    description: 'What you pay for your subscriptions, and when they renew.',
+    loading: 'Loading subscriptions',
+    loadFailed: 'Could not load your subscriptions.',
+    byCategory: 'Monthly cost by category',
+    byCategoryIn: (currency: string) => `Monthly cost by category in ${currency}`,
+    allPaused: 'All your subscriptions are paused, so they cost nothing right now.',
+    list: 'Most expensive first',
+    listHint: 'Paused subscriptions are at the end and not in the totals.',
+    /** Under a yearly price, e.g. "= TRY 374.92 a month". */
+    perMonth: (amount: string) => `= ${amount} a month`,
+    empty: {
+      title: 'No subscriptions yet',
+      description: 'Add Netflix, Spotify or any other to see what you pay each month.',
+      needsAccount: 'Add an account first; every subscription is paid from one.',
+      addFirst: 'Add your first subscription',
+    },
+  },
+  costs: {
+    monthly: 'Per month',
+    monthlyHint: 'Yearly and other prices are converted to a month.',
+    yearly: 'Per year',
+    yearlyHint: 'If nothing changes.',
+    active: 'Active subscriptions',
+    activeHint: 'Paused ones are not counted.',
+  },
+  renewals: {
+    title: 'Upcoming renewals',
+    nextDays: (days: number) => `In the next ${String(days)} days.`,
+    empty: (days: number) => `Nothing renews in the next ${String(days)} days.`,
+    loading: 'Loading renewals',
+    loadFailed: 'Could not load the renewals.',
+    overdue: 'Overdue',
+  },
   pick: {
     title: 'Add a subscription',
     description: 'Pick a service, or add one of your own.',
@@ -34,6 +69,40 @@ const en = {
 
 const tr: Translation<typeof en> = {
   add: 'Abonelik ekle',
+  page: {
+    title: 'Abonelikler',
+    description: 'Aboneliklerine ne kadar ödüyorsun ve ne zaman yenileniyorlar?',
+    loading: 'Abonelikler yükleniyor',
+    loadFailed: 'Aboneliklerin yüklenemedi.',
+    byCategory: 'Kategoriye göre aylık tutar',
+    byCategoryIn: (currency) => `Kategoriye göre aylık tutar (${currency})`,
+    allPaused: 'Bütün aboneliklerin duraklatılmış, şu anda bir şey ödemiyorsun.',
+    list: 'En pahalıdan ucuza',
+    listHint: 'Duraklatılanlar en sonda durur ve toplamlara girmez.',
+    perMonth: (amount) => `= ayda ${amount}`,
+    empty: {
+      title: 'Henüz abonelik yok',
+      description: 'Her ay ne ödediğini görmek için Netflix, Spotify gibi bir abonelik ekle.',
+      needsAccount: 'Önce bir hesap ekle; her abonelik bir hesaptan ödenir.',
+      addFirst: 'İlk aboneliğini ekle',
+    },
+  },
+  costs: {
+    monthly: 'Aylık toplam',
+    monthlyHint: 'Yıllık ve diğer fiyatlar aylığa çevrilir.',
+    yearly: 'Yıllık toplam',
+    yearlyHint: 'Bir şey değişmezse.',
+    active: 'Etkin abonelik',
+    activeHint: 'Duraklatılanlar sayılmaz.',
+  },
+  renewals: {
+    title: 'Yaklaşan yenilemeler',
+    nextDays: (days) => `Önümüzdeki ${String(days)} gün içinde.`,
+    empty: (days) => `Önümüzdeki ${String(days)} gün içinde yenilenen abonelik yok.`,
+    loading: 'Yenilemeler yükleniyor',
+    loadFailed: 'Yenilemeler yüklenemedi.',
+    overdue: 'Gecikmiş',
+  },
   pick: {
     title: 'Abonelik ekle',
     description: 'Bir hizmet seç ya da kendin ekle.',

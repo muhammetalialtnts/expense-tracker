@@ -11,6 +11,8 @@ export type CataloguePlan = components['schemas']['PlanRead']
 export type CatalogueCategory = components['schemas']['SubscriptionCategoryRead']
 export type SubscriptionCategoryKey = components['schemas']['SubscriptionCategory']
 export type SubscriptionCreate = components['schemas']['SubscriptionCreate']
+export type SubscriptionSummary = components['schemas']['SubscriptionSummaryRead']
+export type CurrencyCost = components['schemas']['CurrencyCostRead']
 
 /** The catalogue ships with the server, so it only changes when a new version is deployed. */
 export function useCatalogue() {
@@ -18,6 +20,14 @@ export function useCatalogue() {
     queryKey: ['subscription-catalogue'],
     queryFn: () => unwrap(apiClient.GET('/api/v1/subscriptions/catalogue')),
     staleTime: Infinity,
+  })
+}
+
+/** Under the recurring prefix: every change to a recurring payment can change the costs. */
+export function useSubscriptionSummary() {
+  return useQuery({
+    queryKey: [...recurringQueryKey, 'subscription-summary'],
+    queryFn: () => unwrap(apiClient.GET('/api/v1/subscriptions/summary')),
   })
 }
 

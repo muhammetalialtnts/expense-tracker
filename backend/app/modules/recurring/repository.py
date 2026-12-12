@@ -108,3 +108,15 @@ async def list_active_payments_due_by(
         RecurringPayment.next_due_date <= last_day,
     )
     return list((await session.execute(statement)).scalars())
+
+
+async def list_current_subscriptions(
+    session: AsyncSession, user_id: uuid.UUID
+) -> list[RecurringPayment]:
+    """The user's subscriptions that have not ended: active and paused."""
+    statement = select(RecurringPayment).where(
+        RecurringPayment.user_id == user_id,
+        RecurringPayment.is_subscription.is_(True),
+        RecurringPayment.status != RecurringStatus.ENDED,
+    )
+    return list((await session.execute(statement)).scalars())

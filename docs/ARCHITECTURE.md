@@ -476,7 +476,17 @@ Important constraints:
   from the user; catalogue prices are only suggestions. It goes to the user's top-level expense category
   with the matching name in either language (ignoring case), created in `language` if there is none.
   Unknown service or plan → `422 INVALID_SUBSCRIPTION`.
-- Frontend (`src/features/subscriptions/`): "Add subscription" on `/recurring` opens
+- `GET /subscriptions/summary` (`summary.py`) → `{totals, subscriptions}`: the average cost per month and
+  year of each subscription that has not ended, and per-currency totals with the monthly cost per category
+  (no conversion between currencies). Paused ones are listed but not in the totals. Other schedules are
+  converted by `domain/recurring_cost.py` (365 days a year, rounded half up). Totals add up the rounded
+  costs, so the parts always match the total. Order: active, then paused; most expensive first.
+- `/subscriptions` (`SubscriptionsPage`) shows the totals, a donut by category, renewals in the next 30
+  days (`GET /recurring/upcoming`, subscriptions only) and the list. The summary has ids only and is joined
+  with the recurring payments and categories. Its query is under the `['recurring']` prefix, so every
+  change to a payment refreshes it. `RecurringPaymentList` (rows, menus and their dialogs) is shared with
+  `/recurring`.
+- Frontend (`src/features/subscriptions/`): "Add subscription" on `/subscriptions` and `/recurring` opens
   `SubscriptionDialog`: `ServicePicker`, then `SubscriptionForm`. The price is filled in only when the
   account is in the catalogue's currency. Services show a coloured initial, not the brands' logos.
 

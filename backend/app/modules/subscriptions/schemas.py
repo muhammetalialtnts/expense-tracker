@@ -83,3 +83,35 @@ class SubscriptionCreate(BaseModel):
         if (self.service_id is None) == (self.category is None):
             raise ValueError("Send either service_id and plan_id, or category")
         return self
+
+
+class CategoryCostRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: uuid.UUID
+    monthly_minor: int
+
+
+class CurrencyCostRead(BaseModel):
+    """What the active subscriptions in one currency cost on average."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    currency: str
+    monthly_minor: int
+    yearly_minor: int
+    subscription_count: int
+    categories: list[CategoryCostRead] = Field(description="Most expensive first.")
+
+
+class SubscriptionCostRead(BaseModel):
+    recurring_payment_id: uuid.UUID
+    monthly_minor: int = Field(description="Its amount converted to an average month.")
+    yearly_minor: int
+
+
+class SubscriptionSummaryRead(BaseModel):
+    totals: list[CurrencyCostRead] = Field(description="Active subscriptions, by currency code.")
+    subscriptions: list[SubscriptionCostRead] = Field(
+        description="Active, then paused; each most expensive first within its currency."
+    )
