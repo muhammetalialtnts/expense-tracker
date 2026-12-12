@@ -8,6 +8,7 @@ import {
   Repeat,
   Settings,
   Tags,
+  Target,
   Wallet,
 } from 'lucide-react'
 
@@ -47,6 +48,7 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { page: 'transactions', path: '/transactions', icon: ArrowLeftRight },
       { page: 'budgets', path: '/budgets', icon: PiggyBank },
+      { page: 'goals', path: '/goals', icon: Target },
       { page: 'recurring', path: '/recurring', icon: Repeat },
     ],
   },

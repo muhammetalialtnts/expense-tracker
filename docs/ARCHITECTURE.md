@@ -50,7 +50,7 @@ update this file in the same PR.
 │   │   ├── domain/               # pure logic: money.py, exchange.py, schedule.py, dates.py (no I/O)
 │   │   └── modules/
 │   │       └── <feature>/        # auth, users, accounts, categories, transactions,
-│   │           ├── router.py     #   recurring, subscriptions, budgets, stats, exchange_rates
+│   │           ├── router.py     #   recurring, subscriptions, budgets, goals, stats, exchange_rates
 │   │           ├── schemas.py    # Pydantic request/response models
 │   │           ├── service.py    # business logic
 │   │           └── repository.py # DB queries
@@ -101,6 +101,8 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
+| `savings_goals`      | user_id, name, target_amount_minor (>0), currency, target_date (nullable) |
+| `savings_goal_entries` | goal_id (FK `ON DELETE CASCADE`), amount_minor (non-zero: positive = added, negative = taken out), entry_date, note (nullable) |
 | `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor (>0; a budget's limit or a price change's new price), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 | `tags`               | user_id (FK `ON DELETE CASCADE`), name (1–30 chars), name_key (the name folded by `domain/tags.py`); unique (user_id, name_key) |
 | `transaction_tags`   | transaction_id and tag_id (FKs, both `ON DELETE CASCADE`), primary key on both. A transfer's tags hang on its `transfer_out` row |
@@ -324,6 +326,18 @@ Important constraints:
   `BUDGET_ALREADY_EXISTS` and `INVALID_BUDGET` still land on the category field.
 - `useBudgets(month)` loads every page of the month. Budget mutations invalidate every cached month
   (rollover links months); transaction changes and category deletes invalidate budgets too.
+
+### Savings goals in the frontend (`src/features/goals/`)
+
+- `/goals` ("Savings goals" / "Birikim hedefleri"), a sidebar item right after Budgets. Cards show the
+  name, a `Progress` bar, saved of target, the whole percent (the API rounds down, so 100 means
+  reached), the target date and the monthly amount, or "Goal reached" / "The target date has passed".
+  The page says that goals do not move money in the accounts.
+- `GoalFormDialog` adds and edits (the currency is only chosen on create); a "Remove date" button
+  clears the optional date. `GoalMoneyDialog` adds or takes out money (the user types a positive
+  amount; `goal-money.ts` applies the sign). `GoalEntriesDialog` lists the entries and deletes one;
+  `GOAL_BALANCE_TOO_LOW` is explained in plain words. Deleting a goal asks first.
+- `useGoals()` loads every page; every goal and entry mutation invalidates the `['goals']` key.
 
 ### Recurring payments in the frontend (`src/features/recurring/`)
 
@@ -684,6 +698,31 @@ Important constraints:
   `app/domain/budget.py::budget_progress`.
 - Deleting a category deletes its budgets (FK cascade), also when its transactions move to a
   `replacement_id`: the replacement may already have a budget for the same month.
+
+## Savings goals (`app/modules/goals/`)
+
+- `GET/POST /savings-goals`, `GET/PATCH/DELETE /savings-goals/{id}`, and per goal
+  `GET/POST /savings-goals/{id}/entries`, `DELETE /savings-goals/{id}/entries/{entry_id}`.
+- **Money gets into a goal by hand** (owner's decision). A goal is not linked to an account: entries
+  never change an account balance or a transaction. An entry is `amount_minor` (positive adds,
+  negative takes out; zero is rejected), an `entry_date` (default: today in the user's timezone) and an
+  optional note.
+- **Saved** is never stored: it is the sum of the goal's entries, computed in SQL
+  (`goals/repository.py`). It may not go below zero: taking out too much, or deleting a deposit that
+  was already taken out again, is `409 GOAL_BALANCE_TOO_LOW`. Every change to a goal's entries first
+  locks the goal row (`SELECT … FOR UPDATE`), so two simultaneous requests cannot both pass the check.
+- `PATCH` changes `name`, `target_amount_minor`, `target_date` (`null` removes it) and `currency`; the
+  currency is fixed once the goal has entries (`409 GOAL_CURRENCY_LOCKED`). Lowering the target below
+  what is saved simply makes the goal reached. Deleting a goal deletes its entries (FK cascade).
+- Responses include `saved_minor`, `remaining_minor` (never negative), `is_reached`, `percent_saved`
+  (whole percent rounded down, so 100 only once reached) and the monthly plan:
+  `monthly_plan` is `save_monthly` (with `monthly_amount_minor`), `no_target_date`, `reached` or
+  `overdue` (the target month has passed; no amount). Goals are listed with a date first (soonest
+  first), then those without.
+- **Monthly amount** (`app/domain/savings_goal.py`, pure integers): months are calendar months counted
+  inclusively, from the current month (in the user's timezone) to the target's month, days ignored. A
+  date in this month is 1 month: the whole remainder is due now. The amount is the remainder divided by
+  that count, **rounded up**, so saving it every month really reaches the goal.
 
 ## Statistics
 

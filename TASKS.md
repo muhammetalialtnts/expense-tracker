@@ -372,11 +372,14 @@ Where a task says "agree with the owner", ask before writing code.
     transaction form by typing a name; renaming and deleting happen in a "Manage tags" dialog on the
     Transactions page; tags are shown as small neutral badges.
 
-- [ ] **T-085 Savings goals**
+- [x] **T-085 Savings goals**
   - Depends on: T-079
   - A goal has a name, a target amount, a currency and an optional target date. Show the progress and,
     with a date, how much to save per month.
   - Agree with the owner how money gets into a goal: linked to an account's balance, or added by hand.
+  - **Owner's decision:** money gets into a goal by hand. It is not linked to an account and does not
+    change any account balance or transaction. The saved amount is the sum of the goal's entries
+    (additions and withdrawals) and never goes below zero.
 
 - [ ] **T-086 Receipt attachments**
   - Depends on: T-079
