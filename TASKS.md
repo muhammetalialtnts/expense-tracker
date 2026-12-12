@@ -367,7 +367,7 @@ Where a task says "agree with the owner", ask before writing code.
   - Tags of the user's own, next to the category; a transaction can have several. Add and remove them
     in the transaction form, filter the Transactions page by tag, and include them in the CSV export.
   - Renaming or deleting a tag never deletes transactions.
-  - Owner decisions: names are trimmed, 1–30 characters, unique per user ignoring case (Turkish `I`/`İ`/`ı`
+  - Decisions: names are trimmed, 1–30 characters, unique per user ignoring case (Turkish `I`/`İ`/`ı`
     count as `i`, checked in the database too); at most 10 tags per transaction; tags are created in the
     transaction form by typing a name; renaming and deleting happen in a "Manage tags" dialog on the
     Transactions page; tags are shown as small neutral badges.

@@ -231,6 +231,17 @@ describe('tag picker in the transaction form', () => {
     expect(screen.queryByRole('option', { name: /Create/ })).not.toBeInTheDocument()
   })
 
+  it('searches the names, not the hidden ids', async () => {
+    const { user, dialog } = await openNewForm()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Add a tag' }))
+    // Every id in these tests has a 0 in it; no name has.
+    await user.type(await screen.findByPlaceholderText('Search or type a new tag…'), '0')
+
+    expect(await screen.findByRole('option', { name: 'Create “0”' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'work' })).not.toBeInTheDocument()
+  })
+
   it('says so when the server already has that name', async () => {
     const { user, dialog } = await openNewForm({
       routes: { post: { [TAGS_URL]: errorResult(409, 'TAG_NAME_TAKEN') } },

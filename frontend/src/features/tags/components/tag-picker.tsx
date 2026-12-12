@@ -17,10 +17,21 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ApiError } from '@/lib/api-client'
 
 import { type Tag, useCreateTag, useTags } from '../api'
-import { findTagByName, MAX_TAGS_PER_TRANSACTION, TAG_NAME_MAX_LENGTH } from '../tag-name'
+import {
+  findTagByName,
+  MAX_TAGS_PER_TRANSACTION,
+  TAG_NAME_MAX_LENGTH,
+  tagNameKey,
+} from '../tag-name'
 import { useMessages } from '@/i18n/language-context'
 
 const TAG_NAME_TAKEN = 'TAG_NAME_TAKEN'
+
+/** Search by name only: by default cmdk also matches an item's value, which is the tag's id. */
+function matchTagName(_tagId: string, search: string, names: readonly string[] = []): number {
+  const key = tagNameKey(search)
+  return names.some((name) => tagNameKey(name).includes(key)) ? 1 : 0
+}
 
 interface TagPickerProps {
   /** Prefix of the ids the label and hint get. */
@@ -118,7 +129,7 @@ export function TagPicker({ id, value, onChange }: TagPickerProps) {
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-          <Command label={text.searchPlaceholder}>
+          <Command label={text.searchPlaceholder} filter={matchTagName}>
             <CommandInput
               placeholder={text.searchPlaceholder}
               value={query}
