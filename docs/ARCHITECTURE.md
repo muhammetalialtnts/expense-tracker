@@ -101,7 +101,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
-| `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor, currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
+| `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor (>0; a budget's limit or a price change's new price), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 | `exchange_rates`     | currency, rate_date, lira_per_unit (`NUMERIC(20, 10)`, >0); unique (currency, rate_date). Shared: no user_id |
 
 Important constraints:
@@ -507,6 +507,19 @@ Important constraints:
   with the recurring payments and categories. Its query is under the `['recurring']` prefix, so every
   change to a payment refreshes it. `RecurringPaymentList` (rows, menus and their dialogs) is shared with
   `/recurring`.
+- **Price changes** (`price_changed`, found in `notifications/events.py`): an **active** subscription
+  with catalogue ids whose plan has a confirmed price, in `CATALOGUE_CURRENCY`, with the plan's frequency
+  and interval, and a different amount. Ids no longer in the catalogue are ignored. The event key holds
+  the payment and the new price, so each price notifies once, even if it was read or deleted, and a user
+  who deliberately pays something else (family share, student price) is not asked again about it.
+  A subscription added on or after the plan's `prices_checked_on` (day in the user's timezone, from
+  `created_at`) never notifies for that price: the user typed their amount while that price was current.
+  Updating prices in the catalogue with a newer date makes everything added before it comparable again.
+  Later edits of the amount do not count as "typed after the check" (`updated_at` also changes whenever
+  the job posts a payment). No automatic change: the notification page offers "Update to X", which
+  sends `PATCH /recurring/{id}` with `amount_minor` = the price shown. That changes future payments
+  only; transactions are never touched. The button is hidden when the payment is paused, ended,
+  deleted or already has that amount.
 - Frontend (`src/features/subscriptions/`): "Add subscription" on `/subscriptions` and `/recurring` opens
   `SubscriptionDialog`: `ServicePicker`, then `SubscriptionForm`. The price is filled in only when the
   account is in the catalogue's currency. Services show a coloured initial, not the brands' logos.
@@ -579,11 +592,13 @@ Important constraints:
     again. Daily schedules repeating every 3 days or less are skipped, or every occurrence would remind.
     Paused and ended subscriptions, and payments that are not subscriptions, never remind. It links
     to `/subscriptions`. Email reminders stay in the backlog.
+  - `price_changed`: see Subscriptions, "Price changes". `amount_minor` is what the subscription pays,
+    `limit_minor` the catalogue's new price and `event_date` the day the prices were checked.
 - **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
 - Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and
   opens the list in a popover; `/notifications/:notificationId` shows one, marks it as read and can
-  delete it. It has no sidebar item, so it is added to `routes.tsx` directly. `notification-display.ts`
+  delete it; for `price_changed` it also shows the update button (`PriceUpdate`). It has no sidebar item, so it is added to `routes.tsx` directly. `notification-display.ts`
   turns a notification into text and a link. The count is refetched every minute and after every
   successful mutation in the app, because any change to money or payments can cause a notification.
 
