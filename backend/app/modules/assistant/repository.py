@@ -3,11 +3,14 @@ Every query is scoped to one user."""
 
 import uuid
 from collections.abc import Collection
+from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Account, Category, CategoryKind
+from app.domain.stats import Period
+from app.models import Account, Category, CategoryKind, EntryType, RecurringPayment, Transaction
 
 
 async def find_category(
@@ -73,3 +76,53 @@ async def names_of_accounts(
         select(Account.id, Account.name).where(Account.user_id == user_id, Account.id.in_(ids))
     )
     return {row.id: row.name for row in rows}
+
+
+@dataclass(frozen=True)
+class LargeExpense:
+    day: date
+    amount_minor: int
+    currency: str
+    payee: str | None
+    category: str | None
+
+
+async def largest_expenses(
+    session: AsyncSession, user_id: uuid.UUID, period: Period, *, currency: str, limit: int
+) -> list[LargeExpense]:
+    """The biggest expenses of a period in one currency (transfers are not expenses)."""
+    statement = (
+        select(
+            Transaction.occurred_on,
+            Transaction.amount_minor,
+            Transaction.currency,
+            Transaction.payee,
+            Category.name,
+        )
+        .outerjoin(Category, Category.id == Transaction.category_id)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.type == EntryType.EXPENSE,
+            Transaction.currency == currency,
+            Transaction.occurred_on.between(period.start, period.end),
+        )
+        .order_by(Transaction.amount_minor.desc(), Transaction.occurred_on, Transaction.id)
+        .limit(limit)
+    )
+    return [LargeExpense(*row) for row in await session.execute(statement)]
+
+
+async def subscriptions_started(
+    session: AsyncSession, user_id: uuid.UUID, period: Period
+) -> list[RecurringPayment]:
+    """Subscriptions whose first payment date is in the period, newest first."""
+    statement = (
+        select(RecurringPayment)
+        .where(
+            RecurringPayment.user_id == user_id,
+            RecurringPayment.is_subscription.is_(True),
+            RecurringPayment.start_date.between(period.start, period.end),
+        )
+        .order_by(RecurringPayment.start_date.desc(), RecurringPayment.id)
+    )
+    return list(await session.scalars(statement))

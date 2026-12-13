@@ -7,6 +7,7 @@ from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
 from app.models.exchange_rate import ExchangeRate
 from app.models.household import Household, HouseholdInvite, HouseholdMember
+from app.models.monthly_summary import MonthlySummary
 from app.models.notification import Notification, NotificationKind
 from app.models.receipt import Receipt
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
@@ -37,6 +38,7 @@ __all__ = [
     "HouseholdInvite",
     "HouseholdMember",
     "HouseholdSettlement",
+    "MonthlySummary",
     "Notification",
     "NotificationKind",
     "Receipt",

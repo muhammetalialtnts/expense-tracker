@@ -458,9 +458,10 @@ every task of this phase:
     statistics; answers name the period and amounts they are based on.
   - Decisions (the owner's): the conversation is kept only in the browser while the page is open; the
     server stores none of it. Read-only tools only; amounts come from the server, never from the model.
-- [ ] **T-095 Monthly summary**
+- [x] **T-095 Monthly summary**
   - Depends on: T-093
-  - A few sentences on what changed in a month, written when the user asks for it.
+  - A few sentences on what changed in a month, written when the user asks for it. It is stored until it
+    is written again; turning AI off deletes it.
 - [ ] **T-096 Read receipts**
   - Depends on: T-093
   - A photo or PDF fills in shop, date, amount and category in the transaction form. The user checks and

@@ -9,11 +9,13 @@ interface MonthSwitcherProps {
   month: string
   /** This month in the user's time zone. */
   currentMonth: string
+  /** No month after this one can be chosen. */
+  lastMonth?: string
   onChange: (month: string) => void
 }
 
 /** Previous / next month and a jump back to this month. */
-export function MonthSwitcher({ month, currentMonth, onChange }: MonthSwitcherProps) {
+export function MonthSwitcher({ month, currentMonth, lastMonth, onChange }: MonthSwitcherProps) {
   const text = useMessages().budgets.month
   const previous = addMonths(month, -1)
   const next = addMonths(month, 1)
@@ -38,7 +40,7 @@ export function MonthSwitcher({ month, currentMonth, onChange }: MonthSwitcherPr
         variant="outline"
         size="icon"
         aria-label={text.next(formatMonth(next))}
-        disabled={!isMonth(next)}
+        disabled={!isMonth(next) || (lastMonth !== undefined && next > lastMonth)}
         onClick={() => {
           onChange(next)
         }}

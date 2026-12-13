@@ -88,8 +88,12 @@ class CompareArguments(ToolArguments):
     convert: bool = CONVERT_FIELD
 
 
-def _differences(
-    first: list[CategoryTotalRow], second: list[CategoryTotalRow], currency: str
+def category_changes(
+    first: list[CategoryTotalRow],
+    second: list[CategoryTotalRow],
+    currency: str,
+    *,
+    limit: int = MAX_CATEGORIES,
 ) -> list[JsonObject]:
     """Per category, `second - first`, the largest changes first."""
     first_by_name = {row.name: row.total_minor for row in first}
@@ -108,7 +112,7 @@ def _differences(
             "second_period": money(second_by_name.get(name, 0), currency),
             "change": money(second_by_name.get(name, 0) - first_by_name.get(name, 0), currency),
         }
-        for name in names[:MAX_CATEGORIES]
+        for name in names[:limit]
     ]
 
 
@@ -138,7 +142,7 @@ async def compare_periods(context: ToolContext, args: CompareArguments) -> JsonO
                     "first_period_total": money(totals[0], amounts.currency),
                     "second_period_total": money(totals[1], amounts.currency),
                     "change": money(totals[1] - totals[0], amounts.currency),
-                    "categories": _differences(rows[0], rows[1], amounts.currency),
+                    "categories": category_changes(rows[0], rows[1], amounts.currency),
                 }
             )
     return {

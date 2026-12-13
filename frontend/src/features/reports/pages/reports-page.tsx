@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useAccounts } from '@/features/accounts/api'
+import { useIsAiOn } from '@/features/ai/api'
+import { MonthlySummaryCard } from '@/features/assistant/components/monthly-summary-card'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { ConversionStatus } from '@/features/exchange-rates/components/conversion-status'
 import { CurrencyViewSwitch } from '@/features/exchange-rates/components/currency-view-switch'
@@ -49,6 +51,7 @@ function ReportsContent({
   const defaults = defaultReportFilters(today, defaultCurrency)
   const filters = readReportFilters(searchParams, defaults)
   const { isConverted } = useCurrencyView(defaultCurrency)
+  const isAiOn = useIsAiOn()
   const currencies = useCurrencyOptions(defaultCurrency, filters.currency)
   // The one-total view ignores the currency choice but keeps it, so it is back when switching.
   const queryFilters = isConverted ? { ...filters, currency: defaultCurrency } : filters
@@ -126,6 +129,10 @@ function ReportsContent({
           </div>
         </>
       )}
+
+      {isAiOn ? (
+        <MonthlySummaryCard currentMonth={today.slice(0, 'YYYY-MM'.length)} timezone={timezone} />
+      ) : null}
 
       <p className="text-sm text-muted-foreground">{reports.csvNote}</p>
     </div>
