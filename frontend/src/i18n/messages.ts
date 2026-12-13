@@ -6,6 +6,7 @@ import { authMessages } from '@/features/auth/messages'
 import { budgetsMessages } from '@/features/budgets/messages'
 import { categoriesMessages } from '@/features/categories/messages'
 import { dashboardMessages } from '@/features/dashboard/messages'
+import { entrySuggestionsMessages } from '@/features/entry-suggestions/messages'
 import { exchangeRatesMessages } from '@/features/exchange-rates/messages'
 import { goalsMessages } from '@/features/goals/messages'
 import { householdsMessages } from '@/features/households/messages'
@@ -47,6 +48,7 @@ const en = {
   reports: reportsMessages.en,
   ai: aiMessages.en,
   assistant: assistantMessages.en,
+  entrySuggestions: entrySuggestionsMessages.en,
 }
 
 /** Every interface text, by area. The English dictionary defines the shape the others follow. */
@@ -75,6 +77,7 @@ const tr: Messages = {
   reports: reportsMessages.tr,
   ai: aiMessages.tr,
   assistant: assistantMessages.tr,
+  entrySuggestions: entrySuggestionsMessages.tr,
 }
 
 export const MESSAGES: Record<Language, Messages> = { en, tr }

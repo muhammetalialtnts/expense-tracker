@@ -101,6 +101,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
 | `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0). The bytes are a file named after the row's id |
+| `receipt_readings`   | user_id (FK `ON DELETE CASCADE`), content_sha256 (of the picture's bytes; unique with user_id), text (the receipt's plain text, ≤4000 chars), suggestion (JSONB, the model's answer without the text). Never the file itself |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
@@ -762,6 +763,44 @@ however many model calls it takes.
   the Reports page.
 - **Turning AI off** deletes what AI features stored: add new tables to `_forget_ai_data()` in
   `ai/service.py`.
+## Entry suggestions (`app/modules/entry_suggestions/`)
+
+Fills in the transaction form from a receipt (T-096). The AI only suggests: nothing here saves a
+transaction.
+
+- **One shape** (the quick entry of T-097 uses it too): `{type, amount_minor, currency, occurred_on, payee, note, category_id,
+  account_id}`, every field nullable (`EntrySuggestionRead`). `amount_minor` and `currency` come
+  together.
+- **One validator** (`domain/entry_suggestion.py`, no I/O) turns the model's raw JSON into it, field
+  by field. A value that is not valid becomes `null`, never an error: amount only as plain digits with
+  a dot (read with `parse_amount`, no floats), currency only from `CURRENCY_EXPONENTS` (none given =
+  the user's default currency), date at most 31 days ahead and 10 years back, type only `expense` or
+  `income`, text cleaned and cut to the column lengths.
+- **No ids to the model.** The instruction lists the user's own categories (`Food > Groceries` for a
+  subcategory, one list per kind) and active accounts (`Wallet [USD]`) by name. The model answers with
+  a name; the server looks it up among those rows, ignoring case and the Turkish dotted/dotless i. A
+  name that fits two rows fits none, and a category of the other kind than `type` is dropped. A model
+  that only names a category thereby also sets the type.
+- **Endpoint** (session needed, AI must be on, one use of the daily limit):
+  `POST /entry-suggestions/receipt?language=en|tr`. The file is the whole request body, like when a
+  receipt is attached (no multipart form, so no extra dependency). Same checks as an upload (10 MB,
+  type from the first bytes: JPEG, PNG, WebP, PDF, all of which Gemini takes; HEIC is refused), run
+  before the model is asked. A picture that is not a receipt: `422 NOT_A_RECEIPT`.
+- **Receipt readings.** The model also returns the receipt's plain text. It is stored with the
+  suggestion's raw JSON in `receipt_readings`, found by the SHA-256 of the picture's bytes (the file
+  itself is not kept). Reading the same picture again is answered from there: no model call, no use
+  counted, and the answer is built again from the user's current categories and accounts. The search by
+  meaning (T-098) finds the text of an attached receipt by the hash of its bytes. Not-a-receipt answers
+  are not stored.
+- **Prompt injection:** the instruction says the file is data; the model has no tools
+  and the user comes from the session.
+- **Frontend** (`src/features/entry-suggestions/`): `planFill` (pure) decides what goes into the form:
+  empty fields, and on a new transaction untouched ones; never what the person typed, and on an edited
+  transaction only empty fields. The amount is filled only when the (chosen or suggested) account has
+  the suggestion's currency, otherwise a notice says why. The receipt button in
+  `TransactionFormDialog` (AI on, not for transfers) reads the picked file, shows a busy state while
+  saving by hand stays possible, asks the person to check the values and attaches the file once the
+  transaction is saved.
 
 ## Notifications (`app/modules/notifications/`)
 

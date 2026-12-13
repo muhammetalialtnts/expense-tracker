@@ -17,6 +17,7 @@ from app.domain.receipts import (
     MAX_RECEIPT_BYTES,
     MAX_RECEIPTS_PER_TRANSACTION,
     SNIFF_BYTES,
+    ReceiptType,
     clean_file_name,
     declared_type_matches,
     detect_receipt_type,
@@ -50,6 +51,20 @@ async def read_limited(chunks: AsyncIterator[bytes], *, limit: int = MAX_RECEIPT
     return bytes(content)
 
 
+def check_receipt_file(content: bytes, declared_content_type: str | None) -> ReceiptType:
+    """The detected type of a receipt file, or the error that says why it is refused."""
+    if not content:
+        raise EmptyReceiptError
+    if len(content) > MAX_RECEIPT_BYTES:
+        raise ReceiptTooLargeError
+    detected = detect_receipt_type(content[:SNIFF_BYTES])
+    if detected is None:
+        raise UnsupportedReceiptTypeError
+    if not declared_type_matches(declared_content_type, detected):
+        raise UnsupportedReceiptTypeError("The file is not of the type it says it is")
+    return detected
+
+
 async def _own_transaction_id(
     session: AsyncSession, user: User, transaction_id: uuid.UUID
 ) -> uuid.UUID:
@@ -77,15 +92,7 @@ async def add_receipt(
     declared_content_type: str | None,
 ) -> Receipt:
     await _own_transaction_id(session, user, transaction_id)
-    if not content:
-        raise EmptyReceiptError
-    if len(content) > MAX_RECEIPT_BYTES:
-        raise ReceiptTooLargeError
-    detected = detect_receipt_type(content[:SNIFF_BYTES])
-    if detected is None:
-        raise UnsupportedReceiptTypeError
-    if not declared_type_matches(declared_content_type, detected):
-        raise UnsupportedReceiptTypeError("The file is not of the type it says it is")
+    detected = check_receipt_file(content, declared_content_type)
 
     # Uploads of one transaction take turns, so two at once can't both pass the limit.
     if transaction_id not in await repository.lock_transactions(session, [transaction_id]):

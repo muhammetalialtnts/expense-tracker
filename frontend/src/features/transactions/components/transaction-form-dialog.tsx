@@ -22,7 +22,11 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Account } from '@/features/accounts/api'
 import { applyServerErrors, SERVER_ERROR_KEY } from '@/features/auth/form-errors'
 import type { Category } from '@/features/categories/api'
+import { useIsAiOn } from '@/features/ai/api'
+import { ReceiptFill } from '@/features/entry-suggestions/components/receipt-fill'
+import { receiptErrorMessage } from '@/features/receipts/receipt-errors'
 import { TagField } from '@/features/tags/components/tag-field'
+import { useUploadReceipt } from '@/features/receipts/api'
 import { ReceiptsSection } from '@/features/receipts/components/receipts-section'
 import { splitFailureMessage } from '@/features/households/split/save-failure'
 import { SplitSection } from '@/features/households/split/split-section'
@@ -68,11 +72,16 @@ export function TransactionFormDialog({
 }: TransactionFormDialogProps) {
   // Once a new transaction exists, even if its split failed, saving again must edit it.
   const [savedTransaction, setSavedTransaction] = useState<Transaction | null>(null)
+  // A receipt the AI read: it is attached to the transaction once that is saved.
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const isAiOn = useIsAiOn()
   const current = savedTransaction ?? transaction
   const isEditing = current !== null
   const { common, transactions: text, receipts: receiptsText } = useMessages()
   const { form: formText } = text
   const saveWithSplit = useSplitSave()
+  // Bound to the edited transaction only for refreshing its list; a new one has no list yet.
+  const uploadReceipt = useUploadReceipt(current?.id ?? '')
   const schema = useMemo(() => makeTransactionSchema(accounts), [accounts])
   const firstActive = accounts.find((account) => !account.is_archived)
   const form = useForm<TransactionFormValues>({
@@ -83,7 +92,7 @@ export function TransactionFormDialog({
       today,
     }),
   })
-  const { isSubmitting, errors } = form.formState
+  const { isSubmitting, errors, dirtyFields } = form.formState
   const [type, accountId, amountText, categoryId] = useWatch({
     control: form.control,
     name: ['type', 'account_id', 'amount', 'category_id'],
@@ -127,6 +136,16 @@ export function TransactionFormDialog({
     })
     if (outcome.ok) {
       toast.success(isEditing ? text.savedToast : text.addedToast(text.types[values.type]))
+      if (receiptFile) {
+        try {
+          await uploadReceipt.mutateAsync({
+            transactionId: outcome.transaction.id,
+            file: receiptFile,
+          })
+        } catch (error) {
+          toast.error(receiptsText.problems.failed(receiptFile.name, receiptErrorMessage(error)))
+        }
+      }
       onOpenChange(false)
       return
     }
@@ -170,6 +189,17 @@ export function TransactionFormDialog({
                 </TabsList>
               </Tabs>
             )}
+            {isAiOn && type !== 'transfer' ? (
+              <ReceiptFill
+                form={form}
+                accounts={accounts}
+                categories={categories}
+                isEditing={isEditing}
+                dirtyFields={dirtyFields}
+                receiptFile={receiptFile}
+                onReceiptFileChange={setReceiptFile}
+              />
+            ) : null}
             <SelectField
               control={form.control}
               name="account_id"

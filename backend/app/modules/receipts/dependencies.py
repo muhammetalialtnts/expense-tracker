@@ -2,6 +2,9 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.domain.receipts import MAX_RECEIPT_BYTES
+from app.modules.receipts import service
+from app.modules.receipts.errors import ReceiptTooLargeError
 from app.modules.receipts.storage import ReceiptStore
 
 
@@ -11,3 +14,16 @@ def get_receipt_store(request: Request) -> ReceiptStore:
 
 
 ReceiptStoreDep = Annotated[ReceiptStore, Depends(get_receipt_store)]
+
+
+def _declared_size(request: Request) -> int | None:
+    declared = request.headers.get("content-length", "")
+    return int(declared) if declared.isascii() and declared.isdigit() else None
+
+
+async def read_receipt_body(request: Request) -> bytes:
+    """The file sent as the whole request body, refused as soon as it is known to be too large."""
+    declared_size = _declared_size(request)
+    if declared_size is not None and declared_size > MAX_RECEIPT_BYTES:
+        raise ReceiptTooLargeError
+    return await service.read_limited(request.stream())
