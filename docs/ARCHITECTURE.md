@@ -917,6 +917,25 @@ question (RAG). One search is one AI use. Expenses that other household members 
   turns a notification into text and a link. The count is refetched every minute and after every
   successful mutation in the app, because any change to money or payments can cause a notification.
 
+## Live updates (`app/core/live_updates.py`, `app/modules/live_updates/`)
+
+Open apps hear about changes right away through **Supabase Realtime** (a websocket service in the Supabase
+project). On when `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` are all set.
+
+- **The signal carries no data**, only "changed" and the id of the tab that made the change. The app then
+  asks the API again, so access is checked in one place and nothing private goes through Realtime.
+- **Who is told:** `get_current_user` announces every signed-in request that is not a read, after its
+  transaction commits, so features don't have to do anything. `households.repository.lock_household` marks
+  the active members as affected too. The recurring job tells the people it posted payments for.
+- **Topics:** one per user, named with an HMAC of the user id and the secret key, so it can't be guessed.
+  `GET /live-updates` gives it only to its owner (`connection` is `null` when the feature is off).
+- Sending is best effort with a short timeout. A lost signal is only logged.
+- Frontend (`src/features/live-updates/`): `useLiveUpdates` in `AppLayout` listens and invalidates the
+  queries in `LIVE_QUERY_KEYS`. AI answers, invite previews and exchange rates are left out on purpose. A tab
+  ignores signals about its own changes (`X-Client-Id`) and catches up after a lost connection.
+- **What becomes due with time** (renewals, payments due today) is no change anybody makes, so nothing is
+  sent: the bell's check every minute finds it. That check also covers everything when live updates are off.
+
 ## Shared households (`app/modules/households/`)
 
 Owner's decisions (T-089): people join with a **link**; members see only the expenses split with the

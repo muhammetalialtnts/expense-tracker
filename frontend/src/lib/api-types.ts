@@ -753,6 +753,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Live Updates
+         * @description Where to listen for "something changed". The signal itself carries no data.
+         */
+        get: operations["get_live_updates_api_v1_live_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats/summary": {
         parameters: {
             query?: never;
@@ -2206,6 +2226,26 @@ export interface components {
              * @description The most used currencies first.
              */
             rates: components["schemas"]["LatestRateRead"][];
+        };
+        /** LiveConnection */
+        LiveConnection: {
+            /** Project Url */
+            project_url: string;
+            /**
+             * Publishable Key
+             * @description Made for browsers; it opens no data
+             */
+            publishable_key: string;
+            /**
+             * Topic
+             * @description The signed-in user's own; don't share it
+             */
+            topic: string;
+        };
+        /** LiveUpdatesRead */
+        LiveUpdatesRead: {
+            /** @description `null` when live updates are off */
+            connection: components["schemas"]["LiveConnection"] | null;
         };
         /** LocalizedNameRead */
         LocalizedNameRead: {
@@ -6223,6 +6263,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_live_updates_api_v1_live_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveUpdatesRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

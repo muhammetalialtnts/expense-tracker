@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch'
 
 import type { components, paths } from '@/lib/api-types'
+import { CLIENT_ID } from '@/lib/client-id'
 import { env } from '@/lib/env'
 
 type ErrorResponse = components['schemas']['ErrorResponse']
@@ -38,6 +39,7 @@ export class ApiError extends Error {
 export const apiClient = createClient<paths>({
   baseUrl: env.apiUrl,
   credentials: 'include',
+  headers: CLIENT_ID ? { 'X-Client-Id': CLIENT_ID } : {},
 })
 
 function isErrorResponse(body: unknown): body is ErrorResponse {

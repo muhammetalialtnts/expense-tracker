@@ -65,6 +65,7 @@ Repeat this command **before** you merge anything that adds a migration.
 | `CRON_SECRET` | a long random text, see below |
 | `SUPABASE_URL` | the project URL |
 | `SUPABASE_SECRET_KEY` | the secret key |
+| `SUPABASE_PUBLISHABLE_KEY` | the publishable key (under API keys). With it, open apps show changes right away |
 | `RECEIPT_MAX_MB` | `4` |
 | `EVDS_API_KEY` | optional, for exchange rates |
 
@@ -109,4 +110,5 @@ From then on Vercel puts every merge to `main` online by itself.
 | A deployment is blocked because of its author | The Vercel account must be the repository owner's |
 | Receipts fail, everything else works | The bucket's name, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` |
 | There are no exchange rates | `EVDS_API_KEY` is missing, or was added after the last deployment (deploy again). Rates only arrive with the daily job: run it once under **Settings → Cron Jobs** |
+| Changes only show up after a minute | `SUPABASE_PUBLISHABLE_KEY` is missing, or was added after the last deployment. In Supabase, **Realtime → Settings** must allow public access. The log says "Live update was not sent" when Supabase refuses |
 | The daily job shows `401` | `CRON_SECRET` was added after the last deployment: deploy again |

@@ -7,6 +7,7 @@ from fastapi import Depends, Request, Response
 from app.core.clock import ClockDep
 from app.core.config import SettingsDep
 from app.core.db import DbSession
+from app.core.live_updates import announce_changes
 from app.core.rate_limit import RateLimiter
 from app.models import User
 from app.modules.auth import service
@@ -24,13 +25,15 @@ SessionToken = Annotated[str | None, Depends(get_session_token)]
 
 
 async def get_current_user(
+    request: Request,
     response: Response,
     session: DbSession,
     settings: SettingsDep,
     clock: ClockDep,
     token: SessionToken,
 ) -> User:
-    """The signed-in user, or 401. Refreshes the cookie when the session was renewed."""
+    """The signed-in user, or 401. Refreshes the cookie when the session was renewed, and
+    tells the user's other devices once a change is saved."""
     if token is None:
         raise NotAuthenticatedError
     now = clock.now()
@@ -39,6 +42,7 @@ async def get_current_user(
         raise NotAuthenticatedError
     if authenticated.renewed_until is not None:
         set_session_cookie(response, settings, token, authenticated.renewed_until, now)
+    announce_changes(request, session, authenticated.user.id)
     return authenticated.user
 
 

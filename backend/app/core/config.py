@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     supabase_url: AnyHttpUrl | None = None
     supabase_secret_key: SecretStr | None = None
     supabase_receipts_bucket: str = "receipts"
+    # With this one too, open apps hear about changes right away (Supabase Realtime). It is made for
+    # browsers, so it is no secret.
+    supabase_publishable_key: str | None = None
     # Lower it where the host limits uploads (Vercel: 4.5 MB). Same as VITE_RECEIPT_MAX_MB.
     receipt_max_mb: int = Field(default=10, ge=1, le=10)
 

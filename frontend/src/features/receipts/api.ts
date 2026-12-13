@@ -6,7 +6,7 @@ import type { components } from '@/lib/api-types'
 
 export type Receipt = components['schemas']['ReceiptRead']
 
-const receiptsQueryKey = ['receipts'] as const
+export const receiptsQueryKey = ['receipts'] as const
 const OCTET_STREAM = 'application/octet-stream'
 
 function listKey(transactionId: string) {

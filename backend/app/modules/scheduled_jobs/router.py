@@ -29,7 +29,9 @@ async def run_scheduled_jobs(
     session_factory = request.app.state.session_factory
     jobs: dict[str, Job] = {}
     if settings.recurring_job_enabled:
-        jobs["recurring-payments"] = partial(run_recurring_job, session_factory, clock)
+        jobs["recurring-payments"] = partial(
+            run_recurring_job, session_factory, clock, request.app.state.live_updates
+        )
     if settings.evds_api_key and (api_key := settings.evds_api_key.get_secret_value()):
         fetch = evds_fetcher(api_key)
         jobs["exchange-rates"] = partial(run_exchange_rates_job, session_factory, clock, fetch)

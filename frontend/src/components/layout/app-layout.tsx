@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { isNavItemActive, navItems } from '@/config/navigation'
 import { RateBar } from '@/features/exchange-rates/components/rate-bar'
+import { useLiveUpdates } from '@/features/live-updates/use-live-updates'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useMessages } from '@/i18n/language-context'
@@ -19,6 +20,7 @@ export function AppLayout() {
   const { shell } = useMessages()
   const { pathname } = useLocation()
   const page = navItems.find((item) => isNavItemActive(pathname, item.path))?.page
+  useLiveUpdates()
   useDocumentTitle(page && shell.nav[page])
   return (
     <SidebarProvider>
