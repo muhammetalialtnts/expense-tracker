@@ -40,7 +40,10 @@ export function AppLayout() {
         <RateBar />
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
           <NavigationTrigger />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <Separator
+            orientation="vertical"
+            className="mr-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
+          />
           {/* On phones the sidebar (and its app name) is hidden in a sheet. */}
           <span className="font-brand text-lg font-bold md:hidden">{shell.appName}</span>
           <div className="ml-auto flex items-center gap-1">

@@ -243,7 +243,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Backend Dockerfile (uv, slim image, non-root, gunicorn + uvicorn workers, `alembic upgrade head`
     on start), frontend Dockerfile (build → nginx), `docker-compose.prod.yml`, security headers.
 
-- [ ] **T-064 Documentation**
+- [x] **T-064 Documentation**
   - Depends on: T-062 (no longer on T-063, which is postponed)
   - README: setup, commands, env vars, architecture overview, screenshots.
 
