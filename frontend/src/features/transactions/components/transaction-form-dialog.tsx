@@ -23,6 +23,7 @@ import type { Account } from '@/features/accounts/api'
 import { applyServerErrors, SERVER_ERROR_KEY } from '@/features/auth/form-errors'
 import type { Category } from '@/features/categories/api'
 import { useIsAiOn } from '@/features/ai/api'
+import type { Prefill } from '@/features/entry-suggestions/prefill'
 import { ReceiptFill } from '@/features/entry-suggestions/components/receipt-fill'
 import { receiptErrorMessage } from '@/features/receipts/receipt-errors'
 import { TagField } from '@/features/tags/components/tag-field'
@@ -60,6 +61,8 @@ interface TransactionFormDialogProps {
   categories: readonly Category[]
   /** Today in the user's time zone: the date a new transaction starts with. */
   today: string
+  /** What the AI suggested for a new transaction. */
+  prefill?: Prefill | null
 }
 
 /** Add or edit a transaction. Mount it with a `key` per transaction so each opens fresh. */
@@ -69,6 +72,7 @@ export function TransactionFormDialog({
   accounts,
   categories,
   today,
+  prefill = null,
 }: TransactionFormDialogProps) {
   // Once a new transaction exists, even if its split failed, saving again must edit it.
   const [savedTransaction, setSavedTransaction] = useState<Transaction | null>(null)
@@ -86,13 +90,18 @@ export function TransactionFormDialog({
   const firstActive = accounts.find((account) => !account.is_archived)
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: toTransactionFormValues(transaction, {
-      type: 'expense',
-      accountId: firstActive?.id ?? '',
-      today,
-    }),
+    defaultValues: {
+      ...toTransactionFormValues(transaction, {
+        type: 'expense',
+        accountId: firstActive?.id ?? '',
+        today,
+      }),
+      ...prefill?.values,
+    },
   })
   const { isSubmitting, errors, dirtyFields } = form.formState
+  // Reading a receipt must not replace them either.
+  const prefilledFields = Object.fromEntries((prefill?.filled ?? []).map((field) => [field, true]))
   const [type, accountId, amountText, categoryId] = useWatch({
     control: form.control,
     name: ['type', 'account_id', 'amount', 'category_id'],
@@ -189,13 +198,20 @@ export function TransactionFormDialog({
                 </TabsList>
               </Tabs>
             )}
+            {prefill ? (
+              <div className="flex flex-col gap-1 text-sm">
+                {prefill.notice.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            ) : null}
             {isAiOn && type !== 'transfer' ? (
               <ReceiptFill
                 form={form}
                 accounts={accounts}
                 categories={categories}
                 isEditing={isEditing}
-                dirtyFields={dirtyFields}
+                dirtyFields={{ ...prefilledFields, ...dirtyFields }}
                 receiptFile={receiptFile}
                 onReceiptFileChange={setReceiptFile}
               />

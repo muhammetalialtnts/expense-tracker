@@ -1,5 +1,5 @@
-"""`/entry-suggestions`: fill in the transaction form from a receipt. The AI only suggests;
-nothing here saves a transaction."""
+"""`/entry-suggestions`: fill in the transaction form from a receipt or a sentence. The AI only
+suggests; nothing here saves a transaction."""
 
 from typing import Annotated
 
@@ -12,7 +12,7 @@ from app.domain.localization import Language
 from app.modules.ai.dependencies import AiAccessDep
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.entry_suggestions import service
-from app.modules.entry_suggestions.schemas import EntrySuggestionRead
+from app.modules.entry_suggestions.schemas import EntrySuggestionRead, TextSuggestionCreate
 from app.modules.receipts.dependencies import read_receipt_body
 
 router = APIRouter(prefix="/entry-suggestions", tags=["entry-suggestions"])
@@ -52,4 +52,20 @@ async def suggest_from_receipt(
         content=content,
         declared_content_type=request.headers.get("content-type"),
         language=language,
+    )
+
+
+@router.post("/text", response_model=EntrySuggestionRead, responses=_AI_ERRORS)
+async def suggest_from_text(
+    data: TextSuggestionCreate,
+    user: CurrentUser,
+    session: DbSession,
+    clock: ClockDep,
+    access: AiAccessDep,
+) -> EntrySuggestionRead:
+    """Turns a sentence such as `450 market dün` into the transaction's fields.
+
+    `422 NOT_AN_ENTRY` if it is no expense or income (transfers are not supported)."""
+    return await service.suggest_from_text(
+        session, user, clock, access, text=data.text, language=data.language
     )

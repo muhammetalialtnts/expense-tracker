@@ -33,3 +33,14 @@ export function useReadReceipt() {
     onSettled: refreshUsage,
   })
 }
+
+/** Turns a sentence such as "450 market dün" into the transaction's fields. Saves nothing. */
+export function useSuggestFromText() {
+  const { language } = useLanguage()
+  const refreshUsage = useRefreshAiUsage()
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(apiClient.POST('/api/v1/entry-suggestions/text', { body: { text, language } })),
+    onSettled: refreshUsage,
+  })
+}

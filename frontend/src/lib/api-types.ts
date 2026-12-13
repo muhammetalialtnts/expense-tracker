@@ -1310,6 +1310,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entry-suggestions/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest From Text
+         * @description Turns a sentence such as `450 market dün` into the transaction's fields.
+         *
+         *     `422 NOT_AN_ENTRY` if it is no expense or income (transfers are not supported).
+         */
+        post: operations["suggest_from_text_api_v1_entry_suggestions_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2978,6 +3000,16 @@ export interface components {
         TagUpdate: {
             /** Name */
             name: string;
+        };
+        /** TextSuggestionCreate */
+        TextSuggestionCreate: {
+            /**
+             * Text
+             * @description A sentence such as `450 market dün`.
+             */
+            text: string;
+            /** @default en */
+            language: components["schemas"]["Language"];
         };
         /** TimeseriesPoint */
         TimeseriesPoint: {
@@ -7954,6 +7986,66 @@ export interface operations {
         requestBody: {
             content: {
                 "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrySuggestionRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggest_from_text_api_v1_entry_suggestions_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSuggestionCreate"];
             };
         };
         responses: {

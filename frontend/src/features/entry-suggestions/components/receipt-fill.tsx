@@ -13,6 +13,7 @@ import { useMessages } from '@/i18n/language-context'
 import { useReadReceipt } from '../api'
 import { type FillableField, type FillPlan, planFill } from '../fill-suggestion'
 import { suggestionErrorText } from '../suggestion-errors'
+import { noticeLines } from '../suggestion-notice'
 
 interface ReceiptFillProps {
   form: UseFormReturn<TransactionFormValues>
@@ -27,16 +28,6 @@ interface ReceiptFillProps {
 }
 
 type FileProblem = NonNullable<ReturnType<typeof checkReceiptFile>>
-
-function noticeFor(plan: FillPlan, text: ReturnType<typeof useMessages>['entrySuggestions']) {
-  const lines: string[] = []
-  lines.push(plan.filled.length > 0 ? text.receipt.checkValues : text.receipt.nothingRead)
-  if (plan.currencyMismatch) {
-    const { suggestionCurrency, accountCurrency } = plan.currencyMismatch
-    lines.push(text.receipt.currencyDiffers(suggestionCurrency, accountCurrency))
-  }
-  return lines
-}
 
 /** Puts the plan into the form. `shouldDirty`: what the AI filled in now counts as typed, so a
  * second reading does not replace it behind the person's back. */
@@ -102,7 +93,7 @@ export function ReceiptFill({
       applyPlan(form, plan)
       form.clearErrors()
       onReceiptFileChange(file)
-      setNotice(noticeFor(plan, text))
+      setNotice(noticeLines(plan, 'receipt', messages))
     } catch (error) {
       toast.error(suggestionErrorText(error, messages))
     }

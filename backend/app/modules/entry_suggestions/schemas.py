@@ -1,9 +1,14 @@
 import uuid
 from datetime import date
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.domain.entry_suggestion import SuggestedType
+from app.domain.localization import Language
+
+TEXT_MIN_LENGTH = 1
+TEXT_MAX_LENGTH = 200
 
 
 class EntrySuggestionRead(BaseModel):
@@ -21,3 +26,15 @@ class EntrySuggestionRead(BaseModel):
     category_id: uuid.UUID | None
     #: One of the user's own active accounts.
     account_id: uuid.UUID | None
+
+
+class TextSuggestionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=TEXT_MIN_LENGTH, max_length=TEXT_MAX_LENGTH
+        ),
+    ] = Field(description="A sentence such as `450 market dün`.")
+    language: Language = Language.EN

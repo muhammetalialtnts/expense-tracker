@@ -794,6 +794,11 @@ transaction.
   are not stored.
 - **Prompt injection:** the instruction says the file is data; the model has no tools
   and the user comes from the session.
+- **Quick entry:** `POST /entry-suggestions/text {text (1-200), language}` turns a sentence such as
+  "450 market dün" into the same suggestion. Anything that is no expense or income, also a transfer, is
+  `422 NOT_AN_ENTRY`. The field is above the filters on the Transactions page; `makePrefill()` turns the
+  answer into the values a new transaction starts with, in an account of the sentence's currency when
+  none was named.
 - **Frontend** (`src/features/entry-suggestions/`): `planFill` (pure) decides what goes into the form:
   empty fields, and on a new transaction untouched ones; never what the person typed, and on an edited
   transaction only empty fields. The amount is filled only when the (chosen or suggested) account has
