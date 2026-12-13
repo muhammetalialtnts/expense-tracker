@@ -197,7 +197,9 @@ Important constraints:
   the API, everything else to the frontend. One address for both keeps the session cookie first-party;
   on two domains Safari would block it.
 - The API runs as short-lived functions: nothing in memory or on disk survives, and there is no timer
-  (`SCHEDULER_ENABLED=false`).
+  (`SCHEDULER_ENABLED=false`). Instead Vercel calls `GET /api/v1/scheduled-jobs/run` once a day (around
+  03:00 UTC) with `CRON_SECRET`, which runs the same jobs. So a payment due today is added that morning,
+  not within minutes as on your own computer.
 - `DATABASE_TRANSACTION_POOLER=true` goes with Supabase's pooler on port 6543. Run migrations from your own
   computer through the session pooler (port 5432).
 - `CLIENT_IP_HEADER=X-Real-IP` gives the sign-in limit the visitor's address. Vercel overwrites that
