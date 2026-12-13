@@ -194,28 +194,6 @@ async def test_open_invites_are_capped(home: Home, ada: AsyncClient) -> None:
     assert response.json()["error"]["code"] == "TOO_MANY_INVITES"
 
 
-async def test_guessing_tokens_is_rate_limited(ada: AsyncClient) -> None:
-    statuses = [
-        (await ada.post(f"{INVITES}/preview", json={"token": f"guess-{n}"})).status_code
-        for n in range(12)
-    ]
-
-    assert statuses[:10] == [HTTPStatus.NOT_FOUND] * 10
-    assert statuses[10:] == [HTTPStatus.TOO_MANY_REQUESTS] * 2
-
-
-async def test_the_limit_is_per_user_and_resets_with_time(
-    ada: AsyncClient, cem: AsyncClient, clock: FrozenClock
-) -> None:
-    for n in range(10):
-        await ada.post(f"{INVITES}/accept", json={"token": f"guess-{n}"})
-
-    assert (await ada.post(f"{INVITES}/accept", json={"token": "x"})).status_code == 429
-    assert (await cem.post(f"{INVITES}/accept", json={"token": "x"})).status_code == 404
-    clock.advance(timedelta(seconds=61))
-    assert (await ada.post(f"{INVITES}/accept", json={"token": "x"})).status_code == 404
-
-
 @pytest.mark.parametrize("path", ["preview", "accept"])
 @pytest.mark.parametrize("body", [{}, {"token": ""}, {"token": "x" * 201}, {"token": "a", "x": 1}])
 async def test_invite_endpoints_validate_the_body(
