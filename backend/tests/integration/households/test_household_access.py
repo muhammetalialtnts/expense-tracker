@@ -15,6 +15,7 @@ from tests.integration.households.conftest import (
     join,
     new_expense,
     put_split,
+    settle,
 )
 
 
@@ -44,9 +45,10 @@ async def _furnish(owner: AsyncClient, other: AsyncClient, name: str) -> Place:
     expense = await put_split(
         owner, await new_expense(owner, 3000), equal_split(created["id"], list(members))
     )
-    settlement = await owner.post(
-        f"{HOUSEHOLDS}/{created['id']}/settlements",
-        json={
+    settlement = await settle(
+        owner,
+        created["id"],
+        {
             "from_member_id": members[1],
             "to_member_id": members[0],
             "amount_minor": 100,
@@ -70,6 +72,8 @@ async def world(ada: AsyncClient, bob: AsyncClient, cem: AsyncClient, dan: Async
     return World(a=a, b=b)
 
 
+UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
+
 Request = tuple[str, str, dict[str, Any] | None]
 
 
@@ -80,6 +84,7 @@ def _household_requests(place: Place) -> list[Request]:
         "to_member_id": place.members[1],
         "amount_minor": 1,
         "currency": "USD",
+        "account_id": UNKNOWN_ID,
     }
     return [
         ("GET", base, None),
@@ -100,6 +105,11 @@ def _item_requests(household: Place, items: Place) -> list[Request]:
     return [
         ("GET", f"{base}/expenses/{items.expense_id}", None),
         ("DELETE", f"{base}/settlements/{items.settlement_id}", None),
+        (
+            "POST",
+            f"{base}/settlements/{items.settlement_id}/account",
+            {"account_id": UNKNOWN_ID},
+        ),
         ("DELETE", f"{base}/invites/{items.invite_id}", None),
     ]
 
@@ -156,9 +166,10 @@ async def test_own_ids_work_for_members(world: World, bob: AsyncClient) -> None:
 async def test_a_former_member_loses_access_at_once(world: World, cem: AsyncClient) -> None:
     left = await cem.post(f"{HOUSEHOLDS}/{world.b.household_id}/leave")
     assert left.status_code == HTTPStatus.CONFLICT  # Cem owes Bob his share
-    await cem.post(
-        f"{HOUSEHOLDS}/{world.b.household_id}/settlements",
-        json={
+    await settle(
+        cem,
+        world.b.household_id,
+        {
             "from_member_id": world.b.members[1],
             "to_member_id": world.b.members[0],
             "amount_minor": 1400,

@@ -8,7 +8,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -187,7 +187,22 @@ async def get_settlement(
     statement = select(HouseholdSettlement).where(
         HouseholdSettlement.household_id == household_id, HouseholdSettlement.id == settlement_id
     )
-    return (await session.execute(statement)).scalar_one_or_none()
+    # Read fresh: deleting a transaction clears the link in the database only.
+    fresh = statement.execution_options(**_REFRESH)
+    return (await session.execute(fresh)).scalar_one_or_none()
+
+
+async def get_settlement_of_transaction(
+    session: AsyncSession, transaction_id: uuid.UUID
+) -> HouseholdSettlement | None:
+    statement = select(HouseholdSettlement).where(
+        or_(
+            HouseholdSettlement.from_transaction_id == transaction_id,
+            HouseholdSettlement.to_transaction_id == transaction_id,
+        )
+    )
+    with session.no_autoflush:
+        return (await session.scalars(statement)).one_or_none()
 
 
 async def list_settlements(

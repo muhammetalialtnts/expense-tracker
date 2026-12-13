@@ -1,6 +1,6 @@
 """API shapes of households and shared expenses."""
 
-from app.models import HouseholdInvite, HouseholdMember, HouseholdSettlement, User
+from app.models import HouseholdInvite, HouseholdMember, User
 from app.modules.households.balances import CurrencyPayment, MemberBalance
 from app.modules.households.expense_repository import SharedExpenseView
 from app.modules.households.expense_schemas import (
@@ -18,6 +18,7 @@ from app.modules.households.schemas import (
     InviteRead,
     MemberRead,
 )
+from app.modules.households.settlement_service import SettlementView
 
 
 def to_household_read(summary: HouseholdSummary) -> HouseholdRead:
@@ -75,8 +76,21 @@ def to_expense_read(view: SharedExpenseView) -> SharedExpenseRead:
     )
 
 
-def to_settlement_read(settlement: HouseholdSettlement) -> SettlementRead:
-    return SettlementRead.model_validate(settlement, from_attributes=True)
+def to_settlement_read(view: SettlementView) -> SettlementRead:
+    settlement = view.settlement
+    return SettlementRead(
+        id=settlement.id,
+        household_id=settlement.household_id,
+        from_member_id=settlement.from_member_id,
+        to_member_id=settlement.to_member_id,
+        amount_minor=settlement.amount_minor,
+        currency=settlement.currency,
+        occurred_on=settlement.occurred_on,
+        recorded_by_member_id=settlement.recorded_by_member_id,
+        created_at=settlement.created_at,
+        is_in_my_account=view.is_in_my_account,
+        can_add_to_account=view.can_add_to_account,
+    )
 
 
 def to_balances_read(

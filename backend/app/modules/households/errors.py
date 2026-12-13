@@ -70,6 +70,32 @@ class SettlementLockedError(ConflictError):
         super().__init__("This settlement involves someone who has left, so it can't be deleted")
 
 
+class SettlementInAccountError(ConflictError):
+    code = "SETTLEMENT_IN_ACCOUNT"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The other person has this payment in their account; they have to delete it there first"
+        )
+
+
+class SettlementAlreadyAddedError(ConflictError):
+    code = "SETTLEMENT_ALREADY_ADDED"
+
+    def __init__(self) -> None:
+        super().__init__("This payment is already in one of your accounts")
+
+
+class SettlementMismatchError(ConflictError):
+    code = "SETTLEMENT_MISMATCH"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This belongs to a household payment, so its amount and currency can't change. Delete "
+            "the payment in the household and record it again"
+        )
+
+
 class HouseholdFullError(ConflictError):
     code = "HOUSEHOLD_FULL"
 

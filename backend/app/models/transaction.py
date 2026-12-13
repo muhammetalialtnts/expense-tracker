@@ -24,15 +24,19 @@ ENTRY_TYPE_MAX_LENGTH = 15
 
 class EntryType(StrEnum):
     """What one row does to its account. The API's `transfer` is a TRANSFER_OUT row on the source
-    account plus a TRANSFER_IN row on the destination, sharing `transfer_group_id`."""
+    account plus a TRANSFER_IN row on the destination, sharing `transfer_group_id`.
+
+    A REPAYMENT is money a household member paid back: it raises the account's balance but is not
+    income, because it is the user's own money coming back."""
 
     EXPENSE = "expense"
     INCOME = "income"
     TRANSFER_OUT = "transfer_out"
     TRANSFER_IN = "transfer_in"
+    REPAYMENT = "repayment"
 
 
-INFLOW_TYPES = (EntryType.INCOME, EntryType.TRANSFER_IN)
+INFLOW_TYPES = (EntryType.INCOME, EntryType.TRANSFER_IN, EntryType.REPAYMENT)
 TRANSFER_TYPES = (EntryType.TRANSFER_OUT, EntryType.TRANSFER_IN)
 
 
@@ -42,14 +46,14 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         # Amounts are positive; the direction comes from `type`.
         CheckConstraint("amount_minor > 0", name="amount_positive"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
-        # Transfer rows have a group and no category; expenses and income the reverse.
+        # Transfer rows have a group; expenses and income have a category.
         CheckConstraint(
             "(type IN ('transfer_out', 'transfer_in')) = (transfer_group_id IS NOT NULL)",
             name="transfer_has_group",
         ),
         CheckConstraint(
-            "(type IN ('transfer_out', 'transfer_in')) = (category_id IS NULL)",
-            name="category_unless_transfer",
+            "(type IN ('expense', 'income')) = (category_id IS NOT NULL)",
+            name="category_only_when_counted",
         ),
         # A recurring payment's occurrence is posted at most once (the job retries safely).
         UniqueConstraint("recurring_payment_id", "occurrence_date"),

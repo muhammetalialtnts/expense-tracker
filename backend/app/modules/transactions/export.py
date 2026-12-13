@@ -40,6 +40,7 @@ _TYPE_LABELS = {
     EntryType.EXPENSE: "expense",
     EntryType.INCOME: "income",
     EntryType.TRANSFER_OUT: "transfer",
+    EntryType.REPAYMENT: "repayment",
 }
 
 

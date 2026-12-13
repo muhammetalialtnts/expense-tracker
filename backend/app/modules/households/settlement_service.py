@@ -1,17 +1,19 @@
 """Settlements (money handed over outside the app) and the balances they bring to zero.
 
-A settlement creates no transaction and touches no account. Either of the two people involved
-can record it; whoever recorded it can delete it.
+Either of the two people involved can record it, and names the account of theirs the money left or
+arrived in. The other person adds it to their own account when they like (`settlement_accounts.py`).
+Whoever recorded it can delete it.
 """
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
 from app.domain.dates import parse_timezone, today_in
 from app.models import HouseholdSettlement, User
-from app.modules.households import balances, repository
+from app.modules.households import balances, repository, settlement_accounts
 from app.modules.households import expense_repository as expenses
 from app.modules.households.access import require_member
 from app.modules.households.balances import CurrencyPayment, MemberBalance
@@ -21,7 +23,23 @@ from app.modules.households.errors import (
     SettlementLockedError,
     SettlementNotFoundError,
 )
-from app.modules.households.expense_schemas import SettlementCreate
+from app.modules.households.expense_schemas import SettlementAccount, SettlementCreate
+from app.modules.receipts.storage import ReceiptStore
+
+
+@dataclass(frozen=True)
+class SettlementView:
+    """A settlement as one member sees it: the other person's account stays private."""
+
+    settlement: HouseholdSettlement
+    is_in_my_account: bool
+    can_add_to_account: bool
+
+
+def _view(settlement: HouseholdSettlement, member_id: uuid.UUID) -> SettlementView:
+    is_mine = member_id in (settlement.from_member_id, settlement.to_member_id)
+    is_added = settlement_accounts.transaction_id_of(settlement, member_id) is not None
+    return SettlementView(settlement, is_added, is_mine and not is_added)
 
 
 def _moves_toward_zero(balance_before: int, change: int) -> bool:
@@ -39,7 +57,7 @@ async def record_settlement(
     clock: Clock,
     household_id: uuid.UUID,
     data: SettlementCreate,
-) -> HouseholdSettlement:
+) -> SettlementView:
     me = await require_member(session, user, household_id, lock=True)
     if me.id not in (data.from_member_id, data.to_member_id):
         raise NotYourSettlementError("You can only record a settlement you are part of")
@@ -68,7 +86,7 @@ async def record_settlement(
             )
 
     occurred_on = data.occurred_on or today_in(parse_timezone(user.timezone), clock.now())
-    return await expenses.add_settlement(
+    settlement = await expenses.add_settlement(
         session,
         household_id=household_id,
         from_member_id=data.from_member_id,
@@ -78,18 +96,43 @@ async def record_settlement(
         currency=data.currency,
         occurred_on=occurred_on,
     )
+    await settlement_accounts.add_to_account(session, user, me.id, settlement, data)
+    return _view(settlement, me.id)
+
+
+async def add_settlement_to_account(
+    session: AsyncSession,
+    user: User,
+    household_id: uuid.UUID,
+    settlement_id: uuid.UUID,
+    data: SettlementAccount,
+) -> SettlementView:
+    me = await require_member(session, user, household_id, lock=True)
+    settlement = await expenses.get_settlement(session, household_id, settlement_id)
+    if settlement is None:
+        raise SettlementNotFoundError
+    await settlement_accounts.add_to_account(session, user, me.id, settlement, data)
+    return _view(settlement, me.id)
 
 
 async def list_settlements(
     session: AsyncSession, user: User, household_id: uuid.UUID, *, limit: int, offset: int
-) -> tuple[list[HouseholdSettlement], int]:
-    await require_member(session, user, household_id)
-    return await expenses.list_settlements(session, household_id, limit=limit, offset=offset)
+) -> tuple[list[SettlementView], int]:
+    me = await require_member(session, user, household_id)
+    found, total = await expenses.list_settlements(
+        session, household_id, limit=limit, offset=offset
+    )
+    return [_view(settlement, me.id) for settlement in found], total
 
 
 async def delete_settlement(
-    session: AsyncSession, user: User, household_id: uuid.UUID, settlement_id: uuid.UUID
+    session: AsyncSession,
+    user: User,
+    store: ReceiptStore,
+    household_id: uuid.UUID,
+    settlement_id: uuid.UUID,
 ) -> None:
+    """The recorder's own transaction goes with it, so the money is back in their account."""
     me = await require_member(session, user, household_id, lock=True)
     settlement = await expenses.get_settlement(session, household_id, settlement_id)
     if settlement is None:
@@ -100,6 +143,7 @@ async def delete_settlement(
         person = await repository.get_member(session, household_id, member_id)
         if person is None or person.left_at is not None:
             raise SettlementLockedError
+    await settlement_accounts.remove_from_account(session, user, me.id, settlement, store)
     await expenses.delete_settlement(session, settlement)
 
 

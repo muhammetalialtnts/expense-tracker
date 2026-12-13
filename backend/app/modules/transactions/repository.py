@@ -39,6 +39,7 @@ _API_TYPE_TO_ENTRY = {
     TransactionType.EXPENSE: EntryType.EXPENSE,
     TransactionType.INCOME: EntryType.INCOME,
     TransactionType.TRANSFER: EntryType.TRANSFER_OUT,
+    TransactionType.REPAYMENT: EntryType.REPAYMENT,
 }
 
 # Any: the sort keys are date, int and datetime columns; ORDER BY doesn't care which.
@@ -81,7 +82,7 @@ def signed_amount_sum(account_id: QueryableAttribute[uuid.UUID]) -> ColumnElemen
 
 
 def _views(user_id: uuid.UUID) -> Select[Transaction, uuid.UUID | None]:
-    """Expenses, income and the outgoing half of transfers, each with the transfer destination."""
+    """Everything but the incoming half of transfers, each with the transfer destination."""
     return (
         select(Transaction, _partner.account_id)
         .outerjoin(

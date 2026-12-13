@@ -23,6 +23,7 @@ from tests.integration.households.conftest import (
     join,
     new_expense,
     put_split,
+    settle,
 )
 
 
@@ -308,9 +309,10 @@ async def test_a_member_who_left_freezes_their_expenses(
 ) -> None:
     transaction_id = await new_expense(bob, 6000)
     await put_split(bob, transaction_id, equal_split(home.id, [home.ada, home.bob]))
-    await ada.post(
-        f"{HOUSEHOLDS}/{home.id}/settlements",
-        json={
+    await settle(
+        ada,
+        home.id,
+        {
             "from_member_id": home.ada,
             "to_member_id": home.bob,
             "amount_minor": 3000,
@@ -336,7 +338,7 @@ async def test_someone_who_left_stays_in_an_old_split_but_cannot_be_added_to_a_n
     old_id = await new_expense(ada, 6000)
     await put_split(ada, old_id, equal_split(home.id, [home.ada, home.bob]))
     settled = {"from_member_id": home.bob, "to_member_id": home.ada, "currency": "USD"}
-    await bob.post(f"{HOUSEHOLDS}/{home.id}/settlements", json={**settled, "amount_minor": 3000})
+    await settle(bob, home.id, {**settled, "amount_minor": 3000})
     assert (await bob.post(f"{HOUSEHOLDS}/{home.id}/leave")).status_code == HTTPStatus.NO_CONTENT
 
     renamed = await put_split(

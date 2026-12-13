@@ -26,6 +26,8 @@ class TransactionType(StrEnum):
     EXPENSE = "expense"
     INCOME = "income"
     TRANSFER = "transfer"
+    # Money paid back in a household. Made from a settlement only, never with POST /transactions.
+    REPAYMENT = "repayment"
 
 
 class TransactionSort(StrEnum):
@@ -80,6 +82,8 @@ class TransactionCreate(BaseModel):
 
     @model_validator(mode="after")
     def _check_type_fields(self) -> Self:
+        if self.type is TransactionType.REPAYMENT:
+            raise ValueError("A repayment is added from a household payment")
         if self.type is TransactionType.TRANSFER:
             if self.to_account_id is None:
                 raise ValueError("A transfer needs to_account_id")

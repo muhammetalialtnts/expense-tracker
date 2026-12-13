@@ -17,6 +17,7 @@ from tests.integration.households.conftest import (
     get_json,
     new_expense,
     put_split,
+    settle,
 )
 
 
@@ -96,15 +97,12 @@ async def test_a_new_household_has_no_balances(home: Home, ada: AsyncClient) -> 
     assert data == {"balances": [], "suggestions": []}
 
 
-async def test_recording_a_settlement_moves_the_balances_and_nothing_else(
+async def test_recording_a_settlement_moves_the_balances(
     home: Home, ada: AsyncClient, bob: AsyncClient
 ) -> None:
     await put_split(ada, await new_expense(ada, 9000), equal_split(home.id, [home.ada, home.bob]))
-    accounts_before = (await get_json(bob, "/api/v1/accounts"))["data"]
 
-    response = await bob.post(
-        f"{HOUSEHOLDS}/{home.id}/settlements", json=_settlement(home.bob, home.ada, 1500)
-    )
+    response = await settle(bob, home.id, _settlement(home.bob, home.ada, 1500))
 
     assert response.status_code == HTTPStatus.CREATED
     body = response.json()
@@ -112,18 +110,14 @@ async def test_recording_a_settlement_moves_the_balances_and_nothing_else(
     assert body["recorded_by_member_id"] == home.bob
     assert body["household_id"] == home.id
     assert await balances(ada, home.id) == {(home.ada, "USD"): 3000, (home.bob, "USD"): -3000}
-    assert (await get_json(bob, "/api/v1/accounts"))["data"] == accounts_before
-    assert (await get_json(bob, "/api/v1/transactions"))["meta"]["total"] == 0
 
 
 async def test_either_person_involved_can_record_but_nobody_else(
     trio: Trio, ada: AsyncClient, bob: AsyncClient, cem: AsyncClient
 ) -> None:
-    url = f"{HOUSEHOLDS}/{trio.id}/settlements"
-
-    by_receiver = await ada.post(url, json=_settlement(trio.bob, trio.ada))
-    by_sender = await bob.post(url, json=_settlement(trio.bob, trio.ada))
-    by_bystander = await cem.post(url, json=_settlement(trio.bob, trio.ada))
+    by_receiver = await settle(ada, trio.id, _settlement(trio.bob, trio.ada))
+    by_sender = await settle(bob, trio.id, _settlement(trio.bob, trio.ada))
+    by_bystander = await settle(cem, trio.id, _settlement(trio.bob, trio.ada))
 
     assert by_receiver.status_code == HTTPStatus.CREATED
     assert by_sender.status_code == HTTPStatus.CREATED
@@ -133,9 +127,10 @@ async def test_either_person_involved_can_record_but_nobody_else(
 
 
 async def test_a_settlement_can_carry_a_date(home: Home, ada: AsyncClient) -> None:
-    response = await ada.post(
-        f"{HOUSEHOLDS}/{home.id}/settlements",
-        json=_settlement(home.ada, home.bob, occurred_on="2025-12-31"),
+    response = await settle(
+        ada,
+        home.id,
+        _settlement(home.ada, home.bob, occurred_on="2025-12-31"),
     )
 
     assert response.json()["occurred_on"] == "2025-12-31"
@@ -160,7 +155,7 @@ async def test_settlement_body_is_validated(
     if patch.get("to_member_id") == "same":
         body["to_member_id"] = home.ada
 
-    response = await ada.post(f"{HOUSEHOLDS}/{home.id}/settlements", json=body)
+    response = await settle(ada, home.id, body)
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
@@ -170,9 +165,7 @@ async def test_a_settlement_with_someone_outside_the_household_is_refused(
 ) -> None:
     other = (await bob.post(HOUSEHOLDS, json={"name": "Other"})).json()
 
-    response = await ada.post(
-        f"{HOUSEHOLDS}/{home.id}/settlements", json=_settlement(home.ada, other["my_member_id"])
-    )
+    response = await settle(ada, home.id, _settlement(home.ada, other["my_member_id"]))
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
     assert response.json()["error"]["code"] == "INVALID_SETTLEMENT"
@@ -181,9 +174,7 @@ async def test_a_settlement_with_someone_outside_the_household_is_refused(
 async def test_only_the_recorder_can_delete_a_settlement(
     home: Home, ada: AsyncClient, bob: AsyncClient
 ) -> None:
-    created = (
-        await ada.post(f"{HOUSEHOLDS}/{home.id}/settlements", json=_settlement(home.bob, home.ada))
-    ).json()
+    created = (await settle(ada, home.id, _settlement(home.bob, home.ada))).json()
     url = f"{HOUSEHOLDS}/{home.id}/settlements/{created['id']}"
 
     by_other = await bob.delete(url)
@@ -198,9 +189,10 @@ async def test_only_the_recorder_can_delete_a_settlement(
 
 async def test_settlements_are_listed_newest_first_with_pages(home: Home, ada: AsyncClient) -> None:
     for day in ("2026-01-02", "2026-01-04", "2026-01-03"):
-        await ada.post(
-            f"{HOUSEHOLDS}/{home.id}/settlements",
-            json=_settlement(home.ada, home.bob, occurred_on=day),
+        await settle(
+            ada,
+            home.id,
+            _settlement(home.ada, home.bob, occurred_on=day),
         )
 
     first = await get_json(ada, f"{HOUSEHOLDS}/{home.id}/settlements?page_size=2")
@@ -223,10 +215,10 @@ async def test_a_leaver_cannot_be_given_more_than_they_owe_or_be_paid_by_others_
     url = f"{HOUSEHOLDS}/{trio.id}/settlements"
     # Bob (gone) is owed 6000: Ada and Cem owe him 3000 each.
 
-    too_much = await ada.post(url, json=_settlement(trio.ada, trio.bob, 6001))
-    wrong_way = await ada.post(url, json=_settlement(trio.bob, trio.ada, 100))
-    fine = await ada.post(url, json=_settlement(trio.ada, trio.bob, 3000))
-    cem_fine = await cem.post(url, json=_settlement(trio.cem, trio.bob, 3000))
+    too_much = await settle(ada, trio.id, _settlement(trio.ada, trio.bob, 6001))
+    wrong_way = await settle(ada, trio.id, _settlement(trio.bob, trio.ada, 100))
+    fine = await settle(ada, trio.id, _settlement(trio.ada, trio.bob, 3000))
+    cem_fine = await settle(cem, trio.id, _settlement(trio.cem, trio.bob, 3000))
 
     assert too_much.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
     assert wrong_way.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

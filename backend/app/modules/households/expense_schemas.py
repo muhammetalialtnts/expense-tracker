@@ -75,10 +75,18 @@ class SharedExpenseRead(BaseModel):
     updated_at: datetime
 
 
-class SettlementCreate(BaseModel):
-    """`occurred_on` defaults to today in your time zone."""
+class SettlementAccount(BaseModel):
+    """Where the money left or arrived, for the signed-in user. The account has the payment's
+    currency. Who paid also gives an expense category; who received doesn't (it is no income)."""
 
     model_config = ConfigDict(extra="forbid")
+
+    account_id: uuid.UUID
+    category_id: uuid.UUID | None = None
+
+
+class SettlementCreate(SettlementAccount):
+    """`occurred_on` defaults to today in your time zone."""
 
     from_member_id: uuid.UUID
     to_member_id: uuid.UUID
@@ -103,6 +111,10 @@ class SettlementRead(BaseModel):
     occurred_on: date
     recorded_by_member_id: uuid.UUID
     created_at: datetime
+    is_in_my_account: bool = Field(description="You have it in one of your accounts")
+    can_add_to_account: bool = Field(
+        description="You are one of the two people and don't have it in an account yet"
+    )
 
 
 class BalanceRead(BaseModel):

@@ -31,6 +31,7 @@ _API_TYPES = {
     EntryType.EXPENSE: TransactionType.EXPENSE,
     EntryType.INCOME: TransactionType.INCOME,
     EntryType.TRANSFER_OUT: TransactionType.TRANSFER,
+    EntryType.REPAYMENT: TransactionType.REPAYMENT,
 }
 
 
