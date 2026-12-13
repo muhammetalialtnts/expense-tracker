@@ -22,6 +22,7 @@ const en = {
     setup: 'Setup',
   },
   toggleNavigation: 'Toggle navigation',
+  skipToContent: 'Skip to the page',
   theme: {
     title: 'Theme',
     current: (label: string) => `Theme: ${label}`,
@@ -68,6 +69,7 @@ const tr: Translation<typeof en> = {
     setup: 'Düzen',
   },
   toggleNavigation: 'Menüyü aç/kapat',
+  skipToContent: 'Sayfaya geç',
   theme: {
     title: 'Tema',
     current: (label) => `Tema: ${label}`,

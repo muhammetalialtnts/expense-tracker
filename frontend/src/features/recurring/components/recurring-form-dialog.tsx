@@ -143,7 +143,12 @@ export function RecurringFormDialog({
               <Tabs value={type} onValueChange={changeType}>
                 <TabsList className="w-full" aria-label={common.type}>
                   {RECURRING_TYPES.map((option) => (
-                    <TabsTrigger key={option} value={option}>
+                    <TabsTrigger
+                      key={option}
+                      value={option}
+                      // There are no tab panels: the tabs only change the form below.
+                      aria-controls={undefined}
+                    >
                       {text.types[option]}
                     </TabsTrigger>
                   ))}

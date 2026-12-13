@@ -75,6 +75,8 @@ export function CategorySpendingChart({
                   innerRadius="60%"
                   stroke="var(--background)"
                   strokeWidth={2}
+                  // The figure is hidden from screen readers, so the keyboard must not stop in it.
+                  rootTabIndex={-1}
                 />
               </PieChart>
             </ChartContainer>

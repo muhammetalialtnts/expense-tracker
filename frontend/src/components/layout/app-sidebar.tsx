@@ -34,12 +34,12 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2 px-2 py-1.5 font-semibold">
+        <header className="flex items-center gap-2 px-2 py-1.5 font-semibold">
           <Wallet className="size-5 shrink-0" aria-hidden />
           <span className="truncate font-brand text-lg font-bold group-data-[collapsible=icon]:hidden">
             {shell.appName}
           </span>
-        </div>
+        </header>
       </SidebarHeader>
       <SidebarContent>
         <nav aria-label={shell.nav.label} className="flex flex-col gap-2 py-2">

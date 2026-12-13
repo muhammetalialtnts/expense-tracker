@@ -191,6 +191,15 @@ Important constraints:
   everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
 - The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
 
+### Accessibility in the frontend
+
+- `AppLayout` starts with a "Skip to the page" link and names the browser tab after the menu item
+  (`useDocumentTitle`); `AuthCard` does the same for the pages outside the layout.
+- Grey, green and red texts use shades with a contrast of at least 4.5:1 in both themes. Check a new
+  colour before using it for text.
+- Charts are hidden from screen readers (each has a table with the same numbers), so nothing inside
+  them may take the keyboard focus.
+
 ### First-time setup in the frontend (`src/features/setup/`)
 
 - A user with `needs_setup` is sent from every app page to `/setup` (`RequireSetupDone` in

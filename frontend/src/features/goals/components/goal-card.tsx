@@ -45,7 +45,7 @@ export function GoalCard({
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium">{goal.name}</h3>
+          <h2 className="truncate font-medium">{goal.name}</h2>
           <p className="text-xs text-muted-foreground">
             {goal.target_date ? text.targetDate(formatIsoDate(goal.target_date)) : text.noDate}
           </p>

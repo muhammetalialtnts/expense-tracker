@@ -88,7 +88,7 @@ export function RecurringPaymentRow({
           <div
             className={cn(
               'font-medium whitespace-nowrap tabular-nums',
-              payment.type === 'income' && 'text-emerald-600 dark:text-emerald-400',
+              payment.type === 'income' && 'text-emerald-700 dark:text-emerald-400',
             )}
           >
             {formatSignedAmount(payment.amount_minor, payment.currency, payment.type)}

@@ -162,7 +162,7 @@ function makeColumns(
         <div
           className={cn(
             'text-end font-medium whitespace-nowrap tabular-nums',
-            row.original.type === 'income' && 'text-emerald-600 dark:text-emerald-400',
+            row.original.type === 'income' && 'text-emerald-700 dark:text-emerald-400',
           )}
         >
           {formatTransactionAmount(row.original)}

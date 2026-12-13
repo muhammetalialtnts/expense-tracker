@@ -57,7 +57,7 @@ export function UpcomingPayments({ upcoming, payableIds, onPay }: UpcomingPaymen
                 <span>{text.out(formatMoney(total.expense_minor, total.currency))}</span>
               ) : null}
               {total.income_minor > 0 ? (
-                <span className="text-emerald-600 dark:text-emerald-400">
+                <span className="text-emerald-700 dark:text-emerald-400">
                   {text.in(formatMoney(total.income_minor, total.currency))}
                 </span>
               ) : null}
@@ -103,7 +103,7 @@ function OccurrenceRow({ occurrence, onPay }: OccurrenceRowProps) {
         <span
           className={cn(
             'font-medium whitespace-nowrap tabular-nums',
-            occurrence.type === 'income' && 'text-emerald-600 dark:text-emerald-400',
+            occurrence.type === 'income' && 'text-emerald-700 dark:text-emerald-400',
           )}
         >
           {formatSignedAmount(occurrence.amount_minor, occurrence.currency, occurrence.type)}
