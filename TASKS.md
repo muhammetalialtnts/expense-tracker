@@ -514,6 +514,12 @@ every task of this phase:
   - The bell tells you what others did in your household: a payment recorded with you, an expense split
     with you, and someone joining. A waiting payment says to add it to your account.
   - Decision: deleting the payment or the split removes its notification.
+- [x] **T-101 Live updates**
+  - Depends on: T-063a, T-100
+  - Notifications, household pages, budgets, accounts and transactions refresh by themselves when something
+    changes on another device or a household member does something.
+  - Decisions: Supabase Realtime, because the project has it already and Vercel closes websockets after a
+    time limit. The signal carries no data. Optional: without the key the app asks once a minute as before.
 
 ---
 
