@@ -25,7 +25,7 @@ export function PriceUpdate({ notification }: PriceUpdateProps) {
   const priceMinor = notification.limit_minor
 
   if (!payment || priceMinor === null || payment.status !== 'active') return null
-  const price = formatMoney(priceMinor, notification.currency)
+  const price = formatMoney(priceMinor, payment.currency)
   if (payment.amount_minor === priceMinor)
     return <p className="text-sm">{text.alreadyUpdated(price)}</p>
 

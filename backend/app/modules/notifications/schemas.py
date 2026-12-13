@@ -14,19 +14,28 @@ class NotificationRead(BaseModel):
     kind: NotificationKind
     budget_id: uuid.UUID | None = Field(description="`null` once the budget is deleted")
     recurring_payment_id: uuid.UUID | None = Field(description="`null` once it is deleted")
+    household_id: uuid.UUID | None = Field(description="Set for household news only")
     subject: str | None = Field(
-        description="The budget's category or the payment's name; `null` for a subscription summary"
+        description=(
+            "The budget's category, the payment's name, the shared expense's description or the "
+            "household's name; `null` for a subscription summary"
+        )
     )
-    amount_minor: int = Field(
+    actor_name: str | None = Field(description="The household member who did it")
+    amount_minor: int | None = Field(
         description=(
             "Spent from the budget, the payment's amount, the month's subscription total, "
-            "or what the subscription pays now (price change)"
+            "what the subscription pays now (price change), or your share of a shared expense; "
+            "`null` when someone joined a household"
         )
     )
     limit_minor: int | None = Field(
-        description="The budget's limit including any carry-over, or the new catalogue price"
+        description=(
+            "The budget's limit including any carry-over, the new catalogue price, or the shared "
+            "expense's total"
+        )
     )
-    currency: str
+    currency: str | None
     event_date: date = Field(
         description=(
             "The payment's due or renewal date, the first day of the month it is about, "

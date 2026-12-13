@@ -18,13 +18,26 @@ class NewNotification:
 
     event_key: str
     kind: NotificationKind
-    amount_minor: int
-    currency: str
     event_date: date
+    amount_minor: int | None = None
+    currency: str | None = None
     subject: str | None = None
     limit_minor: int | None = None
     budget_id: uuid.UUID | None = None
     recurring_payment_id: uuid.UUID | None = None
+    household_id: uuid.UUID | None = None
+    household_settlement_id: uuid.UUID | None = None
+    shared_expense_id: uuid.UUID | None = None
+    actor_name: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PriceChange(NewNotification):
+    """Always has both prices, so the assistant can read them too."""
+
+    amount_minor: int
+    limit_minor: int
+    currency: str
 
 
 def _visible(user_id: uuid.UUID) -> list[ColumnElement[bool]]:

@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.household import DISPLAY_NAME_MAX_LENGTH
 
 KIND_MAX_LENGTH = 30
 EVENT_KEY_MAX_LENGTH = 150
@@ -31,6 +32,10 @@ class NotificationKind(StrEnum):
     SUBSCRIPTION_SUMMARY = "subscription_summary"
     SUBSCRIPTION_RENEWAL = "subscription_renewal"
     PRICE_CHANGED = "price_changed"
+    HOUSEHOLD_PAYMENT_RECEIVED = "household_payment_received"
+    HOUSEHOLD_PAYMENT_SENT = "household_payment_sent"
+    HOUSEHOLD_EXPENSE_SHARED = "household_expense_shared"
+    HOUSEHOLD_MEMBER_JOINED = "household_member_joined"
 
 
 class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -42,6 +47,11 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("user_id", "event_key"),
         CheckConstraint("amount_minor > 0", name="amount_positive"),
         CheckConstraint("limit_minor > 0", name="limit_positive"),
+        CheckConstraint(
+            "kind = 'household_member_joined'"
+            " OR (amount_minor IS NOT NULL AND currency IS NOT NULL)",
+            name="has_amount",
+        ),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso"),
         Index("ix_notifications_user_id_created_at", "user_id", "created_at"),
     )
@@ -65,16 +75,31 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     recurring_payment_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("recurring_payments.id", ondelete="SET NULL"), index=True
     )
-    # The budget's category or the payment's name; a subscription summary has none.
+    # Household news disappears with what it is about: a deleted payment must not ask to be added.
+    household_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), index=True
+    )
+    household_settlement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("household_settlements.id", ondelete="CASCADE"), index=True
+    )
+    shared_expense_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("shared_expenses.id", ondelete="CASCADE"), index=True
+    )
+    # The budget's category, the payment's name, a shared expense's description or the household's
+    # name; a subscription summary has none.
     subject: Mapped[str | None] = mapped_column(String(SUBJECT_MAX_LENGTH))
+    # The household member who did it.
+    actor_name: Mapped[str | None] = mapped_column(String(DISPLAY_NAME_MAX_LENGTH))
     # Spent so far for a budget, paid or to pay for a payment, the month's total for a summary,
-    # what the subscription pays for a price change.
-    amount_minor: Mapped[int] = mapped_column(BigInteger)
-    # A budget's limit, including what last month carried over; a price change's new price.
+    # what the subscription pays for a price change, the user's share of a shared expense. Someone
+    # joining has no amount and no currency.
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger)
+    # A budget's limit, including what last month carried over; a price change's new price; a
+    # shared expense's total.
     limit_minor: Mapped[int | None] = mapped_column(BigInteger)
-    currency: Mapped[str] = mapped_column(String(3))
+    currency: Mapped[str | None] = mapped_column(String(3))
     # The payment's due date, the first day of the month a budget or summary covers, or the day the
-    # catalogue's prices were checked for a price change.
+    # catalogue's prices were checked for a price change. For household news, the day it happened.
     event_date: Mapped[date] = mapped_column(Date)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Deleted notifications stay as hidden rows, or their event would notify again.

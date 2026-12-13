@@ -109,7 +109,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 | `savings_goals`      | user_id, name, target_amount_minor (>0), currency, target_date (nullable) |
 | `savings_goal_entries` | goal_id (FK `ON DELETE CASCADE`), amount_minor (non-zero: positive = added, negative = taken out), entry_date, note (nullable) |
-| `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), subject, amount_minor (>0), limit_minor (>0; a budget's limit or a price change's new price), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
+| `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), household_id, household_settlement_id and shared_expense_id (FKs, `ON DELETE CASCADE`), subject, actor_name, amount_minor (>0, null only for someone joining), limit_minor (>0; a budget's limit, a price change's new price or a shared expense's total), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 | `tags`               | user_id (FK `ON DELETE CASCADE`), name (1–30 chars), name_key (the name folded by `domain/tags.py`); unique (user_id, name_key) |
 | `transaction_tags`   | transaction_id and tag_id (FKs, both `ON DELETE CASCADE`), primary key on both. A transfer's tags hang on its `transfer_out` row |
 | `households`         | name                                                                                          |
@@ -898,6 +898,16 @@ question (RAG). One search is one AI use. Expenses that other household members 
     to `/subscriptions`. Email reminders stay in the backlog.
   - `price_changed`: see Subscriptions, "Price changes". `amount_minor` is what the subscription pays,
     `limit_minor` the catalogue's new price and `event_date` the day the prices were checked.
+  - Household news (`household_events.py`, queries in `households/news_repository.py`), always about what
+    **someone else** did in a household the user is in now:
+    - `household_payment_received` / `household_payment_sent`: a settlement the other person recorded that
+      the user has not put in an account yet, however old.
+    - `household_expense_shared`: an expense split with the user. `amount_minor` is the user's share,
+      `limit_minor` the total. Changing the split does not notify again.
+    - `household_member_joined`: has no amount or currency.
+    The last two only for the past 30 days (`NEWS_WINDOW`). They hold only what members may see anyway.
+    Their foreign keys **cascade**: deleting the payment or the split removes its notification, so nobody
+    is asked to add a payment that no longer exists.
 - **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
 - Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and
