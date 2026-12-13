@@ -237,11 +237,34 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-052
   - Keyboard navigation, focus states, aria labels, form errors, loading skeletons.
 
-- [ ] **T-063 Production build & deployment files** — postponed by the owner (2026-12-13): the app
-  stays on GitHub only for now
+- [ ] **T-063 Online test version (Vercel + Supabase)** — split into T-063a to T-063e
   - Depends on: T-032, T-052
-  - Backend Dockerfile (uv, slim image, non-root, gunicorn + uvicorn workers, `alembic upgrade head`
-    on start), frontend Dockerfile (build → nginx), `docker-compose.prod.yml`, security headers.
+  - Decided 2026-12-13, replacing the Docker plan: a test version for people to try, with frontend and
+    backend in one Vercel project (one address, so the login cookie stays first-party), the database and
+    receipt files on Supabase's free plan, and AI off. Running it on your own computer keeps working.
+
+- [x] **T-063a Run on Vercel with a Supabase database**
+  - Depends on: T-064
+  - `vercel.json` with both services, the pooled database connection, the visitor's real IP address behind
+    Vercel, and no access to the tables through Supabase's public API.
+
+- [ ] **T-063b Run the timed jobs on a schedule**
+  - Depends on: T-063a
+  - Recurring payments, exchange rates and the receipt clean-up run once a day through an endpoint only
+    Vercel can call.
+
+- [ ] **T-063c Keep receipts in Supabase Storage**
+  - Depends on: T-063a
+  - A private bucket, reached only through the API. The local folder stays the default. Also an
+    upload limit that fits Vercel.
+
+- [ ] **T-063d Count sign-in attempts in the database**
+  - Depends on: T-063a
+  - The limit holds even though Vercel runs several short-lived copies of the API.
+
+- [ ] **T-063e Setup guide for the online version**
+  - Depends on: T-063b, T-063c, T-063d
+  - Click-by-click steps for Supabase and Vercel, the settings to enter, and how to check that it works.
 
 - [x] **T-064 Documentation**
   - Depends on: T-062 (no longer on T-063, which is postponed)

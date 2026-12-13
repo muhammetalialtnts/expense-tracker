@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -48,6 +49,16 @@ API_V1_PREFIX = "/api/v1"
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
+    scheduler = _start_scheduler(app, settings) if settings.scheduler_enabled else None
+    yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
+    if isinstance(app.state.ai_client, GeminiClient):
+        await app.state.ai_client.aclose()
+    await app.state.engine.dispose()
+
+
+def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
     scheduler = create_scheduler()
     if settings.recurring_job_enabled:
         add_recurring_job(
@@ -71,11 +82,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         clock=app.state.clock,
     )
     scheduler.start()
-    yield
-    scheduler.shutdown(wait=False)
-    if isinstance(app.state.ai_client, GeminiClient):
-        await app.state.ai_client.aclose()
-    await app.state.engine.dispose()
+    return scheduler
 
 
 def _create_ai_client(settings: Settings) -> GeminiClient | None:
@@ -102,7 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
     # The engine connects lazily, so creating it here does not touch the database.
-    engine = create_engine(str(settings.database_url))
+    engine = create_engine(
+        str(settings.database_url), transaction_pooler=settings.database_transaction_pooler
+    )
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)

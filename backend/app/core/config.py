@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     frontend_origin: AnyHttpUrl = AnyHttpUrl("http://localhost:5173")
 
     database_url: PostgresDsn
+    # On when DATABASE_URL goes through a pooler in transaction mode (Supabase, port 6543).
+    database_transaction_pooler: bool = False
     # Only needed to run the test suite.
     test_database_url: PostgresDsn | None = None
 
@@ -46,6 +48,11 @@ class Settings(BaseSettings):
     # Login/register attempts allowed per client IP within the window.
     auth_rate_limit_attempts: int = Field(default=10, ge=1)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    # The header with the visitor's IP address, for hosts that put a proxy in front of the API
+    # (Vercel: X-Real-IP). Only set it where the proxy overwrites what visitors send themselves.
+    client_ip_header: str | None = None
+    # The timer inside the API process. Off on hosts that stop the process between requests.
+    scheduler_enabled: bool = True
     # The recurring payments job (APScheduler in the API process). Off unless enabled, so tests,
     # CI and one-off commands never post transactions in the background.
     recurring_job_enabled: bool = False
