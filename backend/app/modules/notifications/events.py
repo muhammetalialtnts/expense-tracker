@@ -1,4 +1,5 @@
-"""The events that notify a user, worked out from their budgets, payments and transactions.
+"""The events that notify a user, worked out from their budgets, payments, transactions and
+households.
 
 They are looked up whenever notifications are read, so nothing else has to remember to send one.
 The exception is a payment the recurring job posted: only the job knows it wasn't paid by hand, so
@@ -16,7 +17,8 @@ from app.domain.dates import month_start, parse_timezone, today_in
 from app.domain.schedule import Frequency
 from app.models import NotificationKind, RecurringPayment, RecurringStatus, User
 from app.modules.budgets import service as budgets
-from app.modules.notifications.repository import NewNotification
+from app.modules.notifications.household_events import find_household_events
+from app.modules.notifications.repository import NewNotification, PriceChange
 from app.modules.recurring import repository as recurring
 from app.modules.subscriptions.catalogue import (
     CATALOGUE_CURRENCY,
@@ -141,7 +143,7 @@ def _catalogue_plan(payment: RecurringPayment) -> tuple[Service, Plan] | None:
     return (service, plan) if service is not None and plan is not None else None
 
 
-def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> NewNotification | None:
+def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> PriceChange | None:
     """A catalogue price that differs from what the subscription pays.
 
     Only prices that compare fairly count: confirmed, in the same currency, for the same schedule.
@@ -153,17 +155,16 @@ def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> NewNotification | 
     service, plan = found
     price = plan.amount_minor
     is_comparable = (
-        price is not None
-        and payment.currency == CATALOGUE_CURRENCY
+        payment.currency == CATALOGUE_CURRENCY
         and payment.frequency == plan.frequency
         and payment.interval == plan.interval
     )
-    if not is_comparable or price == payment.amount_minor:
+    if price is None or not is_comparable or price == payment.amount_minor:
         return None
     if payment.created_at.astimezone(tz).date() >= service.prices_checked_on:
         return None
     kind = NotificationKind.PRICE_CHANGED
-    return NewNotification(
+    return PriceChange(
         # With the price, so each new price notifies once and an unchanged one is not repeated.
         event_key=f"{kind}:{payment.id}:{price}",
         kind=kind,
@@ -176,7 +177,7 @@ def _price_change(payment: RecurringPayment, tz: ZoneInfo) -> NewNotification | 
     )
 
 
-async def find_price_changes(session: AsyncSession, user: User) -> list[NewNotification]:
+async def find_price_changes(session: AsyncSession, user: User) -> list[PriceChange]:
     """Active subscriptions whose price differs from the catalogue's (see `_price_change`)."""
     tz = parse_timezone(user.timezone)
     subscriptions = await recurring.list_current_subscriptions(session, user.id)
@@ -197,4 +198,5 @@ async def find_events(session: AsyncSession, user: User, clock: Clock) -> list[N
         *await _renewal_events(session, user, today),
         *await _summary_events(session, user, today),
         *await find_price_changes(session, user),
+        *await find_household_events(session, user, clock),
     ]

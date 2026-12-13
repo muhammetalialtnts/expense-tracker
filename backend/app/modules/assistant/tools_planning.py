@@ -90,7 +90,7 @@ async def active_subscriptions(context: ToolContext, args: NoArguments) -> JsonO
             {
                 "name": change.subject,
                 "user_pays": money(change.amount_minor, change.currency),
-                "current_catalogue_price": money(change.limit_minor or 0, change.currency),
+                "current_catalogue_price": money(change.limit_minor, change.currency),
                 "prices_checked_on": change.event_date.isoformat(),
             }
             for change in changes
