@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     client_ip_header: str | None = None
     # The timer inside the API process. Off on hosts that stop the process between requests.
     scheduler_enabled: bool = True
+    # Lets the host's scheduler run the timed jobs over HTTP instead. Without one nobody can.
+    cron_secret: SecretStr | None = Field(default=None, min_length=16)
     # The recurring payments job (APScheduler in the API process). Off unless enabled, so tests,
     # CI and one-off commands never post transactions in the background.
     recurring_job_enabled: bool = False

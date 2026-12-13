@@ -248,7 +248,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - `vercel.json` with both services, the pooled database connection, the visitor's real IP address behind
     Vercel, and no access to the tables through Supabase's public API.
 
-- [ ] **T-063b Run the timed jobs on a schedule**
+- [x] **T-063b Run the timed jobs on a schedule**
   - Depends on: T-063a
   - Recurring payments, exchange rates and the receipt clean-up run once a day through an endpoint only
     Vercel can call.
