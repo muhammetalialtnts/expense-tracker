@@ -233,7 +233,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - register → create account → add expense → see it on dashboard; recurring payment posted by job;
     budget warning appears. Runs in CI.
 
-- [ ] **T-062 Accessibility & UX pass**
+- [x] **T-062 Accessibility & UX pass**
   - Depends on: T-052
   - Keyboard navigation, focus states, aria labels, form errors, loading skeletons.
 

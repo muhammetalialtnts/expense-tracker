@@ -40,7 +40,7 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full" aria-label={userMenu.label}>
           <Avatar className="size-8">
-            <AvatarFallback>{getInitials(user.name, user.email)}</AvatarFallback>
+            <AvatarFallback aria-hidden>{getInitials(user.name, user.email)}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>

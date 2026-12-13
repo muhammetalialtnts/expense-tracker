@@ -70,3 +70,39 @@ describe('app layout on a phone', () => {
     })
   })
 })
+
+describe('app layout for keyboard and screen reader users', () => {
+  beforeEach(() => {
+    mockSignedIn()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('offers to skip the menu first, without changing the address', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/budgets')
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Budgets' })
+
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Skip to the page' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(document.activeElement).toContainElement(heading)
+    expect(router.state.location.hash).toBe('')
+  })
+
+  it('names the browser tab after the page', async () => {
+    const { router } = renderApp('/budgets')
+    await waitFor(() => {
+      expect(document.title).toBe('Budgets · Hesapça')
+    })
+
+    await router.navigate('/')
+
+    await waitFor(() => {
+      expect(document.title).toBe('Dashboard · Hesapça')
+    })
+  })
+})

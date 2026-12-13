@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useMessages } from '@/i18n/language-context'
 
 interface AuthCardProps {
@@ -35,6 +36,7 @@ export function AuthCard({
   intro,
 }: AuthCardProps) {
   const { shell } = useMessages()
+  useDocumentTitle(title)
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6">
       {intro ? (
