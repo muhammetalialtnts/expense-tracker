@@ -5,6 +5,7 @@ import { budgetsQueryKey } from '@/features/budgets/api'
 import { transactionsQueryKey } from '@/features/transactions/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
+import { statsQueryKey } from '@/lib/stats-query-key'
 
 import { recurringQueryKey } from './query-key'
 
@@ -142,6 +143,7 @@ function useInvalidateRecurringAndMoney() {
       queryClient.invalidateQueries({ queryKey: recurringQueryKey }),
       queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
       queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: statsQueryKey }),
       queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
     ])
 }

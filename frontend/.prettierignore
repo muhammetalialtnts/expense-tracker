@@ -4,3 +4,6 @@ pnpm-lock.yaml
 src/components/ui
 src/hooks/use-mobile.ts
 src/lib/api-types.ts
+dist-e2e
+playwright-report
+test-results

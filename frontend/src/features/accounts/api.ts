@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
+import { statsQueryKey } from '@/lib/stats-query-key'
 
 export type Account = components['schemas']['AccountRead']
 export type AccountCreate = components['schemas']['AccountCreate']
@@ -30,7 +31,11 @@ export function useCreateAccount() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: AccountCreate) => unwrap(apiClient.POST('/api/v1/accounts', { body })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: statsQueryKey }),
+      ]),
   })
 }
 
@@ -50,6 +55,10 @@ export function useUpdateAccount() {
           body,
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: statsQueryKey }),
+      ]),
   })
 }

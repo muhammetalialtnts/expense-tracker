@@ -10,6 +10,9 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      'dist-e2e',
+      'playwright-report',
+      'test-results',
       'coverage',
       'src/components/ui',
       'src/hooks/use-mobile.ts',

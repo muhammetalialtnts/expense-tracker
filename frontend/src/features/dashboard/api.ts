@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { transactionsQueryKey } from '@/features/transactions/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
+import { statsQueryKey } from '@/lib/stats-query-key'
 
 import type { DateRange } from './dashboard-period'
 
@@ -15,7 +16,6 @@ export type Budget = components['schemas']['BudgetRead']
  * the dashboard does not depend on the recurring (T-034) and budgets (T-041) pages; their keys start
  * with `recurring` / `budgets`, so those features' mutations can invalidate them by prefix.
  */
-export const statsQueryKey = ['stats'] as const
 export const recurringQueryKey = ['recurring'] as const
 export const budgetsQueryKey = ['budgets'] as const
 

@@ -99,6 +99,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:e2e                    # if you changed sign-up, transactions, recurring, budgets or a page's layout
 pnpm gen:api                     # if the API changed — commit the regenerated src/lib/api-types.ts
 ```
 

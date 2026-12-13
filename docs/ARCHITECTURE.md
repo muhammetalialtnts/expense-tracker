@@ -191,6 +191,17 @@ Important constraints:
   everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
 - The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
 
+### End-to-end tests (`frontend/e2e/`)
+
+- Playwright starts its own API (port 8100, recurring job every 10 seconds, AI and exchange rates off) and a
+  built frontend (port 5180) and drives them in Chromium. `pnpm test:e2e` needs `E2E_DATABASE_URL`: a
+  throwaway database, never the one in `backend/.env`.
+- Every test signs up its own person (`account.ts`), so tests don't depend on each other. Steps a test is
+  not about go through the API (`callApi`).
+- `accessibility.spec.ts` runs axe on every page in light and dark mode. Add new pages to its list.
+- Totals and charts share one cache key (`lib/stats-query-key.ts`): a mutation that changes transactions,
+  accounts or categories must invalidate it, or the dashboard shows old numbers.
+
 ### Accessibility in the frontend
 
 - `AppLayout` starts with a "Skip to the page" link and names the browser tab after the menu item

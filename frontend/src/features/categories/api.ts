@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { budgetsQueryKey } from '@/features/budgets/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
+import { statsQueryKey } from '@/lib/stats-query-key'
 
 export type Category = components['schemas']['CategoryRead']
 export type CategoryCreate = components['schemas']['CategoryCreate']
@@ -56,7 +57,11 @@ export function useUpdateCategory() {
           body,
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
+        queryClient.invalidateQueries({ queryKey: statsQueryKey }),
+      ]),
   })
 }
 
@@ -83,6 +88,7 @@ export function useDeleteCategory() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
         queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: statsQueryKey }),
       ]),
   })
 }
