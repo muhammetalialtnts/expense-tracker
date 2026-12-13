@@ -1,8 +1,11 @@
 import type { Translation } from '@/i18n/types'
+import { env } from '@/lib/env'
+
+const maxSize = `${String(env.receiptMaxMb)} MB`
 
 const en = {
   title: 'Receipts',
-  hint: 'Photos or PDFs, up to 10 MB each, at most 5 per transaction.',
+  hint: `Photos or PDFs, up to ${maxSize} each, at most 5 per transaction.`,
   afterSaving: 'Save the transaction first, then you can add receipts to it.',
   loading: 'Loading receipts',
   loadFailed: 'Could not load the receipts.',
@@ -16,13 +19,13 @@ const en = {
   deleteLabel: (name: string) => `Delete ${name}`,
   problems: {
     empty: (name: string) => `${name} is empty.`,
-    tooLarge: (name: string) => `${name} is bigger than 10 MB.`,
+    tooLarge: (name: string) => `${name} is bigger than ${maxSize}.`,
     wrongType: (name: string) => `${name} is not a JPG, PNG, WebP or PDF file.`,
     tooMany: (name: string) => `${name} was not added: a transaction can have at most 5 receipts.`,
     failed: (name: string, reason: string) => `${name} was not added. ${reason}`,
   },
   errors: {
-    RECEIPT_TOO_LARGE: 'The file is bigger than 10 MB.',
+    RECEIPT_TOO_LARGE: `The file is bigger than ${maxSize}.`,
     RECEIPT_EMPTY: 'The file is empty.',
     RECEIPT_TYPE_NOT_SUPPORTED: 'Only JPG, PNG, WebP and PDF files can be added.',
     TOO_MANY_RECEIPTS: 'A transaction can have at most 5 receipts.',
@@ -44,7 +47,7 @@ const en = {
 
 const tr: Translation<typeof en> = {
   title: 'Fişler',
-  hint: 'Fotoğraf ya da PDF, her biri en fazla 10 MB. Bir işleme en fazla 5 fiş eklenir.',
+  hint: `Fotoğraf ya da PDF, her biri en fazla ${maxSize}. Bir işleme en fazla 5 fiş eklenir.`,
   afterSaving: 'Önce işlemi kaydet, sonra fiş ekleyebilirsin.',
   loading: 'Fişler yükleniyor',
   loadFailed: 'Fişler yüklenemedi.',
@@ -58,13 +61,13 @@ const tr: Translation<typeof en> = {
   deleteLabel: (name) => `${name} dosyasını sil`,
   problems: {
     empty: (name) => `${name} boş.`,
-    tooLarge: (name) => `${name} çok büyük, en fazla 10 MB olabilir.`,
+    tooLarge: (name) => `${name} çok büyük, en fazla ${maxSize} olabilir.`,
     wrongType: (name) => `${name} JPG, PNG, WebP ya da PDF değil.`,
     tooMany: (name) => `${name} eklenmedi: bir işleme en fazla 5 fiş eklenir.`,
     failed: (name, reason) => `${name} eklenmedi. ${reason}`,
   },
   errors: {
-    RECEIPT_TOO_LARGE: 'Dosya çok büyük, en fazla 10 MB olabilir.',
+    RECEIPT_TOO_LARGE: `Dosya çok büyük, en fazla ${maxSize} olabilir.`,
     RECEIPT_EMPTY: 'Dosya boş.',
     RECEIPT_TYPE_NOT_SUPPORTED: 'Yalnızca JPG, PNG, WebP ve PDF eklenebilir.',
     TOO_MANY_RECEIPTS: 'Bir işleme en fazla 5 fiş eklenir.',

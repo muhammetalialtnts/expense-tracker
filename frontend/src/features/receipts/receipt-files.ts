@@ -1,9 +1,10 @@
 import { currentLocale } from '@/i18n/current'
+import { env } from '@/lib/env'
 
 /** What the server accepts, checked in the browser first so mistakes are caught before uploading.
  * The server checks the file's content again and has the final say. */
 
-export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+export const MAX_RECEIPT_BYTES = env.receiptMaxMb * 1024 * 1024
 export const MAX_RECEIPTS_PER_TRANSACTION = 5
 
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const

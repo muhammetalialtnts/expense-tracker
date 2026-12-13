@@ -5,20 +5,20 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.receipts.storage import ReceiptStore, receipt_id_from_file_name
+from app.modules.receipts.storage import LocalReceiptStore, receipt_id_from_file_name
 
 
 def test_files_are_named_only_after_the_id(tmp_path: Path) -> None:
     receipt_id = uuid.uuid4()
 
-    path = ReceiptStore(tmp_path).path_for(receipt_id)
+    path = LocalReceiptStore(tmp_path).path_for(receipt_id)
 
     assert path == tmp_path / receipt_id.hex
     assert path.parent == tmp_path
 
 
 async def test_save_creates_the_folder_and_leaves_no_partial_file(tmp_path: Path) -> None:
-    store = ReceiptStore(tmp_path / "deep" / "receipts")
+    store = LocalReceiptStore(tmp_path / "deep" / "receipts")
     receipt_id = uuid.uuid4()
 
     await store.save(receipt_id, b"content")
@@ -28,19 +28,19 @@ async def test_save_creates_the_folder_and_leaves_no_partial_file(tmp_path: Path
 
 
 async def test_remove_ignores_files_that_are_already_gone(tmp_path: Path) -> None:
-    store = ReceiptStore(tmp_path)
+    store = LocalReceiptStore(tmp_path)
     kept, gone = uuid.uuid4(), uuid.uuid4()
     await store.save(kept, b"x")
     await store.save(gone, b"x")
 
     await store.remove([gone, uuid.uuid4()])
 
-    assert await store.exists(kept)
-    assert not await store.exists(gone)
+    assert await store.read(kept) == b"x"
+    assert await store.read(gone) is None
 
 
-async def test_remove_paths_only_touches_files_the_store_created(tmp_path: Path) -> None:
-    store = ReceiptStore(tmp_path / "receipts")
+async def test_remove_names_only_touches_files_the_store_created(tmp_path: Path) -> None:
+    store = LocalReceiptStore(tmp_path / "receipts")
     receipt_id = uuid.uuid4()
     await store.save(receipt_id, b"x")
     stranger = tmp_path / "receipts" / "notes.txt"
@@ -48,7 +48,7 @@ async def test_remove_paths_only_touches_files_the_store_created(tmp_path: Path)
     outside = tmp_path / uuid.uuid4().hex
     outside.write_text("not in the folder")
 
-    await store.remove_paths([stranger, outside, store.path_for(receipt_id)])
+    await store.remove_names([stranger.name, f"../{outside.name}", receipt_id.hex])
 
     assert stranger.exists()
     assert outside.exists()
@@ -56,7 +56,7 @@ async def test_remove_paths_only_touches_files_the_store_created(tmp_path: Path)
 
 
 async def test_stale_files_are_only_the_old_ones_with_our_names(tmp_path: Path) -> None:
-    store = ReceiptStore(tmp_path)
+    store = LocalReceiptStore(tmp_path)
     now = datetime(2026, 1, 15, 12, tzinfo=UTC)
     old, young = uuid.uuid4(), uuid.uuid4()
     for receipt_id, age in ((old, timedelta(days=2)), (young, timedelta(minutes=5))):
@@ -68,15 +68,15 @@ async def test_stale_files_are_only_the_old_ones_with_our_names(tmp_path: Path) 
         os.utime(tmp_path / name, (0, 0))
     (tmp_path / uuid.uuid4().hex.replace("a", "b")).mkdir()  # a folder, even with a good name
 
-    stale = await store.list_stale_files(older_than=now - timedelta(hours=24))
+    stale = await store.list_stale_names(older_than=now - timedelta(hours=24))
 
-    assert stale == [store.path_for(old)]
+    assert stale == [old.hex]
 
 
 async def test_a_missing_folder_has_no_stale_files(tmp_path: Path) -> None:
-    store = ReceiptStore(tmp_path / "nothing-here")
+    store = LocalReceiptStore(tmp_path / "nothing-here")
 
-    assert await store.list_stale_files(older_than=datetime.now(UTC)) == []
+    assert await store.list_stale_names(older_than=datetime.now(UTC)) == []
 
 
 @pytest.mark.parametrize(

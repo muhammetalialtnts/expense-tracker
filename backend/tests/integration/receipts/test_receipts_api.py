@@ -5,10 +5,12 @@ from http import HTTPStatus
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.domain.receipts import MAX_RECEIPT_BYTES, MAX_RECEIPTS_PER_TRANSACTION
 from app.models import Receipt
 from tests.integration.conftest import Book, post_json
@@ -88,6 +90,18 @@ async def test_upload_refuses_a_declared_size_over_the_limit(
     assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
     assert response.json()["error"]["code"] == "RECEIPT_TOO_LARGE"
     assert stored_files(receipts_dir) == []
+
+
+async def test_the_limit_can_be_lowered_for_the_host(
+    app: FastAPI, ada: AsyncClient, book: Book, settings: Settings
+) -> None:
+    app.state.settings = settings.model_copy(update={"receipt_max_mb": 4})
+    transaction_id = await make_expense(ada, book)
+
+    response = await upload(ada, transaction_id, JPEG + b"0" * (4 * 1024 * 1024))
+
+    assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+    assert "4 MB" in response.json()["error"]["message"]
 
 
 async def test_upload_stops_reading_a_body_that_has_no_declared_size(

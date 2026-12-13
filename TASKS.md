@@ -253,7 +253,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Recurring payments, exchange rates and the receipt clean-up run once a day through an endpoint only
     Vercel can call.
 
-- [ ] **T-063c Keep receipts in Supabase Storage**
+- [x] **T-063c Keep receipts in Supabase Storage**
   - Depends on: T-063a
   - A private bucket, reached only through the API. The local folder stays the default. Also an
     upload limit that fits Vercel.

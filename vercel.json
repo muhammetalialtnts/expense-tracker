@@ -7,7 +7,7 @@
     "frontend": {
       "root": "frontend/",
       "framework": "vite",
-      "buildCommand": "VITE_API_URL=/ pnpm build",
+      "buildCommand": "VITE_API_URL=/ VITE_RECEIPT_MAX_MB=4 pnpm build",
       "outputDirectory": "dist",
       "rewrites": [
         {

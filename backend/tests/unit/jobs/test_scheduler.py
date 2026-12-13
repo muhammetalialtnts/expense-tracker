@@ -19,7 +19,7 @@ from app.jobs.scheduler import (
     create_scheduler,
 )
 from app.modules.exchange_rates.evds import DailyRate
-from app.modules.receipts.storage import ReceiptStore
+from app.modules.receipts.storage import LocalReceiptStore
 from tests.support.clock import FrozenClock
 
 NOW = datetime(2026, 1, 15, 12, tzinfo=UTC)
@@ -78,7 +78,7 @@ def test_the_receipt_sweep_runs_every_day_at_3_utc(
     session_factory: async_sessionmaker[AsyncSession], tmp_path: Path
 ) -> None:
     clock = FrozenClock(NOW)
-    store = ReceiptStore(tmp_path)
+    store = LocalReceiptStore(tmp_path)
     scheduler = create_scheduler()
 
     add_receipt_sweep_job(scheduler, store=store, session_factory=session_factory, clock=clock)

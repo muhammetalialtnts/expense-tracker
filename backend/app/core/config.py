@@ -74,6 +74,12 @@ class Settings(BaseSettings):
     # Private folder for receipt files. It is never served as static files; only the API reads it,
     # for the owner. Relative paths are relative to where the API is started (`backend/`).
     receipts_dir: Path = BACKEND_DIR / "var" / "receipts"
+    # With both of these set, the files go to a private Supabase Storage bucket instead.
+    supabase_url: AnyHttpUrl | None = None
+    supabase_secret_key: SecretStr | None = None
+    supabase_receipts_bucket: str = "receipts"
+    # Lower it where the host limits uploads (Vercel: 4.5 MB). Same as VITE_RECEIPT_MAX_MB.
+    receipt_max_mb: int = Field(default=10, ge=1, le=10)
 
     @property
     def is_production(self) -> bool:
@@ -86,6 +92,10 @@ class Settings(BaseSettings):
     @property
     def auth_rate_limit_window(self) -> timedelta:
         return timedelta(seconds=self.auth_rate_limit_window_seconds)
+
+    @property
+    def receipt_max_bytes(self) -> int:
+        return self.receipt_max_mb * 1024 * 1024
 
     @property
     def recurring_job_interval(self) -> timedelta:

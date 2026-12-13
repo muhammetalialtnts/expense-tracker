@@ -34,7 +34,8 @@ from app.modules.health.router import router as health_router
 from app.modules.households.router import router as households_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.receipts.router import router as receipts_router
-from app.modules.receipts.storage import ReceiptStore
+from app.modules.receipts.storage import LocalReceiptStore, ReceiptStore
+from app.modules.receipts.supabase_storage import SupabaseReceiptStore
 from app.modules.recurring.router import router as recurring_router
 from app.modules.scheduled_jobs.router import router as scheduled_jobs_router
 from app.modules.semantic_search.router import router as semantic_search_router
@@ -56,6 +57,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         scheduler.shutdown(wait=False)
     if isinstance(app.state.ai_client, GeminiClient):
         await app.state.ai_client.aclose()
+    if isinstance(app.state.receipt_store, SupabaseReceiptStore):
+        await app.state.receipt_store.aclose()
     await app.state.engine.dispose()
 
 
@@ -84,6 +87,17 @@ def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
     )
     scheduler.start()
     return scheduler
+
+
+def _create_receipt_store(settings: Settings) -> ReceiptStore:
+    key = settings.supabase_secret_key
+    if settings.supabase_url is None or key is None or not key.get_secret_value():
+        return LocalReceiptStore(settings.receipts_dir)
+    return SupabaseReceiptStore(
+        project_url=str(settings.supabase_url),
+        secret_key=key.get_secret_value(),
+        bucket=settings.supabase_receipts_bucket,
+    )
 
 
 def _create_ai_client(settings: Settings) -> GeminiClient | None:
@@ -117,7 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.clock = SystemClock()
-    app.state.receipt_store = ReceiptStore(settings.receipts_dir)
+    app.state.receipt_store = _create_receipt_store(settings)
     app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
         max_attempts=settings.auth_rate_limit_attempts,

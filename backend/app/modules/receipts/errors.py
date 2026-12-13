@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 from app.core.errors import AppError, ConflictError, NotFoundError
-from app.domain.receipts import MAX_RECEIPT_BYTES, MAX_RECEIPTS_PER_TRANSACTION
+from app.domain.receipts import MAX_RECEIPTS_PER_TRANSACTION
 
 
 class ReceiptNotFoundError(NotFoundError):
@@ -24,8 +24,8 @@ class ReceiptTooLargeError(AppError):
     status_code = HTTPStatus.REQUEST_ENTITY_TOO_LARGE
     code = "RECEIPT_TOO_LARGE"
 
-    def __init__(self) -> None:
-        super().__init__(f"A receipt can be at most {MAX_RECEIPT_BYTES // (1024 * 1024)} MB")
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"A receipt can be at most {limit // (1024 * 1024)} MB")
 
 
 class EmptyReceiptError(AppError):
