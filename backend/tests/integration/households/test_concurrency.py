@@ -204,16 +204,13 @@ async def test_guessing_tokens_is_rate_limited(live: Live) -> None:
 
 
 async def test_the_limit_is_per_user_and_resets_with_time(live: Live) -> None:
-    for n in range(10):
-        await live.ada.post(f"{INVITES}/accept", json={"token": f"guess-{n}"})
+    async def guess(client: AsyncClient) -> int:
+        return (await client.post(f"{INVITES}/accept", json={"token": "guess"})).status_code
 
-    assert (
-        await live.ada.post(f"{INVITES}/accept", json={"token": "x"})
-    ).status_code == HTTPStatus.TOO_MANY_REQUESTS
-    assert (
-        await live.cem.post(f"{INVITES}/accept", json={"token": "x"})
-    ).status_code == HTTPStatus.NOT_FOUND
+    for _ in range(10):
+        await guess(live.ada)
+
+    assert await guess(live.ada) == HTTPStatus.TOO_MANY_REQUESTS
+    assert await guess(live.cem) == HTTPStatus.NOT_FOUND
     live.clock.advance(timedelta(seconds=61))
-    assert (
-        await live.ada.post(f"{INVITES}/accept", json={"token": "x"})
-    ).status_code == HTTPStatus.NOT_FOUND
+    assert await guess(live.ada) == HTTPStatus.NOT_FOUND
