@@ -1332,6 +1332,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/semantic-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search By Meaning
+         * @description Searches the user's own transactions and receipts, and the help texts. One AI use.
+         */
+        post: operations["search_by_meaning_api_v1_semantic_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic-search/receipt-readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Older Receipts
+         * @description Reads a few attached receipts the AI has not read yet. One AI use per receipt.
+         */
+        post: operations["read_older_receipts_api_v1_semantic_search_receipt_readings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1960,6 +2000,13 @@ export interface components {
              */
             database: "ok";
         };
+        /** HelpArticleRead */
+        HelpArticleRead: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
         /** HouseholdCreate */
         HouseholdCreate: {
             /** Name */
@@ -2448,6 +2495,18 @@ export interface components {
              */
             created_at: string;
         };
+        /** ReceiptReadingsCreate */
+        ReceiptReadingsCreate: {
+            /** @default en */
+            language: components["schemas"]["Language"];
+        };
+        /** ReceiptReadingsRead */
+        ReceiptReadingsRead: {
+            /** Read Count */
+            read_count: number;
+            /** Unread Receipt Count */
+            unread_receipt_count: number;
+        };
         /**
          * RecurringPaymentCreate
          * @description The first due date is the start date, or the first occurrence from today if it started
@@ -2649,6 +2708,30 @@ export interface components {
              * @default en
              */
             language: components["schemas"]["Language"];
+        };
+        /** SemanticSearchCreate */
+        SemanticSearchCreate: {
+            /**
+             * Query
+             * @description In the user's own words, e.g. `where is the receipt for the headphones`
+             */
+            query: string;
+            /**
+             * @description The language of the help texts.
+             * @default en
+             */
+            language: components["schemas"]["Language"];
+        };
+        /** SemanticSearchRead */
+        SemanticSearchRead: {
+            /** Transactions */
+            transactions: components["schemas"]["TransactionRead"][];
+            /** Help Articles */
+            help_articles: components["schemas"]["HelpArticleRead"][];
+            /** Is Index Complete */
+            is_index_complete: boolean;
+            /** Unread Receipt Count */
+            unread_receipt_count: number;
         };
         /** ServiceRead */
         ServiceRead: {
@@ -8074,6 +8157,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_by_meaning_api_v1_semantic_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SemanticSearchCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticSearchRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_older_receipts_api_v1_semantic_search_receipt_readings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptReadingsCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptReadingsRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too Many Requests */

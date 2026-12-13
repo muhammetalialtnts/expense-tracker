@@ -14,6 +14,7 @@ import { notificationsMessages } from '@/features/notifications/messages'
 import { receiptsMessages } from '@/features/receipts/messages'
 import { recurringMessages } from '@/features/recurring/messages'
 import { reportsMessages } from '@/features/reports/messages'
+import { semanticSearchMessages } from '@/features/semantic-search/messages'
 import { settingsMessages } from '@/features/settings/messages'
 import { setupMessages } from '@/features/setup/messages'
 import { subscriptionsMessages } from '@/features/subscriptions/messages'
@@ -47,6 +48,7 @@ const en = {
   dashboard: dashboardMessages.en,
   reports: reportsMessages.en,
   ai: aiMessages.en,
+  semanticSearch: semanticSearchMessages.en,
   assistant: assistantMessages.en,
   entrySuggestions: entrySuggestionsMessages.en,
 }
@@ -76,6 +78,7 @@ const tr: Messages = {
   dashboard: dashboardMessages.tr,
   reports: reportsMessages.tr,
   ai: aiMessages.tr,
+  semanticSearch: semanticSearchMessages.tr,
   assistant: assistantMessages.tr,
   entrySuggestions: entrySuggestionsMessages.tr,
 }

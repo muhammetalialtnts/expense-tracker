@@ -26,7 +26,7 @@ from app.modules.assistant.schemas import (
 )
 
 #: Model calls for one question. Without a usable answer after the last one it has failed.
-MAX_ROUNDS = 6
+MAX_ROUNDS = 8
 
 
 def _history_messages(history: list[ChatMessage]) -> list[Message]:
