@@ -309,3 +309,35 @@ async def test_register_shares_the_auth_rate_limit(client: AsyncClient, settings
     response = await _register(client)
 
     assert response.status_code == HTTPStatus.TOO_MANY_REQUESTS
+
+
+# --- behind a proxy ------------------------------------------------------------------------------
+
+
+async def _attempts_from(client: AsyncClient, ip: str, count: int) -> list[int]:
+    return [
+        (await client.post("/api/v1/auth/login", json=LOGIN, headers={"X-Real-IP": ip})).status_code
+        for _ in range(count)
+    ]
+
+
+async def test_behind_a_proxy_each_visitor_has_their_own_limit(
+    app: FastAPI, client: AsyncClient, settings: Settings
+) -> None:
+    app.state.settings = settings.model_copy(update={"client_ip_header": "X-Real-IP"})
+    limit = settings.auth_rate_limit_attempts
+
+    first = await _attempts_from(client, "203.0.113.1", limit + 1)
+    second = await _attempts_from(client, "203.0.113.2", 1)
+
+    assert first[-1] == HTTPStatus.TOO_MANY_REQUESTS
+    assert second == [HTTPStatus.UNAUTHORIZED]
+
+
+async def test_without_a_proxy_visitors_cannot_choose_their_address(
+    client: AsyncClient, settings: Settings
+) -> None:
+    for number in range(settings.auth_rate_limit_attempts):
+        await _attempts_from(client, f"203.0.113.{number}", 1)
+
+    assert await _attempts_from(client, "203.0.113.200", 1) == [HTTPStatus.TOO_MANY_REQUESTS]

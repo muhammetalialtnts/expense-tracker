@@ -13,6 +13,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
+from app.core.db import async_driver_url
 from app.models import Base
 
 config = context.config
@@ -24,7 +25,8 @@ target_metadata = Base.metadata
 
 
 def _database_url() -> str:
-    return config.get_main_option("sqlalchemy.url") or str(get_settings().database_url)
+    url = config.get_main_option("sqlalchemy.url") or str(get_settings().database_url)
+    return async_driver_url(url)
 
 
 def run_migrations_offline() -> None:

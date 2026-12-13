@@ -8,8 +8,10 @@ values (ids, defaults) and never call `commit()` themselves.
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import Depends, Request
+from sqlalchemy import NullPool, make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -50,8 +52,30 @@ async def _run_effects(session: AsyncSession, key: str) -> None:
             logger.exception("A side effect after the request's transaction failed")
 
 
-def create_engine(database_url: str) -> AsyncEngine:
-    return create_async_engine(database_url, pool_pre_ping=True)
+def create_engine(database_url: str, *, transaction_pooler: bool = False) -> AsyncEngine:
+    """`transaction_pooler`: the URL points to a pooler that may give every transaction another
+    server connection. It keeps the connections, so none are kept here, and prepared statements
+    can't be reused: each gets its own name and none are cached."""
+    url = async_driver_url(database_url)
+    if not transaction_pooler:
+        return create_async_engine(url, pool_pre_ping=True)
+    return create_async_engine(
+        url,
+        poolclass=NullPool,
+        connect_args={
+            # Such a pooler is reached over the internet.
+            "ssl": "require",
+            "statement_cache_size": 0,
+            "prepared_statement_cache_size": 0,
+            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
+        },
+    )
+
+
+def async_driver_url(database_url: str) -> str:
+    """Hosts show plain `postgresql://` addresses; this names the driver the app uses."""
+    url = make_url(database_url).set(drivername="postgresql+asyncpg")
+    return url.render_as_string(hide_password=False)
 
 
 def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

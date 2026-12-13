@@ -243,10 +243,10 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
     backend in one Vercel project (one address, so the login cookie stays first-party), the database and
     receipt files on Supabase's free plan, and AI off. Running it on your own computer keeps working.
 
-- [ ] **T-063a Run on Vercel with a Supabase database**
+- [x] **T-063a Run on Vercel with a Supabase database**
   - Depends on: T-064
   - `vercel.json` with both services, the pooled database connection, the visitor's real IP address behind
-    Vercel, an upload limit that fits Vercel, and no access to the tables through Supabase's public API.
+    Vercel, and no access to the tables through Supabase's public API.
 
 - [ ] **T-063b Run the timed jobs on a schedule**
   - Depends on: T-063a
@@ -255,7 +255,8 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
 
 - [ ] **T-063c Keep receipts in Supabase Storage**
   - Depends on: T-063a
-  - A private bucket, reached only through the API. The local folder stays the default.
+  - A private bucket, reached only through the API. The local folder stays the default. Also an
+    upload limit that fits Vercel.
 
 - [ ] **T-063d Count sign-in attempts in the database**
   - Depends on: T-063a

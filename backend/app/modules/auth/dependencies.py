@@ -45,8 +45,18 @@ async def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def limit_auth_attempts(request: Request, clock: ClockDep) -> None:
+def get_client_ip(request: Request, settings: SettingsDep) -> str:
+    """The visitor's address. Behind a proxy the connection itself comes from the proxy, which
+    would put everyone under one limit, so the header the proxy sets is used there."""
+    if settings.client_ip_header and (ip := request.headers.get(settings.client_ip_header)):
+        return ip.strip()
+    return request.client.host if request.client else UNKNOWN_CLIENT
+
+
+ClientIp = Annotated[str, Depends(get_client_ip)]
+
+
+def limit_auth_attempts(request: Request, clock: ClockDep, client_ip: ClientIp) -> None:
     """Count a login/register attempt for the client's IP; 429 once over the limit."""
     limiter: RateLimiter = request.app.state.auth_rate_limiter
-    client_ip = request.client.host if request.client else UNKNOWN_CLIENT
     limiter.hit(client_ip, clock.now())

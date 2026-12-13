@@ -191,6 +191,20 @@ Important constraints:
   everything else (`INVALID_CREDENTIALS`, `RATE_LIMITED`, network) becomes a form-level `FormError`.
 - The user menu (`components/layout/user-menu.tsx`, in the header) shows name/email, Settings and Log out.
 
+### The online test version (Vercel + Supabase)
+
+- `vercel.json` deploys `frontend/` and `backend/` as two services of one Vercel project. `/api/*` goes to
+  the API, everything else to the frontend. One address for both keeps the session cookie first-party;
+  on two domains Safari would block it.
+- The API runs as short-lived functions: nothing in memory or on disk survives, and there is no timer
+  (`SCHEDULER_ENABLED=false`).
+- `DATABASE_TRANSACTION_POOLER=true` goes with Supabase's pooler on port 6543. Run migrations from your own
+  computer through the session pooler (port 5432).
+- `CLIENT_IP_HEADER=X-Real-IP` gives the sign-in limit the visitor's address. Vercel overwrites that
+  header, so visitors can't fake it. Never set it where no proxy does that.
+- Supabase offers the tables of `public` through its own API. Every table therefore has row level security
+  on, without policies. **A migration that adds a table must enable it too**; a test checks this.
+
 ### End-to-end tests (`frontend/e2e/`)
 
 - Playwright starts its own API (port 8100, recurring job every 10 seconds, AI and exchange rates off) and a
