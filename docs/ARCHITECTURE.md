@@ -197,7 +197,7 @@ Important constraints:
   `route-guards.tsx`, below `RequireAuth`); `/setup` itself sits outside the app layout, in the style of
   the sign-in pages, and sends a finished user to the dashboard. Both read the `me` cache, so there is
   no flash of the dashboard.
-- Four short steps (`setup-steps.tsx`: language, default currency, time zone, appearance), each with
+- A welcome first (what to do, not counted as a step), then four short steps (`setup-steps.tsx`: language, default currency, time zone, appearance), each with
   "Step n of N", Back, Skip and Next, plus "Skip setup" to leave at once. The step's heading
   gets focus whenever the step changes. To add a step (T-082's welcome goes first) add an entry there,
   its view in `components/step-views.tsx` and its texts under `setup.steps`.

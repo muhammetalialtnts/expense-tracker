@@ -60,9 +60,10 @@ describe('first-time setup', () => {
     mockServer()
     const { router } = renderApp('/budgets')
 
-    expect(await stepHeading('Language')).toBeInTheDocument()
+    expect(await stepHeading('Welcome to Hesapça!')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/setup')
-    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument()
+    expect(screen.getByText('Add your account or card.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Step/)).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 
@@ -79,8 +80,12 @@ describe('first-time setup', () => {
     const { patchSpy, postSpy } = mockServer()
     const { router } = renderApp('/')
 
+    expect(await stepHeading('Welcome to Hesapça!')).toHaveFocus()
+    await user.click(button('Get started'))
+
     const language = await stepHeading('Language')
     expect(language).toHaveFocus()
+    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument()
     await user.click(button('Next'))
 
     const currency = await stepHeading('Default currency')
@@ -112,12 +117,17 @@ describe('first-time setup', () => {
     const { patchSpy } = mockServer()
     renderApp('/')
 
+    await stepHeading('Welcome to Hesapça!')
+    await user.click(button('Get started'))
     await stepHeading('Language')
     await user.click(button('Next'))
     await stepHeading('Default currency')
     await user.click(button('Back'))
 
-    expect(await stepHeading('Language')).toBeInTheDocument()
+    await stepHeading('Language')
+    await user.click(button('Back'))
+
+    expect(await stepHeading('Welcome to Hesapça!')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
     expect(patchSpy).not.toHaveBeenCalled()
   })
@@ -154,7 +164,7 @@ describe('first-time setup', () => {
     const { patchSpy, postSpy } = mockServer()
     renderApp('/')
 
-    await stepHeading('Language')
+    await stepHeading('Welcome to Hesapça!')
     await user.click(button('Skip setup'))
 
     expect(await stepHeading('Dashboard')).toBeInTheDocument()
@@ -218,7 +228,7 @@ describe('first-time setup', () => {
     unmount()
 
     renderApp('/setup?step=nonsense')
-    expect(await stepHeading('Language')).toBeInTheDocument()
+    expect(await stepHeading('Welcome to Hesapça!')).toBeInTheDocument()
   })
 
   it('shows an error and stays on the step when saving fails, and the step can still be skipped', async () => {
@@ -242,11 +252,13 @@ describe('first-time setup', () => {
     mockServer({ failComplete: true })
     renderApp('/')
 
-    await stepHeading('Language')
+    await stepHeading('Welcome to Hesapça!')
     await user.click(button('Skip setup'))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not finish the setup.')
-    expect(screen.getByRole('heading', { level: 1, name: 'Language' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Welcome to Hesapça!' }),
+    ).toBeInTheDocument()
     expect(button('Skip setup')).toBeEnabled()
   })
 })

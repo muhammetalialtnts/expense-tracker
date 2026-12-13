@@ -29,8 +29,9 @@ describe('dictionaries', () => {
       ([path, text]) => english.get(path) === text && /[a-z]{4}/i.test(text),
     )
 
-    // Words that are the same in both languages.
+    // The app's name, and words that are the same in both languages.
     const allowed = new Set([
+      '.shell.appName',
       '.dashboard.kpi.net',
       '.transactions.types.transfer',
       '.transactions.typeNouns.transfer',

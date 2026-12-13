@@ -94,7 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level, json_output=settings.is_production)
 
     app = FastAPI(
-        title="Expense Tracker API",
+        title="Hesapça API",
         version="0.1.0",
         docs_url=None if settings.is_production else "/docs",
         redoc_url=None,

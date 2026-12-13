@@ -90,3 +90,15 @@ export function ThemeStep() {
     </RadioGroup>
   )
 }
+
+/** What to do first. The settings come next; the rest is in the app. */
+export function WelcomeStep() {
+  const { firstSteps } = useMessages().setup
+  return (
+    <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm marker:text-muted-foreground">
+      {firstSteps.map((step) => (
+        <li key={step}>{step}</li>
+      ))}
+    </ol>
+  )
+}

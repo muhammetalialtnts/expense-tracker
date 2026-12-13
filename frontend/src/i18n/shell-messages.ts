@@ -1,7 +1,7 @@
 import type { Translation } from './types'
 
 const en = {
-  appName: 'Expense Tracker',
+  appName: 'Hesapça',
   nav: {
     label: 'Main',
     dashboard: 'Dashboard',
@@ -47,7 +47,7 @@ const en = {
 }
 
 const tr: Translation<typeof en> = {
-  appName: 'Harcama Takibi',
+  appName: 'Hesapça',
   nav: {
     label: 'Ana menü',
     dashboard: 'Ana sayfa',

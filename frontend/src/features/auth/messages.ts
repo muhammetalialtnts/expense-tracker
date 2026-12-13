@@ -5,6 +5,8 @@ const en = {
   password: 'Password',
   name: 'Name',
   passwordHint: (min: number) => `At least ${String(min)} characters.`,
+  intro:
+    'See your subscriptions and spending in one place. Know what you pay for, and when the next payment is due.',
   login: {
     title: 'Sign in',
     description: 'Welcome back. Sign in to see your money.',
@@ -49,6 +51,8 @@ const tr: Translation<typeof en> = {
   password: 'Şifre',
   name: 'Ad',
   passwordHint: (min) => `En az ${String(min)} karakter.`,
+  intro:
+    'Aboneliklerini ve harcamalarını tek yerde gör. Neye ne kadar ödediğini, sıradaki ödemenin ne zaman geleceğini bil.',
   login: {
     title: 'Giriş yap',
     description: 'Tekrar hoş geldin. Paranı görmek için giriş yap.',
