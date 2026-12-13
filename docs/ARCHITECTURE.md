@@ -100,7 +100,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
-| `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
+| `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`/`repayment`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
 | `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0), content_sha256 (null for files from before T-098 until they are read). The bytes are a file named after the row's id |
 | `rate_limit_windows` | key_hash (PK, SHA-256 of who tried what), attempts, started_at. Ended windows are deleted when a new one opens |
 | `receipt_readings`   | user_id (FK `ON DELETE CASCADE`), content_sha256 (of the picture's bytes; unique with user_id), text (the receipt's plain text, ≤4000 chars), suggestion (JSONB, the model's answer without the text). Never the file itself |
@@ -117,13 +117,15 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `household_invites`  | household_id, invited_by_member_id, token_hash (unique, SHA-256), created_at, expires_at, accepted_at, revoked_at |
 | `shared_expenses`    | household_id, transaction_id (nullable unique, `ON DELETE SET NULL`), payer_member_id, split_mode (`equal`/`exact`), description, amount_minor (>0), currency, occurred_on |
 | `shared_expense_shares` | shared_expense_id, member_id, amount_minor (>=0); unique (shared_expense_id, member_id)    |
-| `household_settlements` | household_id, from_member_id, to_member_id (different), recorded_by_member_id, amount_minor (>0), currency, occurred_on |
+| `household_settlements` | household_id, from_member_id, to_member_id (different), recorded_by_member_id, amount_minor (>0), currency, occurred_on, from_transaction_id, to_transaction_id (unique FKs, `ON DELETE SET NULL`) |
 | `exchange_rates`     | currency, rate_date, lira_per_unit (`NUMERIC(20, 10)`, >0); unique (currency, rate_date). Shared: no user_id |
 
 Important constraints:
 
 - `transactions`: unique `(recurring_payment_id, occurrence_date)` — makes the recurring job idempotent.
 - `check (amount_minor > 0)`; the sign comes from `type`.
+- `repayment`: money a household member paid back. It raises the balance, has no category and is not income, so
+  statistics and budgets leave it out. Only made from a settlement, never with `POST /transactions`.
 - Transfers: a `transfer_out` row on the source account and a `transfer_in` row on the destination,
   sharing `transfer_group_id`, written in one DB transaction.
 - Only a hash of the session token is stored; the raw token lives only in the cookie.
@@ -924,7 +926,8 @@ member (by design, for now); a member can only leave.
   - `GET/POST /households/{h}/invites`, `DELETE /households/{h}/invites/{id}`.
   - `POST /household-invites/preview` and `/accept`, both with `{token}` in the body.
   - `GET /households/{h}/expenses`, `GET /households/{h}/expenses/{id}`, `GET /households/{h}/balances`,
-    `GET/POST /households/{h}/settlements`, `DELETE /households/{h}/settlements/{id}`.
+    `GET/POST /households/{h}/settlements`, `DELETE /households/{h}/settlements/{id}`,
+    `POST /households/{h}/settlements/{id}/account` (add a payment to your own account).
   - `GET/PUT/DELETE /transactions/{id}/split` (the owner's side: split one of your own expenses).
 - **Invites.** 32 random bytes (`secrets.token_urlsafe`), returned once, stored as a SHA-256 hash like
   sessions. Valid 7 days by the `Clock`, one use, revocable by any member, at most 20 open per household.
@@ -960,16 +963,25 @@ member (by design, for now); a member can only leave.
   amount or removes the split, what they owe or are owed shows up again and can be settled.
 - **Settlements** (`household_settlements`): from, to, amount > 0, currency, date (default today in the
   user's time zone), recorded by. Either of the two people involved records it (`403 SETTLEMENT_FORBIDDEN`
-  for anyone else); only the recorder deletes it. It creates no transaction and changes no account.
+  for anyone else); only the recorder deletes it.
+- **Settlements and accounts** (`settlement_accounts.py`): recording needs an own account in the settlement's
+  currency. Who paid also gives an expense category and gets an `expense`; who received gets a `repayment`.
+  The other person's accounts never change by themselves: `POST …/settlements/{id}/account` adds it to one of
+  theirs. `SettlementRead` only says whether it is in **your** account, nothing about the other person's.
+  - Deleting the settlement deletes the recorder's transaction. While the other person still has theirs it is
+    refused (`409 SETTLEMENT_IN_ACCOUNT`), because nobody may change someone else's account.
+  - Deleting only the transaction keeps the settlement, and it can be added again. A linked transaction's
+    amount and currency are fixed (`409 SETTLEMENT_MISMATCH`); its account, category, date and note are not.
 - **Balances** (`balances.py`, SQL): per member and currency, paid minus own shares plus settlements sent
   minus settlements received; positive = owed money. Each currency sums to zero. `suggestions` is a short
   list of payments (`suggest_payments`, at most members-1 per currency). Currencies are never mixed.
 - **Locks.** Everything that changes members, expenses or settlements holds the household row lock
   (`repository.lock_household`); splitting and changing a transaction take the transaction row first.
-  Order: invite, then transaction, then household. Deleting your account while editing a split of
-  yours at the same moment can deadlock (Postgres aborts one request).
+  Order: invite, then transaction, then household. Deleting your account, or a settlement in your account,
+  while editing that same transaction or split can deadlock (Postgres aborts one request).
 - **Your own numbers are untouched:** the payer's transaction still counts in full in their statistics,
-  budgets and account balances. The household's balances are a separate ledger.
+  budgets and account balances. The household's balances are a separate ledger. Being paid back raises the
+  account balance but doesn't lower what was spent.
 - Tables: see the data model. Settings: none new (the invite limit reuses `AUTH_RATE_LIMIT_*`).
 
 ### Shared households in the frontend (`src/features/households/`)

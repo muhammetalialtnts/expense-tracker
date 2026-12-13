@@ -63,8 +63,8 @@ _EN = (
     HelpArticle(
         "Share expenses with your household",
         "Open Household, create one and invite people with a link. Then split an expense in "
-        "the transaction form. The page shows who owes whom. Others see only what is split "
-        "with them.",
+        "the transaction form. The page shows who owes whom. Settle up records a payment in the "
+        "account you choose. Others see only what is split with them.",
     ),
     HelpArticle(
         "See everything in one currency",
@@ -134,8 +134,8 @@ _TR = (
     HelpArticle(
         "Evdekilerle masraf paylaşma",
         "Ev sayfasında bir ev oluştur ve kişileri linkle davet et. Sonra işlem formunda "
-        "masrafı böl. Sayfada kimin kime borçlu olduğu görünür. Diğerleri yalnızca onlarla "
-        "bölünenleri görür.",
+        "masrafı böl. Sayfada kimin kime borçlu olduğu görünür. Hesaplaş düğmesi ödemeyi seçtiğin "
+        "hesaba kaydeder. Diğerleri yalnızca onlarla bölünenleri görür.",
     ),
     HelpArticle(
         "Her şeyi tek para biriminde görme",

@@ -133,6 +133,9 @@ function makeColumns(
         if (row.original.type === 'transfer') {
           return <span className="text-muted-foreground">{text.transfer}</span>
         }
+        if (row.original.type === 'repayment') {
+          return <span className="text-muted-foreground">{text.repayment}</span>
+        }
         return categoryId ? (categoryLabels.get(categoryId) ?? unknown) : unknown
       },
     }),

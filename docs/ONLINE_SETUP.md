@@ -108,4 +108,5 @@ From then on Vercel puts every merge to `main` online by itself.
 | `relation … does not exist` in the log | Step 2 was skipped, or a new migration is missing |
 | A deployment is blocked because of its author | The Vercel account must be the repository owner's |
 | Receipts fail, everything else works | The bucket's name, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` |
+| There are no exchange rates | `EVDS_API_KEY` is missing, or was added after the last deployment (deploy again). Rates only arrive with the daily job: run it once under **Settings → Cron Jobs** |
 | The daily job shows `401` | `CRON_SECRET` was added after the last deployment: deploy again |

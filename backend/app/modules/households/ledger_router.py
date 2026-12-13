@@ -13,10 +13,12 @@ from app.modules.auth.dependencies import CurrentUser
 from app.modules.households import mappers, settlement_service, split_service
 from app.modules.households.expense_schemas import (
     BalancesRead,
+    SettlementAccount,
     SettlementCreate,
     SettlementRead,
     SharedExpenseRead,
 )
+from app.modules.receipts.dependencies import ReceiptStoreDep
 
 router = APIRouter(prefix="/households/{household_id}", tags=["households"])
 
@@ -96,10 +98,31 @@ async def record_settlement(
     session: DbSession,
     clock: ClockDep,
 ) -> SettlementRead:
-    """Record money one member handed to another. You must be one of the two. No transaction is
-    created and no account changes."""
+    """Record money one member handed to another. You must be one of the two, and say which account
+    of yours it left or arrived in: it becomes a transaction there. The other person's accounts
+    don't change until they add it themselves."""
     return mappers.to_settlement_read(
         await settlement_service.record_settlement(session, user, clock, household_id, data)
+    )
+
+
+@router.post(
+    "/settlements/{settlement_id}/account",
+    response_model=SettlementRead,
+    responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT, **UNPROCESSABLE},
+)
+async def add_settlement_to_account(
+    household_id: uuid.UUID,
+    settlement_id: uuid.UUID,
+    data: SettlementAccount,
+    user: CurrentUser,
+    session: DbSession,
+) -> SettlementRead:
+    """Put a payment you are part of into one of your accounts, if it isn't in one yet."""
+    return mappers.to_settlement_read(
+        await settlement_service.add_settlement_to_account(
+            session, user, household_id, settlement_id, data
+        )
     )
 
 
@@ -109,7 +132,12 @@ async def record_settlement(
     responses={**UNAUTHORIZED, **NOT_FOUND, **CONFLICT},
 )
 async def delete_settlement(
-    household_id: uuid.UUID, settlement_id: uuid.UUID, user: CurrentUser, session: DbSession
+    household_id: uuid.UUID,
+    settlement_id: uuid.UUID,
+    user: CurrentUser,
+    session: DbSession,
+    store: ReceiptStoreDep,
 ) -> None:
-    """Only the person who recorded it, and only while both people are still in the household."""
-    await settlement_service.delete_settlement(session, user, household_id, settlement_id)
+    """Only the person who recorded it, and only while both people are still in the household. Its
+    transaction in your account is deleted too. `409` while the other person has it in theirs."""
+    await settlement_service.delete_settlement(session, user, store, household_id, settlement_id)

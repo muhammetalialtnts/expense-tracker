@@ -87,7 +87,10 @@ class SharedExpenseShare(UUIDPrimaryKeyMixin, Base):
 
 
 class HouseholdSettlement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Money one member handed to another outside the app. It creates no transaction."""
+    """Money one member handed to another outside the app.
+
+    Each of the two can have it in an account of theirs, as a transaction only they can see.
+    Deleting that transaction keeps the settlement and only clears the link."""
 
     __tablename__ = "household_settlements"
     __table_args__ = (
@@ -106,6 +109,13 @@ class HouseholdSettlement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     recorded_by_member_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("household_members.id", ondelete="CASCADE")
+    )
+    # The payer's expense and the receiver's repayment, once each has put it in an account.
+    from_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("transactions.id", ondelete="SET NULL"), unique=True
+    )
+    to_transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("transactions.id", ondelete="SET NULL"), unique=True
     )
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3))

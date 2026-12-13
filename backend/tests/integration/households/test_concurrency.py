@@ -31,6 +31,7 @@ from tests.integration.households.conftest import (
     join,
     new_expense,
     put_split,
+    settle,
 )
 from tests.support.clock import FrozenClock
 from tests.support.users import sign_up
@@ -175,7 +176,7 @@ async def test_settling_while_leaving_never_leaves_a_debt_behind(live: Live) -> 
 
     await asyncio.gather(
         live.bob.post(f"{HOUSEHOLDS}/{created['id']}/leave"),
-        live.bob.post(f"{HOUSEHOLDS}/{created['id']}/settlements", json=settlement),
+        settle(live.bob, created["id"], settlement),
     )
 
     detail = await get_json(live.ada, f"{HOUSEHOLDS}/{created['id']}")

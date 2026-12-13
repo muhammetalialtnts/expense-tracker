@@ -19,6 +19,7 @@ from tests.integration.households.conftest import (
     join,
     new_expense,
     put_split,
+    settle,
 )
 from tests.support.users import PASSWORD
 
@@ -142,9 +143,7 @@ async def test_leaving_after_settling_up_works_and_returning_reuses_the_member(
         "amount_minor": 4500,
         "currency": "USD",
     }
-    assert (await bob.post(f"{HOUSEHOLDS}/{home.id}/settlements", json=settlement)).status_code == (
-        HTTPStatus.CREATED
-    )
+    assert (await settle(bob, home.id, settlement)).status_code == (HTTPStatus.CREATED)
 
     assert (await bob.post(f"{HOUSEHOLDS}/{home.id}/leave")).status_code == HTTPStatus.NO_CONTENT
     came_back = await join(ada, bob, home.id)

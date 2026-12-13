@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import type { Account } from '@/features/accounts/api'
-import type { Category } from '@/features/categories/api'
+import type { Category, CategoryKind } from '@/features/categories/api'
 import { MAX_TAGS_PER_TRANSACTION } from '@/features/tags/tag-name'
 import { isIsoDate } from '@/lib/dates'
 import { minorUnitsToDecimalString, parseAmountInput } from '@/lib/money'
@@ -100,7 +100,7 @@ export function makeTransactionSchema(accounts: readonly Account[]) {
           message: currentMessages().transactions.form.differentAccount,
         })
       }
-    } else if (!values.category_id) {
+    } else if (values.type !== 'repayment' && !values.category_id) {
       context.addIssue({
         code: 'custom',
         path: ['category_id'],
@@ -146,6 +146,7 @@ function amountMinor(values: TransactionFormValues, accounts: readonly Account[]
   return account ? (parseAmountInput(values.amount, account.currency) ?? 0) : 0
 }
 
+/** Repayments are never created from this form, only edited. */
 export function toTransactionCreate(
   values: TransactionFormValues,
   accounts: readonly Account[],
@@ -180,7 +181,7 @@ export function toTransactionUpdate(
     if (values.to_account_id !== transaction.to_account_id) {
       update.to_account_id = values.to_account_id
     }
-  } else if (values.category_id !== transaction.category_id) {
+  } else if (transaction.type !== 'repayment' && values.category_id !== transaction.category_id) {
     update.category_id = values.category_id
   }
   const amount = amountMinor(values, accounts)
@@ -224,10 +225,7 @@ export function getTransferTargetOptions(
 }
 
 /** Categories of the transaction's kind, sorted by label ("Food › Groceries" after "Food"). */
-export function getCategoryOptions(
-  categories: readonly Category[],
-  kind: Exclude<TransactionType, 'transfer'>,
-): Option[] {
+export function getCategoryOptions(categories: readonly Category[], kind: CategoryKind): Option[] {
   const labels = getCategoryLabels(categories)
   return categories
     .filter((category) => category.kind === kind)

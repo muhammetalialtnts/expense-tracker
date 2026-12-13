@@ -1,14 +1,15 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 
+import { useInvalidateMoney } from '@/features/transactions/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
-import { useInvalidateHouseholds } from './api'
 import { householdsQueryKey } from './query-keys'
 
 export type SharedExpense = components['schemas']['SharedExpenseRead']
 export type Settlement = components['schemas']['SettlementRead']
 export type SettlementCreate = components['schemas']['SettlementCreate']
+export type SettlementAccount = components['schemas']['SettlementAccount']
 export type Balances = components['schemas']['BalancesRead']
 export type PaymentSuggestion = components['schemas']['PaymentSuggestion']
 
@@ -60,7 +61,7 @@ export function useSettlements(householdId: string, page: number) {
 }
 
 export function useRecordSettlement(householdId: string) {
-  const invalidate = useInvalidateHouseholds()
+  const invalidate = useInvalidateMoney()
   return useMutation({
     mutationFn: (body: SettlementCreate) =>
       unwrap(
@@ -73,8 +74,28 @@ export function useRecordSettlement(householdId: string) {
   })
 }
 
+interface AddSettlementArgs {
+  settlementId: string
+  body: SettlementAccount
+}
+
+/** Put a payment the other person recorded into one of your own accounts. */
+export function useAddSettlementToAccount(householdId: string) {
+  const invalidate = useInvalidateMoney()
+  return useMutation({
+    mutationFn: ({ settlementId, body }: AddSettlementArgs) =>
+      unwrap(
+        apiClient.POST('/api/v1/households/{household_id}/settlements/{settlement_id}/account', {
+          params: { path: { household_id: householdId, settlement_id: settlementId } },
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  })
+}
+
 export function useDeleteSettlement(householdId: string) {
-  const invalidate = useInvalidateHouseholds()
+  const invalidate = useInvalidateMoney()
   return useMutation({
     mutationFn: (settlementId: string) =>
       unwrap(

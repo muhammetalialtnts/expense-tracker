@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
 from tests.conftest import make_client
 from tests.integration.conftest import category_id, post_json
@@ -115,6 +115,15 @@ async def put_split(
     assert response.status_code == HTTPStatus.OK, response.text
     result: dict[str, Any] = response.json()
     return result
+
+
+async def settle(client: AsyncClient, household_id: str, body: dict[str, Any]) -> Response:
+    """Record a payment with the client's own account, and a category if the client is who paid."""
+    household = await get_json(client, f"{HOUSEHOLDS}/{household_id}")
+    account: dict[str, Any] = {"account_id": await own_account(client, "USD")}
+    if body["from_member_id"] == household["my_member_id"]:
+        account["category_id"] = await category_id(client, "Food", "expense")
+    return await client.post(f"{HOUSEHOLDS}/{household_id}/settlements", json=account | body)
 
 
 @dataclass(frozen=True)

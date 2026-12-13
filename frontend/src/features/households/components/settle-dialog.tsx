@@ -1,37 +1,29 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-
-import { DateField } from '@/components/form/date-field'
+import { useMessages } from '@/i18n/language-context'
+import { formatMoney } from '@/lib/money'
 import { FormError } from '@/components/form/form-error'
-import { TextField } from '@/components/form/text-field'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { FieldGroup } from '@/components/ui/field'
-import { useMessages } from '@/i18n/language-context'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useState } from 'react'
+import { Link } from 'react-router'
 
-import { householdErrorMessage } from '../household-errors'
-import { useRecordSettlement } from '../ledger-api'
-import {
-  makeSettleSchema,
-  type Payment,
-  type SettleFormValues,
-  toSettleFormValues,
-  toSettlementCreate,
-} from '../settle-form'
+import type { Payment } from '../settle-form'
+import { usePaymentOptions } from '../use-payment-options'
+import { SettleForm } from './settle-form'
 
 interface SettleDialogProps {
   householdId: string
   payment: Payment
+  /** A payment that is already recorded: only the person's own account is still missing. */
+  settlementId?: string
+  /** The signed-in person is who paid (otherwise they received the money). */
+  isPaying: boolean
   fromName: string
   toName: string
   /** Today in the user's time zone. */
@@ -40,37 +32,65 @@ interface SettleDialogProps {
 }
 
 /**
- * Record a payment between two members. It only notes money that was already handed over: no
- * account and no transaction changes.
+ * Record a payment between two members in the person's own account, or add one the other person
+ * recorded. The other person's accounts never change from here.
  */
 export function SettleDialog({
   householdId,
   payment,
+  settlementId,
+  isPaying,
   fromName,
   toName,
   today,
   onOpenChange,
 }: SettleDialogProps) {
-  const { common } = useMessages()
-  const text = useMessages().households.settle
-  const record = useRecordSettlement(householdId)
-  const schema = useMemo(() => makeSettleSchema(payment.currency), [payment.currency])
-  const form = useForm<SettleFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: toSettleFormValues(payment, today),
-  })
-  const { isSubmitting, errors } = form.formState
+  const { common, households } = useMessages()
+  const text = households.settle
+  const options = usePaymentOptions(payment.currency)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const isRecorded = settlementId !== undefined
+  const recordNotice = isPaying ? text.payingNotice : text.receivingNotice
+  const addNotice = isPaying ? text.addPayingNotice : text.addReceivingNotice
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await record.mutateAsync(toSettlementCreate(values, payment))
-    } catch (error) {
-      form.setError('root.server', { message: householdErrorMessage(error) })
-      return
+  const renderContent = () => {
+    if (options.isError) {
+      return (
+        <div className="flex flex-col items-start gap-3">
+          <FormError message={text.optionsFailed} />
+          <Button variant="outline" onClick={options.retry}>
+            {common.tryAgain}
+          </Button>
+        </div>
+      )
     }
-    toast.success(text.recordedToast)
-    onOpenChange(false)
-  })
+    if (options.isPending) return <Skeleton className="h-40" aria-busy="true" />
+    if (options.accountOptions.length === 0) {
+      return (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm">{text.noAccount(payment.currency)}</p>
+          <Button asChild>
+            <Link to="/accounts">{text.goToAccounts}</Link>
+          </Button>
+        </div>
+      )
+    }
+    return (
+      <SettleForm
+        householdId={householdId}
+        payment={payment}
+        settlementId={settlementId}
+        isPaying={isPaying}
+        today={today}
+        accountOptions={options.accountOptions}
+        categoryOptions={options.categoryOptions}
+        onSubmittingChange={setIsSubmitting}
+        onDone={() => {
+          onOpenChange(false)
+        }}
+      />
+    )
+  }
 
   return (
     <Dialog
@@ -79,34 +99,16 @@ export function SettleDialog({
         if (!isSubmitting) onOpenChange(next)
       }}
     >
-      <DialogContent>
-        <form noValidate onSubmit={(event) => void onSubmit(event)}>
-          <FieldGroup>
-            <DialogHeader>
-              <DialogTitle>{text.title}</DialogTitle>
-              <DialogDescription>{text.description(fromName, toName)}</DialogDescription>
-            </DialogHeader>
-            <p className="text-sm text-muted-foreground">{text.notice}</p>
-            <TextField
-              control={form.control}
-              name="amount"
-              label={text.amount(payment.currency)}
-              autoComplete="off"
-            />
-            <DateField control={form.control} name="occurred_on" label={text.date} />
-            <FormError message={errors.root?.server?.message} />
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={isSubmitting}>
-                  {common.cancel}
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? common.saving : text.submit}
-              </Button>
-            </DialogFooter>
-          </FieldGroup>
-        </form>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{isRecorded ? text.addTitle : text.title}</DialogTitle>
+          <DialogDescription>
+            {text.description(fromName, toName)}
+            {isRecorded ? ` ${formatMoney(payment.amountMinor, payment.currency)}` : null}
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">{isRecorded ? addNotice : recordNotice}</p>
+        {renderContent()}
       </DialogContent>
     </Dialog>
   )

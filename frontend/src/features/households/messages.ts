@@ -55,8 +55,26 @@ const en = {
   settle: {
     title: 'Settle up',
     description: (from: string, to: string) => `${from} paid ${to}.`,
-    notice:
-      'This only records money that has already been handed over. Nothing moves in your accounts.',
+    payingNotice:
+      'This takes the money out of your account as an expense. Their account does not change until they add the payment to it.',
+    receivingNotice:
+      'This puts the money in your account. It does not count as income. Their account does not change until they add the payment to it.',
+    addTitle: 'Add to my account',
+    addPayingNotice:
+      'This takes the money out of your account as an expense. The debt between you stays as it is.',
+    addReceivingNotice:
+      'This puts the money in your account. It does not count as income. The debt between you stays as it is.',
+    paidFrom: 'Paid from',
+    receivedIn: 'Received in',
+    category: 'Category',
+    chooseAccount: 'Choose an account',
+    chooseCategory: 'Choose a category',
+    noAccount: (currency: string) =>
+      `You have no account in ${currency}. Add one first. For cash, add a cash account.`,
+    goToAccounts: 'Go to accounts',
+    optionsFailed: 'Could not load your accounts.',
+    addSubmit: 'Add to account',
+    addedToast: 'Added to your account.',
     amount: (currency: string) => `Amount in ${currency}`,
     date: 'Date',
     amountError: 'Enter an amount above zero.',
@@ -70,11 +88,15 @@ const en = {
     empty: 'No payments recorded yet.',
     listLabel: 'Payments',
     row: (from: string, to: string) => `Paid by ${from}, received by ${to}`,
+    inMyAccount: 'In your account',
+    addToAccount: 'Add to my account',
+    addLabel: (summary: string) => `Add to my account: ${summary}`,
     deleteLabel: (summary: string) => `Delete payment: ${summary}`,
     remove: {
       title: 'Delete this payment?',
       description: (from: string, to: string, amount: string) =>
-        `${from} paid ${to} ${amount}. If you delete it, the balances go back to what they were before it. Nothing moves in any account.`,
+        `${from} paid ${to} ${amount}. If you delete it, the balances go back to what they were before it.`,
+      inAccount: 'It is also deleted from your account.',
     },
     deletedToast: 'Payment deleted.',
   },
@@ -141,10 +163,16 @@ const en = {
     INVITE_NOT_FOUND: 'This invite link is not valid. It may have expired or been used already.',
     SHARED_EXPENSE_NOT_FOUND: 'This shared expense no longer exists.',
     SETTLEMENT_NOT_FOUND: 'This payment no longer exists.',
-    INVALID_SETTLEMENT: 'This payment can’t be recorded. Check the amount and the people.',
+    INVALID_SETTLEMENT:
+      'This payment can’t be recorded. Check the amount, the account and the category.',
     SETTLEMENT_FORBIDDEN:
       'Only the people in the payment can record it, and only who recorded it can delete it.',
     SETTLEMENT_LOCKED: 'This payment involves someone who has left, so it can’t be deleted.',
+    SETTLEMENT_IN_ACCOUNT:
+      'The other person has this payment in their account. They have to delete it from their transactions first.',
+    SETTLEMENT_ALREADY_ADDED: 'This payment is already in your account.',
+    SETTLEMENT_MISMATCH:
+      'This belongs to a household payment, so its amount and currency can’t change. Delete the payment in the household and record it again.',
     HOUSEHOLD_FULL: 'This household is full: it can have at most 20 people.',
     ALREADY_MEMBER: 'You are already in this household.',
     TOO_MANY_HOUSEHOLDS: 'You are in the most households you can be in (20).',
@@ -207,8 +235,24 @@ const tr: Translation<typeof en> = {
   settle: {
     title: 'Hesaplaş',
     description: (from, to) => `Ödeyen: ${from}, alan: ${to}.`,
-    notice:
-      'Burada yalnızca elden ele geçmiş parayı kaydedersin. Hesaplarında hiçbir şey değişmez.',
+    payingNotice:
+      'Para hesabından gider olarak düşer. Karşı tarafın hesabı, ödemeyi kendisi ekleyene kadar değişmez.',
+    receivingNotice:
+      'Para hesabına girer ama gelir sayılmaz. Karşı tarafın hesabı, ödemeyi kendisi ekleyene kadar değişmez.',
+    addTitle: 'Hesabıma ekle',
+    addPayingNotice: 'Para hesabından gider olarak düşer. Aranızdaki borç değişmez.',
+    addReceivingNotice: 'Para hesabına girer ama gelir sayılmaz. Aranızdaki borç değişmez.',
+    paidFrom: 'Paranın çıktığı hesap',
+    receivedIn: 'Paranın girdiği hesap',
+    category: 'Kategori',
+    chooseAccount: 'Hesap seç',
+    chooseCategory: 'Kategori seç',
+    noAccount: (currency) =>
+      `${currency} hesabın yok. Önce bir tane ekle. Nakit için nakit hesabı ekleyebilirsin.`,
+    goToAccounts: 'Hesaplara git',
+    optionsFailed: 'Hesapların yüklenemedi.',
+    addSubmit: 'Hesaba ekle',
+    addedToast: 'Hesabına eklendi.',
     amount: (currency) => `Tutar (${currency})`,
     date: 'Tarih',
     amountError: 'Sıfırdan büyük bir tutar gir.',
@@ -222,11 +266,15 @@ const tr: Translation<typeof en> = {
     empty: 'Henüz kayıtlı ödeme yok.',
     listLabel: 'Ödemeler',
     row: (from, to) => `Ödeyen: ${from}, alan: ${to}`,
+    inMyAccount: 'Hesabında',
+    addToAccount: 'Hesabıma ekle',
+    addLabel: (summary) => `Hesabıma ekle: ${summary}`,
     deleteLabel: (summary) => `Ödemeyi sil: ${summary}`,
     remove: {
       title: 'Bu ödeme silinsin mi?',
       description: (from, to, amount) =>
-        `Ödeyen: ${from}, alan: ${to}, tutar: ${amount}. Silersen bakiyeler bu ödemeden önceki haline döner. Hiçbir hesapta bir şey değişmez.`,
+        `Ödeyen: ${from}, alan: ${to}, tutar: ${amount}. Silersen bakiyeler bu ödemeden önceki haline döner.`,
+      inAccount: 'Hesabındaki kaydı da silinir.',
     },
     deletedToast: 'Ödeme silindi.',
   },
@@ -293,10 +341,15 @@ const tr: Translation<typeof en> = {
       'Bu davet bağlantısı geçerli değil. Süresi dolmuş ya da kullanılmış olabilir.',
     SHARED_EXPENSE_NOT_FOUND: 'Bu paylaşılan harcama artık yok.',
     SETTLEMENT_NOT_FOUND: 'Bu ödeme artık yok.',
-    INVALID_SETTLEMENT: 'Bu ödeme kaydedilemedi. Tutarı ve kişileri kontrol et.',
+    INVALID_SETTLEMENT: 'Bu ödeme kaydedilemedi. Tutarı, hesabı ve kategoriyi kontrol et.',
     SETTLEMENT_FORBIDDEN:
       'Ödemeyi yalnızca ödemedeki kişiler kaydedebilir, yalnızca kaydeden silebilir.',
     SETTLEMENT_LOCKED: 'Bu ödemede evden ayrılmış biri var, bu yüzden silinemez.',
+    SETTLEMENT_IN_ACCOUNT:
+      'Karşı taraf bu ödemeyi hesabına eklemiş. Önce kendi işlemlerinden silmesi gerekiyor.',
+    SETTLEMENT_ALREADY_ADDED: 'Bu ödeme zaten hesabında.',
+    SETTLEMENT_MISMATCH:
+      'Bu kayıt bir ev ödemesine ait, bu yüzden tutarı ve para birimi değişemez. Evdeki ödemeyi silip yeniden kaydet.',
     HOUSEHOLD_FULL: 'Bu ev dolu: en fazla 20 kişi olabilir.',
     ALREADY_MEMBER: 'Zaten bu evdesin.',
     TOO_MANY_HOUSEHOLDS: 'Olabileceğin en fazla sayıda evdesin (20).',

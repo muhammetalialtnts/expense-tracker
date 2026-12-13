@@ -51,7 +51,7 @@ export function useTransactions(filters: TransactionFilters) {
  * Transactions change balances, budget spending and recurring payments' `last_payment`, and a
  * split one also changes its household's expenses and balances.
  */
-function useInvalidateMoney() {
+export function useInvalidateMoney() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([

@@ -177,9 +177,12 @@ async def update_transaction(
     else:
         if "to_account_id" in sent:
             raise InvalidTransactionError("Only transfers have a to_account_id")
+        if entry.type is EntryType.REPAYMENT and "category_id" in sent:
+            raise InvalidTransactionError("A repayment has no category")
         await _update_single(session, user, entry, data, shared)
         # A split with a household follows the change, or refuses it (409).
         await transaction_sync.sync_split(session, entry)
+        await transaction_sync.check_settlement(session, entry)
 
     await session.flush()
     # `updated_at` is set by the database, so reload the row rather than leave it expired.

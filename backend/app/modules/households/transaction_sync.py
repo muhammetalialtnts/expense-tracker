@@ -12,7 +12,11 @@ from app.domain import splitting
 from app.models import SplitMode, Transaction, User
 from app.modules.households import expense_repository as expenses
 from app.modules.households import repository
-from app.modules.households.errors import SplitAmountMismatchError, SplitCurrencyMismatchError
+from app.modules.households.errors import (
+    SettlementMismatchError,
+    SplitAmountMismatchError,
+    SplitCurrencyMismatchError,
+)
 
 
 async def lock_transaction(session: AsyncSession, user: User, transaction_id: uuid.UUID) -> None:
@@ -61,3 +65,13 @@ async def remove_split(session: AsyncSession, entry: Transaction) -> None:
     split = await expenses.get_for_transaction(session, entry.id)
     if split is not None:
         await expenses.delete_expense(session, split)
+
+
+async def check_settlement(session: AsyncSession, entry: Transaction) -> None:
+    """After a transaction's fields were changed: one made from a settlement keeps its amount and
+    currency (409 otherwise), or the account and the household would tell two stories."""
+    settlement = await expenses.get_settlement_of_transaction(session, entry.id)
+    if settlement is not None and (
+        (entry.amount_minor, entry.currency) != (settlement.amount_minor, settlement.currency)
+    ):
+        raise SettlementMismatchError

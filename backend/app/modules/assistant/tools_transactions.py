@@ -49,7 +49,10 @@ _SORTS = {
 class FindTransactionsArguments(ToolArguments):
     date_from: date | None = Field(default=None, description="First day, inclusive.")
     date_to: date | None = Field(default=None, description="Last day, inclusive.")
-    type: TransactionType | None = Field(default=None, description="expense, income or transfer.")
+    type: TransactionType | None = Field(
+        default=None,
+        description="expense, income, transfer, or repayment (money paid back in a household).",
+    )
     category: str | None = Field(
         default=None, description="A category name; its subcategories are included."
     )

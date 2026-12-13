@@ -107,6 +107,7 @@ export function BalancesSection({ household, today }: BalancesSectionProps) {
         <SettleDialog
           householdId={household.id}
           payment={payment}
+          isPaying={payment.fromId === household.my_member_id}
           fromName={nameOf(payment.fromId)}
           toName={nameOf(payment.toId)}
           today={today}

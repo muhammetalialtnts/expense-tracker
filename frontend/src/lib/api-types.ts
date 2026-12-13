@@ -1122,10 +1122,31 @@ export interface paths {
         put?: never;
         /**
          * Record Settlement
-         * @description Record money one member handed to another. You must be one of the two. No transaction is
-         *     created and no account changes.
+         * @description Record money one member handed to another. You must be one of the two, and say which account
+         *     of yours it left or arrived in: it becomes a transaction there. The other person's accounts
+         *     don't change until they add it themselves.
          */
         post: operations["record_settlement_api_v1_households__household_id__settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/households/{household_id}/settlements/{settlement_id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Settlement To Account
+         * @description Put a payment you are part of into one of your accounts, if it isn't in one yet.
+         */
+        post: operations["add_settlement_to_account_api_v1_households__household_id__settlements__settlement_id__account_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,7 +1165,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Settlement
-         * @description Only the person who recorded it, and only while both people are still in the household.
+         * @description Only the person who recorded it, and only while both people are still in the household. Its
+         *     transaction in your account is deleted too. `409` while the other person has it in theirs.
          */
         delete: operations["delete_settlement_api_v1_households__household_id__settlements__settlement_id__delete"];
         options?: never;
@@ -2751,10 +2773,31 @@ export interface components {
             plans: components["schemas"]["PlanRead"][];
         };
         /**
+         * SettlementAccount
+         * @description Where the money left or arrived, for the signed-in user. The account has the payment's
+         *     currency. Who paid also gives an expense category; who received doesn't (it is no income).
+         */
+        SettlementAccount: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Category Id */
+            category_id?: string | null;
+        };
+        /**
          * SettlementCreate
          * @description `occurred_on` defaults to today in your time zone.
          */
         SettlementCreate: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Category Id */
+            category_id?: string | null;
             /**
              * From Member Id
              * Format: uuid
@@ -2813,6 +2856,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Is In My Account
+             * @description You have it in one of your accounts
+             */
+            is_in_my_account: boolean;
+            /**
+             * Can Add To Account
+             * @description You are one of the two people and don't have it in an account yet
+             */
+            can_add_to_account: boolean;
         };
         /** ShareRead */
         ShareRead: {
@@ -3250,7 +3303,7 @@ export interface components {
          * TransactionType
          * @enum {string}
          */
-        TransactionType: "expense" | "income" | "transfer";
+        TransactionType: "expense" | "income" | "transfer" | "repayment";
         /**
          * TransactionUpdate
          * @description Only the fields sent are changed; `payee` and `note` may be cleared with `null`.
@@ -7452,6 +7505,69 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_settlement_to_account_api_v1_households__household_id__settlements__settlement_id__account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+                settlement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlementAccount"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

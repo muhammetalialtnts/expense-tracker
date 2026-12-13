@@ -19,10 +19,16 @@ export interface TransactionFilters {
   page: number
 }
 
-export const TRANSACTION_TYPES = [
+/** The types a person can add. Repayments are made from a household payment instead. */
+export const NEW_TRANSACTION_TYPES = [
   'expense',
   'income',
   'transfer',
+] as const satisfies readonly TransactionType[]
+
+export const TRANSACTION_TYPES = [
+  ...NEW_TRANSACTION_TYPES,
+  'repayment',
 ] as const satisfies readonly TransactionType[]
 
 export const DEFAULT_SORT: TransactionSort = '-occurred_on'
