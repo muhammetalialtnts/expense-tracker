@@ -262,7 +262,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-063a
   - The limit holds even though Vercel runs several short-lived copies of the API.
 
-- [ ] **T-063e Setup guide for the online version**
+- [x] **T-063e Setup guide for the online version**
   - Depends on: T-063b, T-063c, T-063d
   - Click-by-click steps for Supabase and Vercel, the settings to enter, and how to check that it works.
 
