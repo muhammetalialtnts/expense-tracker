@@ -19,6 +19,8 @@ function makeNotification(id: string, overrides: Partial<Notification>): Notific
     id,
     kind: 'payment_due',
     budget_id: null,
+    household_id: null,
+    actor_name: null,
     recurring_payment_id: 'payment',
     subject: 'Netflix',
     amount_minor: 38_999,
@@ -121,6 +123,43 @@ describe('notification bell', () => {
     expect(items[1]).toHaveTextContent('Payment due: Netflix')
     expect(items[2]).toHaveTextContent('Your subscriptions in November 2026')
     expect(items[2]).not.toHaveTextContent('Unread')
+  })
+
+  it('tells what others did in a household', async () => {
+    const news = (id: string, overrides: Partial<Notification>) =>
+      makeNotification(id, {
+        recurring_payment_id: null,
+        household_id: 'flat',
+        actor_name: 'Kerem',
+        subject: 'Our flat',
+        amount_minor: 25_000,
+        ...overrides,
+      })
+    mockNotifications([
+      news('received', { kind: 'household_payment_received' }),
+      news('sent', { kind: 'household_payment_sent' }),
+      news('shared', {
+        kind: 'household_expense_shared',
+        subject: 'Groceries',
+        limit_minor: 50_000,
+      }),
+      news('joined', { kind: 'household_member_joined', amount_minor: null, currency: null }),
+    ])
+    const { user, box } = await openBell('Notifications, 4 unread')
+
+    const items = await within(box).findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Kerem paid you TRY 250.00')
+    expect(items[1]).toHaveTextContent('Kerem says you paid them TRY 250.00')
+    expect(items[2]).toHaveTextContent('Kerem split an expense with you: Groceries')
+    expect(items[2]).toHaveTextContent('Your share is TRY 250.00 of TRY 500.00')
+    expect(items[3]).toHaveTextContent('Kerem joined your household')
+    expect(items[3]).toHaveTextContent('in Our flat')
+
+    await user.click(within(box).getByRole('link', { name: /Kerem paid you/ }))
+    expect(await screen.findByRole('link', { name: 'Go to the household' })).toHaveAttribute(
+      'href',
+      '/households/flat',
+    )
   })
 
   it('has no number and no "mark all" button when everything is read', async () => {

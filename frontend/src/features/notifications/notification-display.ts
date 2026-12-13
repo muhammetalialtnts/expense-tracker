@@ -2,10 +2,13 @@ import {
   CalendarClock,
   ChartPie,
   CircleCheck,
+  HandCoins,
   type LucideIcon,
   PiggyBank,
   RefreshCw,
   Tag,
+  UserPlus,
+  Users,
 } from 'lucide-react'
 
 import { formatMonth, MONTH_PARAM, monthOfDate } from '@/features/budgets/budget-month'
@@ -26,6 +29,10 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   subscription_summary: ChartPie,
   subscription_renewal: RefreshCw,
   price_changed: Tag,
+  household_payment_received: HandCoins,
+  household_payment_sent: HandCoins,
+  household_expense_shared: Users,
+  household_member_joined: UserPlus,
 }
 
 export function notificationPath(id: string): string {
@@ -42,12 +49,17 @@ export function describeNotification(
   notification: Notification,
   { titles, bodies }: NotificationMessages,
 ): NotificationText {
-  const { kind, currency, amount_minor: amountMinor } = notification
+  const { kind } = notification
+  // Only someone joining a household has no amount, and its text doesn't use one.
+  const amountMinor = notification.amount_minor ?? 0
+  const money = (minor: number) =>
+    notification.currency ? formatMoney(minor, notification.currency) : ''
   const subject = notification.subject ?? ''
-  const amount = formatMoney(amountMinor, currency)
-  // Budgets have a limit; a price change has the new price in its place.
+  const person = notification.actor_name ?? ''
+  const amount = money(amountMinor)
+  // Budgets have a limit; a price change has the new price in its place, a shared expense its total.
   const limitMinor = notification.limit_minor ?? amountMinor
-  const limit = formatMoney(limitMinor, currency)
+  const limit = money(limitMinor)
   const month = formatMonth(monthOfDate(notification.event_date))
   const date = formatIsoDate(notification.event_date)
 
@@ -57,7 +69,7 @@ export function describeNotification(
     case 'budget_limit_reached':
       return { title: titles[kind](subject), body: bodies[kind](limit, month) }
     case 'budget_exceeded': {
-      const over = formatMoney(amountMinor - limitMinor, currency)
+      const over = money(amountMinor - limitMinor)
       return { title: titles[kind](subject), body: bodies[kind](amount, limit, month, over) }
     }
     case 'payment_due':
@@ -69,6 +81,13 @@ export function describeNotification(
       return { title: titles[kind](month), body: bodies[kind](amount, month) }
     case 'subscription_renewal':
       return { title: titles[kind](subject), body: bodies[kind](subject, amount, date) }
+    case 'household_payment_received':
+    case 'household_payment_sent':
+      return { title: titles[kind](person, amount), body: bodies[kind](date) }
+    case 'household_expense_shared':
+      return { title: titles[kind](person, subject), body: bodies[kind](amount, limit, date) }
+    case 'household_member_joined':
+      return { title: titles[kind](person), body: bodies[kind](subject) }
   }
 }
 
@@ -82,7 +101,8 @@ export function notificationLink(
   notification: Notification,
   { links }: NotificationMessages,
 ): NotificationLink | null {
-  const { kind } = notification
+  const { kind, household_id: householdId } = notification
+  if (householdId) return { to: `/households/${householdId}`, label: links.household }
   const isAboutExistingSubscription =
     (kind === 'subscription_renewal' || kind === 'price_changed') &&
     notification.recurring_payment_id !== null

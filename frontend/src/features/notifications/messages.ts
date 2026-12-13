@@ -9,7 +9,7 @@ const en = {
   unread: 'Unread',
   loading: 'Loading notifications',
   loadFailed: 'Could not load your notifications.',
-  empty: 'No notifications yet. Budget limits and due payments will show up here.',
+  empty: 'No notifications yet. Budget limits, due payments and household news will show up here.',
   showOlder: 'Show older',
   titles: {
     budget_almost_used: (category: string) => `Budget almost used: ${category}`,
@@ -20,6 +20,12 @@ const en = {
     subscription_summary: (month: string) => `Your subscriptions in ${month}`,
     subscription_renewal: (name: string) => `Renews soon: ${name}`,
     price_changed: (name: string) => `Check the price: ${name}`,
+    household_payment_received: (person: string, amount: string) => `${person} paid you ${amount}`,
+    household_payment_sent: (person: string, amount: string) =>
+      `${person} says you paid them ${amount}`,
+    household_expense_shared: (person: string, description: string) =>
+      `${person} split an expense with you: ${description}`,
+    household_member_joined: (person: string) => `${person} joined your household`,
   },
   bodies: {
     budget_almost_used: (spent: string, limit: string, month: string) =>
@@ -38,11 +44,20 @@ const en = {
       `${name} renews on ${date} and costs ${amount}.`,
     price_changed: (current: string, price: string) =>
       `The listed price is ${price}, but you pay ${current}. Payments you already made stay as they are.`,
+    household_payment_received: (date: string) =>
+      `The payment is dated ${date}. Add it to one of your accounts to update your balance.`,
+    household_payment_sent: (date: string) =>
+      `The payment is dated ${date}. If it is right, add it to the account you paid from.`,
+    household_expense_shared: (share: string, total: string, date: string) =>
+      `Your share is ${share} of ${total}, dated ${date}.`,
+    household_member_joined: (household: string) =>
+      `You can now split expenses with them in ${household}.`,
   },
   links: {
     budget: 'Go to the budget',
     recurring: 'Go to recurring payments',
     subscriptions: 'Go to subscriptions',
+    household: 'Go to the household',
   },
   price: {
     update: (price: string) => `Update to ${price}`,
@@ -71,7 +86,8 @@ const tr: Translation<typeof en> = {
   unread: 'Okunmadı',
   loading: 'Bildirimler yükleniyor',
   loadFailed: 'Bildirimlerin yüklenemedi.',
-  empty: 'Henüz bildirim yok. Bütçe sınırların ve günü gelen ödemeler burada görünecek.',
+  empty:
+    'Henüz bildirim yok. Bütçe sınırların, günü gelen ödemeler ve evle ilgili haberler burada görünecek.',
   showOlder: 'Daha eskileri göster',
   titles: {
     budget_almost_used: (category) => `Bütçe dolmak üzere: ${category}`,
@@ -82,6 +98,11 @@ const tr: Translation<typeof en> = {
     subscription_summary: (month) => `Abonelik özetin: ${month}`,
     subscription_renewal: (name) => `Abonelik yenileniyor: ${name}`,
     price_changed: (name) => `Fiyatı kontrol et: ${name}`,
+    household_payment_received: (person, amount) => `${person} sana ödeme yaptı: ${amount}`,
+    household_payment_sent: (person, amount) => `${person}, ödeme yaptığını kaydetti: ${amount}`,
+    household_expense_shared: (person, description) =>
+      `${person} seninle bir masrafı böldü: ${description}`,
+    household_member_joined: (person) => `${person} evine katıldı`,
   },
   bodies: {
     budget_almost_used: (spent, limit, month) =>
@@ -100,11 +121,20 @@ const tr: Translation<typeof en> = {
       `Abonelik: ${name}. Yenilenme tarihi: ${date}. Tutar: ${amount}.`,
     price_changed: (current, price) =>
       `Listelenen fiyat ${price}, sen ise ${current} ödüyorsun. Daha önce yaptığın ödemeler olduğu gibi kalır.`,
+    household_payment_received: (date) =>
+      `Ödeme tarihi: ${date}. Bakiyenin güncellenmesi için ödemeyi hesabına ekle.`,
+    household_payment_sent: (date) =>
+      `Ödeme tarihi: ${date}. Doğruysa parayı çıkardığın hesaba ekle.`,
+    household_expense_shared: (share, total, date) =>
+      `Payın: ${share}, toplam: ${total}, tarih: ${date}.`,
+    household_member_joined: (household) =>
+      `Artık masraflarınızı bölebilirsiniz. Ev: ${household}.`,
   },
   links: {
     budget: 'Bütçeye git',
     recurring: 'Düzenli ödemelere git',
     subscriptions: 'Aboneliklere git',
+    household: 'Eve git',
   },
   price: {
     update: (price) => `${price} olarak güncelle`,

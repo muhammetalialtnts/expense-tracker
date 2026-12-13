@@ -40,6 +40,8 @@ const priceChanged: Notification = {
   id: 'price',
   kind: 'price_changed',
   budget_id: null,
+  household_id: null,
+  actor_name: null,
   recurring_payment_id: PAYMENT_ID,
   subject: 'Netflix',
   amount_minor: 25_999,
