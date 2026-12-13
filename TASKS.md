@@ -501,6 +501,14 @@ every task of this phase:
   - Depends on: T-094, T-096
   - Find transactions, receipts and help by meaning: "Where is the receipt for the headphones?". Turning
     AI off deletes the search index.
+- [x] **T-099 Settle up from an account**
+  - Depends on: T-089, T-090
+  - "Settle up" recorded a payment without touching any account. Now whoever records it picks the account
+    the money left or arrived in. The payer gets an expense, the receiver gets money paid back, which is
+    not income. The other person adds it to their own account with one button.
+  - Decisions: an account in the debt's currency is required. Nobody changes someone else's account, so a
+    payment can only be deleted after the other person has removed it from theirs. Older payments stay as
+    they are and get the same button.
 
 ---
 
