@@ -155,7 +155,7 @@ describe('fill in from receipt', () => {
       receiptFile(),
     )
 
-    expect(await within(dialog).findByText(/The receipt is in TRY/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/The amount is in TRY/)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Amount (EUR)')).toHaveValue('')
     expect(within(dialog).getByLabelText('Payee (optional)')).toHaveValue('Migros')
   })

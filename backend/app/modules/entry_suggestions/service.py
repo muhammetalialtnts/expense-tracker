@@ -1,5 +1,5 @@
-"""Suggestions for the transaction form from a receipt. Nothing is saved except the reading of the
-receipt, which only makes reading the same picture again free."""
+"""Suggestions for the transaction form from a receipt or a sentence. Nothing is saved except the
+reading of a receipt, which only makes reading the same picture again free."""
 
 import hashlib
 import json
@@ -27,7 +27,7 @@ from app.modules.ai.access import AiAccess
 from app.modules.ai.client import InlineFile, UserMessage
 from app.modules.ai.errors import AiFailedError
 from app.modules.entry_suggestions import prompts, repository
-from app.modules.entry_suggestions.errors import NotAReceiptError
+from app.modules.entry_suggestions.errors import NotAnEntryError, NotAReceiptError
 from app.modules.entry_suggestions.schemas import EntrySuggestionRead
 from app.modules.receipts.service import check_receipt_file
 
@@ -184,4 +184,36 @@ async def suggest_from_receipt(
         text=answer.text[:RECEIPT_TEXT_MAX_LENGTH],
         suggestion={**raw, "is_receipt": True},
     )
+    return _to_read(answer, context)
+
+
+async def suggest_from_text(
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    access: AiAccess,
+    *,
+    text: str,
+    language: Language,
+) -> EntrySuggestionRead:
+    context = await _load_context(session, user, clock)
+    client = await access.begin()
+    instructions = prompts.text_instructions(
+        language,
+        prompts.describe_context(
+            today=context.today,
+            default_currency=context.default_currency,
+            categories=context.categories,
+            account_lines=context.account_lines,
+            kinds=list(SuggestedType),
+        ),
+    )
+    reply = await client.generate(
+        instructions=instructions,
+        messages=[UserMessage(text)],
+        response_schema=prompts.TEXT_ANSWER_SCHEMA,
+    )
+    answer, _ = _parse_reply(reply.text)
+    if not answer.is_entry:
+        raise NotAnEntryError
     return _to_read(answer, context)

@@ -14,8 +14,11 @@ import {
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAccounts } from '@/features/accounts/api'
+import { useIsAiOn } from '@/features/ai/api'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useCategories } from '@/features/categories/api'
+import { QuickEntry } from '@/features/entry-suggestions/components/quick-entry'
+import type { Prefill } from '@/features/entry-suggestions/prefill'
 import { useTags } from '@/features/tags/api'
 import { ManageTagsDialog } from '@/features/tags/components/manage-tags-dialog'
 import { todayInTimeZone } from '@/lib/dates'
@@ -44,7 +47,7 @@ const INCLUDE_ARCHIVED = true
 
 type DialogState =
   | { mode: 'closed' }
-  | { mode: 'create' }
+  | { mode: 'create'; prefill?: Prefill }
   | { mode: 'edit'; transaction: Transaction }
   | { mode: 'delete'; transaction: Transaction }
   | { mode: 'tags' }
@@ -61,6 +64,7 @@ export function TransactionsPage() {
   const categories = useCategories()
   // Tags only feed the filter, so a failure to load them does not block the list.
   const tags = useTags()
+  const isAiOn = useIsAiOn()
   const [dialog, setDialog] = useState<DialogState>(CLOSED)
 
   const applyFilters = useCallback(
@@ -199,6 +203,17 @@ export function TransactionsPage() {
         </div>
       </div>
 
+      {isAiOn && !isLoading && hasActiveAccount ? (
+        <QuickEntry
+          accounts={accountList}
+          categories={categoryList}
+          today={today}
+          onFilled={(prefill) => {
+            setDialog({ mode: 'create', prefill })
+          }}
+        />
+      ) : null}
+
       <FilterBar
         filters={filters}
         accounts={accountList}
@@ -219,6 +234,7 @@ export function TransactionsPage() {
           accounts={accountList}
           categories={categoryList}
           today={today}
+          prefill={dialog.mode === 'create' ? dialog.prefill : null}
           onOpenChange={closeDialog}
         />
       ) : null}

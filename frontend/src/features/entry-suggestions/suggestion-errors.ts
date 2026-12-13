@@ -7,6 +7,7 @@ export function suggestionErrorText(error: unknown, messages: Messages): string 
   const { errors } = messages.entrySuggestions
   if (error instanceof ApiError) {
     if (error.code === 'NOT_A_RECEIPT') return errors.notAReceipt
+    if (error.code === 'NOT_AN_ENTRY') return errors.notAnEntry
     const receiptErrors: Record<string, string | undefined> = messages.receipts.errors
     const receiptText = receiptErrors[error.code]
     if (receiptText) return receiptText

@@ -470,7 +470,7 @@ every task of this phase:
     dependency). The currency comes from the chosen account: when the receipt's differs, the amount is
     left empty and the form says why. The reading (text and the model's JSON, not the file) is kept per
     picture hash, so reading it again costs no use and T-098 can search the text.
-- [ ] **T-097 Quick entry**
+- [x] **T-097 Quick entry**
   - Depends on: T-093
   - A sentence such as "450 market dün" fills in the transaction form. The user checks and saves.
 - [ ] **T-098 Search by meaning (RAG)**
