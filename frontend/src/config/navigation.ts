@@ -5,6 +5,7 @@ import {
   House,
   LayoutDashboard,
   type LucideIcon,
+  MessageSquare,
   PiggyBank,
   Repeat,
   Settings,
@@ -22,6 +23,8 @@ export interface NavItem {
   page: NavPage
   path: string
   icon: LucideIcon
+  /** Shown in the sidebar only while AI features are on. */
+  requiresAi?: boolean
 }
 
 export type NavGroupLabel = keyof Messages['shell']['navGroups']
@@ -40,6 +43,7 @@ export const navGroups: readonly NavGroup[] = [
       { page: 'dashboard', path: '/', icon: LayoutDashboard },
       { page: 'subscriptions', path: '/subscriptions', icon: CreditCard },
       { page: 'reports', path: '/reports', icon: ChartColumn },
+      { page: 'assistant', path: '/assistant', icon: MessageSquare, requiresAi: true },
     ],
   },
   {

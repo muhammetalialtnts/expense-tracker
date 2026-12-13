@@ -1242,6 +1242,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Assistant
+         * @description Answers a question about the user's money. The conversation is kept in the browser and sent
+         *     along; the server stores none of it. Counts as one AI use.
+         */
+        post: operations["ask_assistant_api_v1_assistant_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1327,6 +1348,28 @@ export interface components {
         AiStatusUpdate: {
             /** Is Enabled */
             is_enabled: boolean;
+        };
+        /** AssistantAnswer */
+        AssistantAnswer: {
+            /** Answer */
+            answer: string;
+        };
+        /**
+         * AssistantLanguage
+         * @enum {string}
+         */
+        AssistantLanguage: "en" | "tr";
+        /** AssistantMessageCreate */
+        AssistantMessageCreate: {
+            /** @description The language of the answer. */
+            language: components["schemas"]["AssistantLanguage"];
+            /** Question */
+            question: string;
+            /**
+             * History
+             * @description The conversation so far, oldest first. The server keeps nothing: only the newest 10 messages are used.
+             */
+            history?: components["schemas"]["ChatMessage"][];
         };
         /** BalanceHistoryRead */
         BalanceHistoryRead: {
@@ -1620,6 +1663,17 @@ export interface components {
             /** Parent Id */
             parent_id?: string | null;
         };
+        /** ChatMessage */
+        ChatMessage: {
+            role: components["schemas"]["ChatRole"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * ChatRole
+         * @enum {string}
+         */
+        ChatRole: "user" | "assistant";
         /**
          * ConversionRead
          * @description How amounts in other currencies were converted. Converted amounts are approximate.
@@ -7610,6 +7664,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_assistant_api_v1_assistant_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Service Unavailable */

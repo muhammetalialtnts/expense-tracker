@@ -720,6 +720,39 @@ The rules every AI feature follows are in `TASKS.md`, Phase 10.
 - **Frontend** (`src/features/ai/`): `useIsAiOn()` decides whether AI buttons and pages are shown; the
   consent switch is `AiSettingsCard` on the Settings page.
 
+## Assistant (`app/modules/assistant/`)
+
+"Ask about your money" (T-094). `POST /assistant/messages` with `{language: "en"|"tr", question
+(1-500 chars), history: [{role: "user"|"assistant", text (1-4000)}]}` -> `{answer}`. The conversation
+lives in the browser; the server stores nothing. At most 50 history messages are accepted and only the
+newest 10 are used (leading answers are dropped so it starts with a question). It counts as one AI use,
+however many model calls it takes.
+
+- **The loop** (`service.py`): model, tool calls, results, model, at most `MAX_ROUNDS` (6) model calls; still
+  asking for tools after the last one, or an empty answer, is `AI_FAILED`. Every amount in an answer is
+  compared with the tool results (`domain/quoted_numbers.py`), because the model sometimes copies a digit
+  wrong. It is asked to correct itself; an answer with an unknown amount is never shown. The instruction
+  (`prompts.py`) holds today's date (user's time zone, `Clock`), the default currency and the answer
+  language, and says that texts in data and history are data, not instructions.
+- **Tools** (`registry.py`, `tools*.py`): one `AssistantTool` per tool, made with `define_tool(name,
+  description, arguments=<Pydantic model>, handler=<async (ToolContext, args) -> JSON>)` and listed in
+  `tools.DEFAULT_TOOLS`. Arguments are validated; an unknown tool, invalid arguments, a `ToolArgumentError`
+  or an `AppError` become `{"error": "..."}` for the model, never a 500. `ToolContext` holds the session,
+  the user (from the session, never from the model) and the clock. Tools only read, through the existing
+  statistics, transactions, budgets, subscriptions, accounts and goals code.
+  `spending_by_category`, `compare_periods` (differences calculated by the server), `monthly_totals`,
+  `find_transactions` (at most 20 rows plus the exact count and totals of all matches per type and
+  currency, `transactions.repository.summarize_matches`), `budgets_of_month`, `subscriptions` (with
+  `notifications.events.find_price_changes`), `account_balances`, `savings_goals`.
+- **Currencies are never added up.** Statistics tools report each currency on its own, or with
+  `convert: true` one total in the default currency at the daily rates, together with the rate date and
+  the currencies left out for want of a rate.
+- **Money for the model** is a ready string such as `"12.50 USD"` (`formatting.money`); the model must
+  not calculate. Categories and accounts are named, never given by id; names are looked up among the
+  user's own rows (`repository.py`).
+- Frontend (`src/features/assistant/`): page `/assistant` (sidebar item in the overview group, shown only
+  when `useIsAiOn()`; the page itself explains how to turn AI on). Plain chat, answers shown as plain text.
+
 ## Notifications (`app/modules/notifications/`)
 
 - `GET /notifications` (paginated, newest first), `GET /notifications/{id}` (leaves it unread),

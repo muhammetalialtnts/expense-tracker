@@ -1,6 +1,7 @@
 import { chartMessages } from '@/components/charts/messages'
 import { accountsMessages } from '@/features/accounts/messages'
 import { aiMessages } from '@/features/ai/messages'
+import { assistantMessages } from '@/features/assistant/messages'
 import { authMessages } from '@/features/auth/messages'
 import { budgetsMessages } from '@/features/budgets/messages'
 import { categoriesMessages } from '@/features/categories/messages'
@@ -45,6 +46,7 @@ const en = {
   dashboard: dashboardMessages.en,
   reports: reportsMessages.en,
   ai: aiMessages.en,
+  assistant: assistantMessages.en,
 }
 
 /** Every interface text, by area. The English dictionary defines the shape the others follow. */
@@ -72,6 +74,7 @@ const tr: Messages = {
   dashboard: dashboardMessages.tr,
   reports: reportsMessages.tr,
   ai: aiMessages.tr,
+  assistant: assistantMessages.tr,
 }
 
 export const MESSAGES: Record<Language, Messages> = { en, tr }

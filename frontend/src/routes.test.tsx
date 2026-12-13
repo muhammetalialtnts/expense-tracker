@@ -19,7 +19,8 @@ describe('app shell', () => {
     renderApp('/')
 
     const nav = await screen.findByRole('navigation', { name: 'Main' })
-    for (const item of navItems) {
+    // Pages that need AI features show up only once they are on.
+    for (const item of navItems.filter((navItem) => !navItem.requiresAi)) {
       expect(
         within(nav).getByRole('link', { name: MESSAGES.en.shell.nav[item.page] }),
       ).toBeInTheDocument()

@@ -14,6 +14,7 @@ const en = {
     accounts: 'Accounts',
     categories: 'Categories',
     reports: 'Reports',
+    assistant: 'Assistant',
     settings: 'Settings',
   },
   navGroups: {
@@ -59,6 +60,7 @@ const tr: Translation<typeof en> = {
     accounts: 'Hesaplar',
     categories: 'Kategoriler',
     reports: 'Raporlar',
+    assistant: 'Asistan',
     settings: 'Ayarlar',
   },
   navGroups: {

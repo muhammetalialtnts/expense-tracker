@@ -22,6 +22,7 @@ from app.jobs.scheduler import (
 from app.modules.accounts.router import router as accounts_router
 from app.modules.ai.gemini import GeminiClient
 from app.modules.ai.router import router as ai_router
+from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
@@ -143,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(goals_router, prefix=API_V1_PREFIX)
     app.include_router(households_router, prefix=API_V1_PREFIX)
     app.include_router(ai_router, prefix=API_V1_PREFIX)
+    app.include_router(assistant_router, prefix=API_V1_PREFIX)
     return app
 
 

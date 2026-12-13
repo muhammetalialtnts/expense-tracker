@@ -93,6 +93,16 @@ def _views(user_id: uuid.UUID) -> Select[Transaction, uuid.UUID | None]:
     )
 
 
+@dataclass(frozen=True)
+class MatchSummary:
+    """How many transactions of one type and currency matched, and what they add up to."""
+
+    type: EntryType
+    currency: str
+    count: int
+    total_minor: int
+
+
 def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
@@ -157,6 +167,29 @@ async def list_transactions(
     found = rows.all()
     tags = await _tags_by_transaction(session, [entry.id for entry, _ in found])
     return [TransactionView(entry, to_id, tags.get(entry.id, ())) for entry, to_id in found], total
+
+
+async def summarize_matches(
+    session: AsyncSession, user_id: uuid.UUID, filters: TransactionFilters
+) -> list[MatchSummary]:
+    """Count and sum of every transaction the filters match, per type and currency: amounts of
+    different types or currencies are never added together."""
+    total = func.sum(Transaction.amount_minor)
+    query = (
+        _views(user_id)
+        .with_only_columns(
+            Transaction.type,
+            Transaction.currency,
+            func.count(),
+            # SUM(bigint) is numeric in Postgres; amounts are bounded, so bigint is safe.
+            cast(total, BigInteger),
+            maintain_column_froms=True,
+        )
+        .where(*_filter_conditions(filters))
+        .group_by(Transaction.type, Transaction.currency)
+        .order_by(Transaction.type, Transaction.currency)
+    )
+    return [MatchSummary(*row) for row in await session.execute(query)]
 
 
 async def _tags_by_transaction(

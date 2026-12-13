@@ -452,10 +452,12 @@ every task of this phase:
   - Depends on: T-079
   - The Gemini client behind an interface with a fake for tests, the consent switch in Settings, the daily
     limit, and the errors the features share.
-- [ ] **T-094 Ask about your money**
+- [x] **T-094 Ask about your money**
   - Depends on: T-093
   - A chat page: "Why did I spend more this month?". The model gets read-only tools over the existing
     statistics; answers name the period and amounts they are based on.
+  - Decisions (the owner's): the conversation is kept only in the browser while the page is open; the
+    server stores none of it. Read-only tools only; amounts come from the server, never from the model.
 - [ ] **T-095 Monthly summary**
   - Depends on: T-093
   - A few sentences on what changed in a month, written when the user asks for it.

@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { isNavItemActive, navGroups } from '@/config/navigation'
+import { useIsAiOn } from '@/features/ai/api'
 import { ApiStatus } from '@/features/health/components/api-status'
 import { useMessages } from '@/i18n/language-context'
 
@@ -23,6 +24,7 @@ export function AppSidebar() {
   const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
   const { shell } = useMessages()
+  const isAiOn = useIsAiOn()
 
   // On phones the sidebar is a sheet over the page; picking a page should reveal that page.
   function closeMobileSheet() {
@@ -41,12 +43,13 @@ export function AppSidebar() {
         <nav aria-label={shell.nav.label} className="flex flex-col gap-2 py-2">
           {navGroups.map((group) => {
             const label = group.label && shell.navGroups[group.label]
+            const items = group.items.filter((item) => isAiOn || !item.requiresAi)
             return (
               <SidebarGroup key={group.id}>
                 {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
                 <SidebarGroupContent>
                   <SidebarMenu aria-label={label} className="gap-1.5">
-                    {group.items.map((item) => (
+                    {items.map((item) => (
                       <SidebarMenuItem key={item.path}>
                         <SidebarMenuButton
                           asChild
