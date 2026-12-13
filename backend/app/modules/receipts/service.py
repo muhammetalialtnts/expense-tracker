@@ -7,6 +7,7 @@ never visible without its file. Deletes work the other way round: the file goes 
 commit (see `cleanup.py`).
 """
 
+import hashlib
 import uuid
 from collections.abc import AsyncIterator
 
@@ -108,6 +109,7 @@ async def add_receipt(
         file_name=clean_file_name(file_name, detected),
         content_type=detected.value,
         size_bytes=len(content),
+        content_sha256=hashlib.sha256(content).hexdigest(),
     )
     await store.save(receipt.id, content)
 

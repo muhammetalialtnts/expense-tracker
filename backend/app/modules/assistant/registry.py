@@ -10,12 +10,12 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
 from app.core.errors import AppError
 from app.models import User
-from app.modules.ai.client import JsonObject, Tool, ToolCall, ToolResult
+from app.modules.ai.client import AiClient, JsonObject, Tool, ToolCall, ToolResult
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,9 @@ class ToolContext:
     session: AsyncSession
     user: User
     clock: Clock
+    #: For the tool that searches by meaning; the other tools ask no AI.
+    ai: AiClient | None = None
+    session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 class ToolArguments(BaseModel):

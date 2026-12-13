@@ -106,6 +106,10 @@ class GeminiClient:
             transport=transport,
         )
 
+    @property
+    def embedding_model(self) -> str:
+        return self._embedding_model
+
     async def aclose(self) -> None:
         await self._http.aclose()
 

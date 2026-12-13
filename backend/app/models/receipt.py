@@ -27,3 +27,5 @@ class Receipt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # The type detected from the file's content, not the one the client claimed.
     content_type: Mapped[str] = mapped_column(String(CONTENT_TYPE_MAX_LENGTH))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
+    # Finds what the AI read from the file. Null for files from before this column, until read.
+    content_sha256: Mapped[str | None] = mapped_column(String(64), index=True)

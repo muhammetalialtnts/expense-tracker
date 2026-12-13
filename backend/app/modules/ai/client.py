@@ -73,6 +73,11 @@ class Tool:
 
 
 class AiClient(Protocol):
+    @property
+    def embedding_model(self) -> str:
+        """Which model `embed` uses. Vectors of different models can't be compared."""
+        ...
+
     async def generate(
         self,
         *,

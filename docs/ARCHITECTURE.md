@@ -94,13 +94,14 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | Table                | Key columns                                                                                   |
 |----------------------|-----------------------------------------------------------------------------------------------|
 | `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone, setup_completed_at (nullable; null ⇒ first-time setup still to do), ai_enabled_at (nullable; null ⇒ AI features off) |
+| `search_documents`   | transaction_id (primary key, cascade), user_id (cascade), content_hash, model, embedding (packed 32-bit floats) |
 | `monthly_summaries`  | user_id (cascade), month (first day; checked), language (`en`/`tr`), text; unique (user_id, month, language) |
 | `ai_usage`           | primary key (user_id, day); requests (>0): how often the user used an AI feature that day |
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
-| `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0). The bytes are a file named after the row's id |
+| `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0), content_sha256 (null for files from before T-098 until they are read). The bytes are a file named after the row's id |
 | `receipt_readings`   | user_id (FK `ON DELETE CASCADE`), content_sha256 (of the picture's bytes; unique with user_id), text (the receipt's plain text, ≤4000 chars), suggestion (JSONB, the model's answer without the text). Never the file itself |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
@@ -730,7 +731,7 @@ lives in the browser; the server stores nothing. At most 50 history messages are
 newest 10 are used (leading answers are dropped so it starts with a question). It counts as one AI use,
 however many model calls it takes.
 
-- **The loop** (`service.py`): model, tool calls, results, model, at most `MAX_ROUNDS` (6) model calls; still
+- **The loop** (`service.py`): model, tool calls, results, model, at most `MAX_ROUNDS` (8) model calls; still
   asking for tools after the last one, or an empty answer, is `AI_FAILED`. Every amount in an answer is
   compared with the tool results (`domain/quoted_numbers.py`), because the model sometimes copies a digit
   wrong. It is asked to correct itself; an answer with an unknown amount is never shown. The instruction
@@ -806,6 +807,26 @@ transaction.
   `TransactionFormDialog` (AI on, not for transfers) reads the picked file, shows a busy state while
   saving by hand stays possible, asks the person to check the values and attaches the file once the
   transaction is saved.
+
+## Search by meaning (`app/modules/semantic_search/`)
+
+`POST /semantic-search {query, language}` finds the user's transactions, receipts and help texts from a
+question (RAG). One search is one AI use. Expenses that other household members shared are not searched.
+
+- **Index:** `search_documents` holds one vector per transaction, made from its names, note, tags, amount
+  and the text of its receipts (`document_text()`); the text itself is not stored, only its hash. Every
+  search compares the hashes and embeds what is new or changed, newest first, at most 500 at a time
+  (`is_index_complete`). Nothing else in the app has to keep it fresh.
+- **No pgvector:** it is neither in the local Postgres nor in CI. Vectors are packed 32-bit floats and are
+  compared in Python (`ranking.py`), which is fast enough for one person's transactions.
+- **Two steps:** the nearest 20 by meaning plus up to 10 with the same words make a shortlist, then the
+  model picks what really fits. The scores of good and bad matches lie too close for a fixed limit.
+- **Receipts:** the text comes from `receipt_readings`, found by `receipts.content_sha256`.
+  `POST /semantic-search/receipt-readings` reads up to 5 attached receipts that have no reading yet, each
+  counted as one use, only when the user asks.
+- **Help:** `help_articles.py`, in both languages. Change it when the screens it describes change.
+- The assistant uses the same shortlist through its `search_by_meaning` tool.
+- **Frontend** (`src/features/semantic-search/`): a dialog on the Transactions page.
 
 ## Notifications (`app/modules/notifications/`)
 

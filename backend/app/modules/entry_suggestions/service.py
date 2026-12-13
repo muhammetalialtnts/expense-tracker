@@ -21,6 +21,7 @@ from app.domain.entry_suggestion import (
     build_suggestion,
 )
 from app.domain.localization import Language
+from app.domain.receipts import ReceiptType
 from app.models import CategoryKind, User
 from app.models.receipt_reading import RECEIPT_TEXT_MAX_LENGTH
 from app.modules.ai.access import AiAccess
@@ -151,11 +152,30 @@ async def suggest_from_receipt(
     """Reads a receipt. The same picture read before is answered from the stored reading, without
     asking the model again and without counting a use."""
     media_type = check_receipt_file(content, declared_content_type)
+    return await read_receipt(
+        session, user, clock, access, content=content, media_type=media_type, language=language
+    )
+
+
+async def read_receipt(
+    session: AsyncSession,
+    user: User,
+    clock: Clock,
+    access: AiAccess,
+    *,
+    content: bytes,
+    media_type: ReceiptType,
+    language: Language,
+) -> EntrySuggestionRead:
+    """Like `suggest_from_receipt`, for a file whose type is already known."""
     context = await _load_context(session, user, clock)
     digest = hashlib.sha256(content).hexdigest()
     stored = await repository.get_reading(session, user.id, digest)
     if stored is not None:
-        return _to_read(_parse_answer(stored.suggestion), context)
+        known = _parse_answer(stored.suggestion)
+        if not known.is_receipt:
+            raise NotAReceiptError
+        return _to_read(known, context)
 
     client = await access.begin()
     instructions = prompts.receipt_instructions(

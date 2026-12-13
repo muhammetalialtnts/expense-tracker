@@ -35,6 +35,7 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.receipts.router import router as receipts_router
 from app.modules.receipts.storage import ReceiptStore
 from app.modules.recurring.router import router as recurring_router
+from app.modules.semantic_search.router import router as semantic_search_router
 from app.modules.stats.router import router as stats_router
 from app.modules.subscriptions.router import router as subscriptions_router
 from app.modules.tags.router import router as tags_router
@@ -147,6 +148,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_router, prefix=API_V1_PREFIX)
     app.include_router(assistant_router, prefix=API_V1_PREFIX)
     app.include_router(entry_suggestions_router, prefix=API_V1_PREFIX)
+    app.include_router(semantic_search_router, prefix=API_V1_PREFIX)
     return app
 
 

@@ -10,6 +10,7 @@ from app.modules.ai.errors import AiUnavailableError
 from app.modules.ai.schemas import AiStatusRead
 from app.modules.assistant.summary_repository import delete_summaries
 from app.modules.entry_suggestions.repository import delete_readings
+from app.modules.semantic_search.repository import delete_documents
 
 
 async def get_status(
@@ -42,3 +43,4 @@ async def _forget_ai_data(session: AsyncSession, user: User) -> None:
     """Every feature that stores something made by the AI deletes it here."""
     await delete_summaries(session, user.id)
     await delete_readings(session, user.id)
+    await delete_documents(session, user.id)

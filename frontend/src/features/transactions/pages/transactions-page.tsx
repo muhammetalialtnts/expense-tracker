@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Plus, Tags } from 'lucide-react'
+import { ArrowLeftRight, Plus, Search, Tags } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -19,6 +19,7 @@ import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useCategories } from '@/features/categories/api'
 import { QuickEntry } from '@/features/entry-suggestions/components/quick-entry'
 import type { Prefill } from '@/features/entry-suggestions/prefill'
+import { SemanticSearchDialog } from '@/features/semantic-search/components/semantic-search-dialog'
 import { useTags } from '@/features/tags/api'
 import { ManageTagsDialog } from '@/features/tags/components/manage-tags-dialog'
 import { todayInTimeZone } from '@/lib/dates'
@@ -51,12 +52,13 @@ type DialogState =
   | { mode: 'edit'; transaction: Transaction }
   | { mode: 'delete'; transaction: Transaction }
   | { mode: 'tags' }
+  | { mode: 'search' }
 
 const CLOSED: DialogState = { mode: 'closed' }
 
 export function TransactionsPage() {
   const { user } = useAuth()
-  const { common, tags: tagText, transactions: text } = useMessages()
+  const { common, tags: tagText, transactions: text, semanticSearch: searchText } = useMessages()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseTransactionFilters(searchParams), [searchParams])
   const transactions = useTransactions(filters)
@@ -182,6 +184,18 @@ export function TransactionsPage() {
           <p className="text-muted-foreground">{text.description}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isAiOn ? (
+            <Button
+              variant="outline"
+              disabled={isLoading}
+              onClick={() => {
+                setDialog({ mode: 'search' })
+              }}
+            >
+              <Search aria-hidden />
+              {searchText.button}
+            </Button>
+          ) : null}
           <Button
             variant="outline"
             onClick={() => {
@@ -237,6 +251,9 @@ export function TransactionsPage() {
           prefill={dialog.mode === 'create' ? dialog.prefill : null}
           onOpenChange={closeDialog}
         />
+      ) : null}
+      {dialog.mode === 'search' ? (
+        <SemanticSearchDialog onOpenChange={closeDialog} onOpenTransaction={onEdit} />
       ) : null}
       {dialog.mode === 'tags' ? <ManageTagsDialog onOpenChange={closeDialog} /> : null}
       {dialog.mode === 'delete' ? (

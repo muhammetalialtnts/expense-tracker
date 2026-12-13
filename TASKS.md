@@ -473,7 +473,7 @@ every task of this phase:
 - [x] **T-097 Quick entry**
   - Depends on: T-093
   - A sentence such as "450 market dün" fills in the transaction form. The user checks and saves.
-- [ ] **T-098 Search by meaning (RAG)**
+- [x] **T-098 Search by meaning (RAG)**
   - Depends on: T-094, T-096
   - Find transactions, receipts and help by meaning: "Where is the receipt for the headphones?". Turning
     AI off deletes the search index.
