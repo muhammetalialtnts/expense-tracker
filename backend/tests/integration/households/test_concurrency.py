@@ -1,4 +1,5 @@
-"""Requests that arrive at the same time. These tests really commit to the test database (the
+"""Requests that arrive at the same time, and limits that must survive a refused request (whose own
+transaction rolls back). These tests really commit to the test database (the
 other tests roll back), so each one removes everything it created.
 
 The outcome of a race may legitimately go either way; what must hold is the invariant."""
@@ -6,6 +7,7 @@ The outcome of a race may legitimately go either way; what must hold is the inva
 import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import timedelta
 from http import HTTPStatus
 
 import pytest
@@ -16,7 +18,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import Settings
 from app.main import create_app
-from app.models import Household, User
+from app.models import Household, RateLimitWindow, User
 from tests.conftest import FROZEN_NOW, make_client
 from tests.integration.households.conftest import (
     HOUSEHOLDS,
@@ -41,23 +43,26 @@ class Live:
     ada: AsyncClient
     bob: AsyncClient
     cem: AsyncClient
+    clock: FrozenClock
 
 
 @pytest.fixture
 async def live(settings: Settings, migrated_database: str) -> AsyncIterator[Live]:
     app: FastAPI = create_app(settings)
-    app.state.clock = FrozenClock(FROZEN_NOW)
+    clock = FrozenClock(FROZEN_NOW)
+    app.state.clock = clock
     emails = ["race-ada@example.com", "race-bob@example.com", "race-cem@example.com"]
     clients = [await make_client(app) for _ in emails]
     try:
         for client, email in zip(clients, emails, strict=True):
             await sign_up(client, email, email.split("-")[1].split("@")[0].title())
-        yield Live(*clients)
+        yield Live(*clients, clock)
     finally:
         for client in clients:
             await client.aclose()
         cleanup = create_async_engine(migrated_database)
         async with cleanup.begin() as connection:
+            await connection.execute(delete(RateLimitWindow))
             await connection.execute(delete(Household))
             await connection.execute(delete(User).where(User.email.in_(emails)))
         await cleanup.dispose()
@@ -177,3 +182,38 @@ async def test_settling_while_leaving_never_leaves_a_debt_behind(live: Live) -> 
     bob_row = next(member for member in detail["members"] if member["id"] == bob["my_member_id"])
     owed_by_bob = (await balances(live.ada, created["id"])).get((bob["my_member_id"], "USD"), 0)
     assert bob_row["is_active"] or owed_by_bob == 0
+
+
+async def test_attempts_at_the_same_moment_are_all_counted(live: Live) -> None:
+    responses = await asyncio.gather(
+        *(live.ada.post(f"{INVITES}/preview", json={"token": f"guess-{n}"}) for n in range(12))
+    )
+
+    statuses = [response.status_code for response in responses]
+    assert statuses.count(HTTPStatus.TOO_MANY_REQUESTS) == 2
+
+
+async def test_guessing_tokens_is_rate_limited(live: Live) -> None:
+    statuses = [
+        (await live.ada.post(f"{INVITES}/preview", json={"token": f"guess-{n}"})).status_code
+        for n in range(12)
+    ]
+
+    assert statuses[:10] == [HTTPStatus.NOT_FOUND] * 10
+    assert statuses[10:] == [HTTPStatus.TOO_MANY_REQUESTS] * 2
+
+
+async def test_the_limit_is_per_user_and_resets_with_time(live: Live) -> None:
+    for n in range(10):
+        await live.ada.post(f"{INVITES}/accept", json={"token": f"guess-{n}"})
+
+    assert (
+        await live.ada.post(f"{INVITES}/accept", json={"token": "x"})
+    ).status_code == HTTPStatus.TOO_MANY_REQUESTS
+    assert (
+        await live.cem.post(f"{INVITES}/accept", json={"token": "x"})
+    ).status_code == HTTPStatus.NOT_FOUND
+    live.clock.advance(timedelta(seconds=61))
+    assert (
+        await live.ada.post(f"{INVITES}/accept", json={"token": "x"})
+    ).status_code == HTTPStatus.NOT_FOUND

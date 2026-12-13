@@ -56,7 +56,7 @@ def get_client_ip(request: Request, settings: SettingsDep) -> str:
 ClientIp = Annotated[str, Depends(get_client_ip)]
 
 
-def limit_auth_attempts(request: Request, clock: ClockDep, client_ip: ClientIp) -> None:
+async def limit_auth_attempts(request: Request, clock: ClockDep, client_ip: ClientIp) -> None:
     """Count a login/register attempt for the client's IP; 429 once over the limit."""
     limiter: RateLimiter = request.app.state.auth_rate_limiter
-    limiter.hit(client_ip, clock.now())
+    await limiter.hit(request.app.state.session_factory, client_ip, clock.now())

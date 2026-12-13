@@ -9,6 +9,7 @@ from app.models.exchange_rate import ExchangeRate
 from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.monthly_summary import MonthlySummary
 from app.models.notification import Notification, NotificationKind
+from app.models.rate_limit_window import RateLimitWindow
 from app.models.receipt import Receipt
 from app.models.receipt_reading import ReceiptReading
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
@@ -43,6 +44,7 @@ __all__ = [
     "MonthlySummary",
     "Notification",
     "NotificationKind",
+    "RateLimitWindow",
     "Receipt",
     "ReceiptReading",
     "RecurringPayment",

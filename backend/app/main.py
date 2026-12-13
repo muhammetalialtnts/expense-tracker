@@ -134,12 +134,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.receipt_store = _create_receipt_store(settings)
     app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
+        "auth",
         max_attempts=settings.auth_rate_limit_attempts,
         window=settings.auth_rate_limit_window,
     )
 
     # Invite lookups are limited per signed-in user, with the same numbers as logins.
     app.state.invite_rate_limiter = RateLimiter(
+        "invite",
         max_attempts=settings.auth_rate_limit_attempts,
         window=settings.auth_rate_limit_window,
     )

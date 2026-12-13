@@ -102,6 +102,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `categories`         | user_id, name, kind (`expense`/`income`), color, icon, parent_id (nullable)                    |
 | `transactions`       | user_id, account_id, category_id, type (`expense`/`income`/`transfer_out`/`transfer_in`), amount_minor (>0), currency, occurred_on (date), payee, note, transfer_group_id, recurring_payment_id (FK, `ON DELETE SET NULL`), occurrence_date |
 | `receipts`           | user_id (FK `ON DELETE CASCADE`), transaction_id (FK `ON DELETE CASCADE`), file_name (cleaned, ≤100 chars, display only), content_type (detected), size_bytes (>0), content_sha256 (null for files from before T-098 until they are read). The bytes are a file named after the row's id |
+| `rate_limit_windows` | key_hash (PK, SHA-256 of who tried what), attempts, started_at. Ended windows are deleted when a new one opens |
 | `receipt_readings`   | user_id (FK `ON DELETE CASCADE`), content_sha256 (of the picture's bytes; unique with user_id), text (the receipt's plain text, ≤4000 chars), suggestion (JSONB, the model's answer without the text). Never the file itself |
 | `recurring_payments` | user_id, account_id, category_id, type (`expense`/`income`), name, amount_minor, currency, payee, frequency, interval (1–366), start_date, end_date, next_due_date (null ⇔ `ended`), auto_post, status (`active`/`paused`/`ended`), is_subscription, catalogue_service_id, catalogue_plan_id |
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
@@ -151,9 +152,9 @@ Important constraints:
   the DB stores only its SHA-256. Lifetime `SESSION_TTL_DAYS`; using a session in the second half of
   its life renews it (sliding expiry) and re-sends the cookie.
 - Protected routes take `user: CurrentUser` (`app/modules/auth/dependencies.py`) → `401 NOT_AUTHENTICATED`.
-- Login, register, `POST /me/password` and `DELETE /me` share an in-memory per-IP limit
-  (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with `Retry-After`. It is per process; multiple workers
-  would need a shared store.
+- Login, register, `POST /me/password` and `DELETE /me` share a per-IP limit
+  (`AUTH_RATE_LIMIT_*`) → `429 RATE_LIMITED` with `Retry-After`. It is counted in
+  `rate_limit_windows` in its own transaction, so it holds across processes and after a rollback.
 
 ## Profile and account settings (`/me`)
 

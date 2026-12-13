@@ -258,7 +258,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - A private bucket, reached only through the API. The local folder stays the default. Also an
     upload limit that fits Vercel.
 
-- [ ] **T-063d Count sign-in attempts in the database**
+- [x] **T-063d Count sign-in attempts in the database**
   - Depends on: T-063a
   - The limit holds even though Vercel runs several short-lived copies of the API.
 
