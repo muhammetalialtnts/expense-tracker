@@ -2,7 +2,13 @@ import type { ComponentType } from 'react'
 
 import type { ProfileUpdate } from '@/features/settings/api'
 
-import { CurrencyStep, LanguageStep, ThemeStep, TimeZoneStep } from './components/step-views'
+import {
+  CurrencyStep,
+  LanguageStep,
+  ThemeStep,
+  TimeZoneStep,
+  WelcomeStep,
+} from './components/step-views'
 import type { SetupDrafts, StepViewProps } from './step-types'
 
 interface SetupStep {
@@ -13,10 +19,11 @@ interface SetupStep {
 }
 
 /**
- * The steps in order. To add one (the welcome step, say), add its text under `setup.steps` in
+ * The steps in order. The first only welcomes and is not counted. To add one, add its text under `setup.steps` in
  * `messages.ts`, its view in `components/step-views.tsx`, and an entry here.
  */
 export const SETUP_STEPS = [
+  { id: 'welcome', View: WelcomeStep, changes: () => null },
   { id: 'language', View: LanguageStep, changes: () => null },
   {
     id: 'currency',

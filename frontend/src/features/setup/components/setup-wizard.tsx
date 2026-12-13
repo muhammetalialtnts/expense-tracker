@@ -30,6 +30,7 @@ export function SetupWizard({ user }: SetupWizardProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const index = stepIndexFromParam(searchParams.get(STEP_PARAM))
   const step = stepAt(index)
+  const isWelcome = index === 0
   const isLastStep = index === SETUP_STEPS.length - 1
 
   const savedState: unknown = useLocation().state
@@ -88,7 +89,7 @@ export function SetupWizard({ user }: SetupWizardProps) {
 
   return (
     <AuthCard
-      eyebrow={setup.progress(index + 1, SETUP_STEPS.length)}
+      eyebrow={isWelcome ? undefined : setup.progress(index, SETUP_STEPS.length - 1)}
       title={text.title}
       description={text.description}
       titleRef={titleRef}
@@ -128,17 +129,24 @@ export function SetupWizard({ user }: SetupWizardProps) {
               {setup.back}
             </Button>
           ) : null}
+          {isWelcome ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              className="ml-auto"
+              disabled={isBusy}
+              onClick={moveOn}
+            >
+              {setup.skip}
+            </Button>
+          )}
           <Button
             type="button"
-            variant="ghost"
-            className="ml-auto"
+            className={isWelcome ? 'w-full' : undefined}
             disabled={isBusy}
-            onClick={moveOn}
+            onClick={() => void saveAndMoveOn()}
           >
-            {setup.skip}
-          </Button>
-          <Button type="button" disabled={isBusy} onClick={() => void saveAndMoveOn()}>
-            {isLastStep ? setup.finish : setup.next}
+            {isWelcome ? setup.start : isLastStep ? setup.finish : setup.next}
           </Button>
         </div>
       </div>

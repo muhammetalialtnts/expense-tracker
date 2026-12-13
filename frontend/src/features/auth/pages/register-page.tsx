@@ -7,10 +7,11 @@ import { useMessages } from '@/i18n/language-context'
 
 export function RegisterPage() {
   const location = useLocation()
-  const { register } = useMessages().auth
+  const { intro, register } = useMessages().auth
 
   return (
     <AuthCard
+      intro={intro}
       title={register.title}
       description={register.description}
       footer={

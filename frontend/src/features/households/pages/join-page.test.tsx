@@ -234,7 +234,7 @@ describe('join link through signing in, registering and the first-time setup', (
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
     // The setup comes first; the invite is not looked at yet.
-    await screen.findByText(/Step 1 of/)
+    await screen.findByRole('heading', { name: 'Welcome to Hesapça!' })
     expect(router.state.location.pathname).toBe('/setup')
     expect(postSpy).not.toHaveBeenCalledWith(PREVIEW_URL, expect.anything())
 
@@ -252,6 +252,7 @@ describe('join link through signing in, registering and the first-time setup', (
     await user.type(await screen.findByLabelText('Email'), 'ada@example.com')
     await user.type(screen.getByLabelText('Password'), 'correct horse')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(await screen.findByRole('button', { name: 'Get started' }))
     await screen.findByText(/Step 1 of/)
 
     await user.click(screen.getByRole('button', { name: 'Next' }))

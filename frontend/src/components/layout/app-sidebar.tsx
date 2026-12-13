@@ -36,7 +36,9 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 px-2 py-1.5 font-semibold">
           <Wallet className="size-5 shrink-0" aria-hidden />
-          <span className="truncate group-data-[collapsible=icon]:hidden">{shell.appName}</span>
+          <span className="truncate font-brand text-lg font-bold group-data-[collapsible=icon]:hidden">
+            {shell.appName}
+          </span>
         </div>
       </SidebarHeader>
       <SidebarContent>

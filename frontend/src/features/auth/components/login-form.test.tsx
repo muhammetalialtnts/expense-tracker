@@ -18,6 +18,14 @@ describe('login form', () => {
     vi.restoreAllMocks()
   })
 
+  it('says what the app is and what it is for', async () => {
+    mockSignedOut()
+    await openLoginPage()
+
+    expect(screen.getByText('Hesapça')).toBeInTheDocument()
+    expect(screen.getByText(/See your subscriptions and spending/)).toBeInTheDocument()
+  })
+
   it('labels its fields for password managers', async () => {
     mockSignedOut()
     await openLoginPage()

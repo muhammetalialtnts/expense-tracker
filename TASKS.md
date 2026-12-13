@@ -217,7 +217,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Date range + filters, category breakdown table and chart; `GET /transactions/export.csv`
     (streaming response).
 
-- [ ] **T-054 CSV import**
+- [ ] **T-054 CSV import** — dropped by the owner (2026-12-13), do not build
   - Depends on: T-022, T-025
   - Upload CSV, map columns, preview, import with per-row validation errors, duplicate detection
     (same date + amount + payee).
@@ -237,13 +237,14 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-052
   - Keyboard navigation, focus states, aria labels, form errors, loading skeletons.
 
-- [ ] **T-063 Production build & deployment files**
+- [ ] **T-063 Production build & deployment files** — postponed by the owner (2026-12-13): the app
+  stays on GitHub only for now
   - Depends on: T-032, T-052
   - Backend Dockerfile (uv, slim image, non-root, gunicorn + uvicorn workers, `alembic upgrade head`
     on start), frontend Dockerfile (build → nginx), `docker-compose.prod.yml`, security headers.
 
 - [ ] **T-064 Documentation**
-  - Depends on: T-063
+  - Depends on: T-062 (no longer on T-063, which is postponed)
   - README: setup, commands, env vars, architecture overview, screenshots.
 
 - [x] **T-065 Language setting (English / Turkish)**
@@ -335,7 +336,7 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-091, T-072, T-073, T-0
   - "Undo last payment" in the row menu deletes the payment's transaction and makes it due again.
     Deleting that transaction on the Transactions page offers the same.
 
-- [ ] **T-082 Introduce the app to new users**
+- [x] **T-082 Introduce the app to new users**
   - Depends on: T-071
   - The log in and sign up pages say in one or two short paragraphs what the app is for.
   - After signing up, a welcome message names the app, thanks the user and explains the first steps

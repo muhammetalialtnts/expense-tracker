@@ -23,7 +23,7 @@ export function AppLayout() {
           <NavigationTrigger />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
           {/* On phones the sidebar (and its app name) is hidden in a sheet. */}
-          <span className="font-semibold md:hidden">{shell.appName}</span>
+          <span className="font-brand text-lg font-bold md:hidden">{shell.appName}</span>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <NotificationBell />
