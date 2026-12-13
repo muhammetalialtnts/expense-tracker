@@ -8,6 +8,7 @@ from app.modules.ai import repository
 from app.modules.ai.access import usage_day
 from app.modules.ai.errors import AiUnavailableError
 from app.modules.ai.schemas import AiStatusRead
+from app.modules.assistant.summary_repository import delete_summaries
 
 
 async def get_status(
@@ -25,10 +26,17 @@ async def set_enabled(
     session: AsyncSession, user: User, clock: Clock, *, is_enabled: bool, is_available: bool
 ) -> None:
     """Turning it on records when the user agreed to send data to the provider. Turning it off
-    always works, also when the server lost its key."""
+    always works, also when the server lost its key, and deletes what the AI wrote or stored."""
     if is_enabled and not is_available:
         raise AiUnavailableError
     if is_enabled == user.has_ai_enabled:
         return
     user.ai_enabled_at = clock.now() if is_enabled else None
+    if not is_enabled:
+        await _forget_ai_data(session, user)
     await session.flush()
+
+
+async def _forget_ai_data(session: AsyncSession, user: User) -> None:
+    """Every feature that stores something made by the AI deletes it here."""
+    await delete_summaries(session, user.id)

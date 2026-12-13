@@ -94,6 +94,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | Table                | Key columns                                                                                   |
 |----------------------|-----------------------------------------------------------------------------------------------|
 | `users`              | email (unique, lower-cased), password_hash, name, default_currency, timezone, setup_completed_at (nullable; null ⇒ first-time setup still to do), ai_enabled_at (nullable; null ⇒ AI features off) |
+| `monthly_summaries`  | user_id (cascade), month (first day; checked), language (`en`/`tr`), text; unique (user_id, month, language) |
 | `ai_usage`           | primary key (user_id, day); requests (>0): how often the user used an AI feature that day |
 | `sessions`           | user_id, token_hash, expires_at                                                                |
 | `accounts`           | user_id, name, type, currency, opening_balance_minor, is_archived                              |
@@ -752,6 +753,15 @@ however many model calls it takes.
   user's own rows (`repository.py`).
 - Frontend (`src/features/assistant/`): page `/assistant` (sidebar item in the overview group, shown only
   when `useIsAiOn()`; the page itself explains how to turn AI on). Plain chat, answers shown as plain text.
+- **Monthly summary:** `POST /assistant/monthly-summaries {month, language}` writes one (one AI use) and
+  stores it, replacing the one of the same month and language; `GET` returns it or `null` without asking
+  the AI. `summary_facts.py` calculates the facts (totals, biggest changes and expenses, budgets that are
+  over, subscriptions); the model only words them, and amounts are checked as in the chat. A month still
+  running is compared with the same days of the month before. A future month
+  (`SUMMARY_MONTH_IN_FUTURE`) or one without amounts (`NOTHING_TO_SUMMARIZE`) asks no AI. The card is on
+  the Reports page.
+- **Turning AI off** deletes what AI features stored: add new tables to `_forget_ai_data()` in
+  `ai/service.py`.
 
 ## Notifications (`app/modules/notifications/`)
 

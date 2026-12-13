@@ -1263,6 +1263,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/monthly-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Monthly Summary
+         * @description The summary written earlier for that month and language, or `null`. Asks no AI.
+         */
+        get: operations["get_monthly_summary_api_v1_assistant_monthly_summaries_get"];
+        put?: never;
+        /**
+         * Write Monthly Summary
+         * @description Writes the summary of a month, replacing an earlier one. Counts as one AI use.
+         */
+        post: operations["write_monthly_summary_api_v1_assistant_monthly_summaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2094,6 +2118,33 @@ export interface components {
          * @enum {string}
          */
         MonthlyPlan: "save_monthly" | "no_target_date" | "reached" | "overdue";
+        /** MonthlySummaryCreate */
+        MonthlySummaryCreate: {
+            /**
+             * Month
+             * @description `YYYY-MM`. A month that has not begun is refused.
+             * @example 2026-01
+             */
+            month: string;
+            language: components["schemas"]["AssistantLanguage"];
+        };
+        /** MonthlySummaryRead */
+        MonthlySummaryRead: {
+            /**
+             * Month
+             * @example 2026-01
+             */
+            month: string;
+            language: components["schemas"]["AssistantLanguage"];
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When it was written (again).
+             */
+            created_at: string;
+        };
         /**
          * NotificationKind
          * @enum {string}
@@ -7697,6 +7748,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_monthly_summary_api_v1_assistant_monthly_summaries_get: {
+        parameters: {
+            query: {
+                month: string;
+                language: components["schemas"]["AssistantLanguage"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlySummaryRead"] | null;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_monthly_summary_api_v1_assistant_monthly_summaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthlySummaryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlySummaryRead"];
                 };
             };
             /** @description Unauthorized */
