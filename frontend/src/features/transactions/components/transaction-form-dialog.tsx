@@ -37,7 +37,7 @@ import { ApiError } from '@/lib/api-client'
 import { parseAmountInput } from '@/lib/money'
 
 import type { Transaction } from '../api'
-import { TRANSACTION_TYPES } from '../transaction-filters'
+import { NEW_TRANSACTION_TYPES } from '../transaction-filters'
 import {
   getAccountOptions,
   getCategoryOptions,
@@ -119,10 +119,11 @@ export function TransactionFormDialog({
 
   const accountOptions = getAccountOptions(accounts, current?.account_id)
   const targetOptions = getTransferTargetOptions(accounts, accountId, current?.to_account_id)
-  const categoryOptions = type === 'transfer' ? [] : getCategoryOptions(categories, type)
+  const hasCategory = type === 'expense' || type === 'income'
+  const categoryOptions = hasCategory ? getCategoryOptions(categories, type) : []
 
   const changeType = (next: string) => {
-    const nextType = TRANSACTION_TYPES.find((candidate) => candidate === next)
+    const nextType = NEW_TRANSACTION_TYPES.find((candidate) => candidate === next)
     if (!nextType) return
     form.setValue('type', nextType)
     // Expense and income categories differ, and only transfers have a destination.
@@ -190,7 +191,7 @@ export function TransactionFormDialog({
             {isEditing ? null : (
               <Tabs value={type} onValueChange={changeType}>
                 <TabsList className="w-full" aria-label={formText.typeLabel}>
-                  {TRANSACTION_TYPES.map((option) => (
+                  {NEW_TRANSACTION_TYPES.map((option) => (
                     <TabsTrigger
                       key={option}
                       value={option}
@@ -210,7 +211,7 @@ export function TransactionFormDialog({
                 ))}
               </div>
             ) : null}
-            {isAiOn && type !== 'transfer' ? (
+            {isAiOn && hasCategory ? (
               <ReceiptFill
                 form={form}
                 accounts={accounts}
@@ -237,7 +238,8 @@ export function TransactionFormDialog({
                 placeholder={formText.chooseAccount}
                 description={formText.transferHint}
               />
-            ) : (
+            ) : null}
+            {hasCategory ? (
               <SelectField
                 control={form.control}
                 name="category_id"
@@ -245,7 +247,7 @@ export function TransactionFormDialog({
                 options={categoryOptions}
                 placeholder={formText.chooseCategory}
               />
-            )}
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={form.control}
@@ -258,7 +260,7 @@ export function TransactionFormDialog({
             <TextField
               control={form.control}
               name="payee"
-              label={type === 'income' ? formText.from : formText.payee}
+              label={type === 'income' || type === 'repayment' ? formText.from : formText.payee}
               autoComplete="off"
             />
             <TextField

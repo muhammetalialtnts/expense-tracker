@@ -94,6 +94,8 @@ export function makeSettlement(n: number, overrides: Partial<Settlement> = {}): 
     currency: 'EUR',
     occurred_on: '2026-03-05',
     recorded_by_member_id: ME_ID,
+    is_in_my_account: true,
+    can_add_to_account: false,
     created_at: '2026-03-05T10:00:00Z',
     ...overrides,
   }

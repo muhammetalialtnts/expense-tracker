@@ -11,20 +11,26 @@ import { formatMoney } from '@/lib/money'
 
 import type { HouseholdDetail } from '../api'
 import { LEDGER_PAGE_SIZE, type Settlement, useSettlements } from '../ledger-api'
+import type { Payment } from '../settle-form'
 import { useMemberNames } from '../use-member-names'
 import { DeleteSettlementDialog } from './delete-settlement-dialog'
+import { SettleDialog } from './settle-dialog'
 
 interface SettlementsSectionProps {
   household: HouseholdDetail
 }
 
-/** Payments members recorded between themselves. Only the one who recorded a payment can delete it. */
+/**
+ * Payments members recorded between themselves. Only the one who recorded a payment can delete it;
+ * the other person can put it in an account of their own.
+ */
 export function SettlementsSection({ household }: SettlementsSectionProps) {
   const { common, households } = useMessages()
   const text = households.settlements
   const [page, setPage] = useState(1)
   const settlements = useSettlements(household.id, page)
   const { nameOf } = useMemberNames(household.members)
+  const [toAdd, setToAdd] = useState<Settlement | null>(null)
   const [toDelete, setToDelete] = useState<Settlement | null>(null)
 
   const renderContent = () => {
@@ -57,30 +63,47 @@ export function SettlementsSection({ household }: SettlementsSectionProps) {
               nameOf(settlement.from_member_id),
               nameOf(settlement.to_member_id),
             )
+            const label = `${formatMoney(settlement.amount_minor, settlement.currency)}, ${summary}`
             return (
-              <li key={settlement.id} className="flex items-center justify-between gap-3 p-3">
+              <li
+                key={settlement.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium tabular-nums">
                     {formatMoney(settlement.amount_minor, settlement.currency)}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {summary} · {formatIsoDate(settlement.occurred_on)}
+                    {settlement.is_in_my_account ? ` · ${text.inMyAccount}` : null}
                   </p>
                 </div>
-                {settlement.recorded_by_member_id === household.my_member_id ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={text.deleteLabel(
-                      `${formatMoney(settlement.amount_minor, settlement.currency)}, ${summary}`,
-                    )}
-                    onClick={() => {
-                      setToDelete(settlement)
-                    }}
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
-                ) : null}
+                <div className="flex items-center gap-1">
+                  {settlement.can_add_to_account ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={text.addLabel(label)}
+                      onClick={() => {
+                        setToAdd(settlement)
+                      }}
+                    >
+                      {text.addToAccount}
+                    </Button>
+                  ) : null}
+                  {settlement.recorded_by_member_id === household.my_member_id ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={text.deleteLabel(label)}
+                      onClick={() => {
+                        setToDelete(settlement)
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
               </li>
             )
           })}
@@ -101,6 +124,20 @@ export function SettlementsSection({ household }: SettlementsSectionProps) {
         {text.title}
       </h2>
       {renderContent()}
+      {toAdd ? (
+        <SettleDialog
+          householdId={household.id}
+          settlementId={toAdd.id}
+          payment={toPayment(toAdd)}
+          isPaying={toAdd.from_member_id === household.my_member_id}
+          fromName={nameOf(toAdd.from_member_id)}
+          toName={nameOf(toAdd.to_member_id)}
+          today={toAdd.occurred_on}
+          onOpenChange={() => {
+            setToAdd(null)
+          }}
+        />
+      ) : null}
       {toDelete ? (
         <DeleteSettlementDialog
           householdId={household.id}
@@ -114,4 +151,13 @@ export function SettlementsSection({ household }: SettlementsSectionProps) {
       ) : null}
     </section>
   )
+}
+
+function toPayment(settlement: Settlement): Payment {
+  return {
+    fromId: settlement.from_member_id,
+    toId: settlement.to_member_id,
+    currency: settlement.currency,
+    amountMinor: settlement.amount_minor,
+  }
 }

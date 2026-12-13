@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import type { Account } from '@/features/accounts/api'
+import type { Category } from '@/features/categories/api'
 import { setActiveLanguage } from '@/i18n/current'
 import { formatMoney } from '@/lib/money'
 import {
@@ -32,12 +34,45 @@ const HOUSEHOLD_URL = '/api/v1/households/{household_id}'
 const BALANCES_URL = `${HOUSEHOLD_URL}/balances`
 const EXPENSES_URL = `${HOUSEHOLD_URL}/expenses`
 const SETTLEMENTS_URL = `${HOUSEHOLD_URL}/settlements`
+const ADD_URL = `${SETTLEMENTS_URL}/{settlement_id}/account`
 const SETTLEMENT_URL = `${SETTLEMENTS_URL}/{settlement_id}`
 const INVITES_URL = `${HOUSEHOLD_URL}/invites`
 const INVITE_URL = `${INVITES_URL}/{invite_id}`
 const LEAVE_URL = `${HOUSEHOLD_URL}/leave`
 
 const eur = (amountMinor: number) => formatMoney(amountMinor, 'EUR')
+
+const euroAccount: Account = {
+  id: '00000000-0000-4000-8000-000000000901',
+  name: 'Wallet',
+  type: 'cash',
+  currency: 'EUR',
+  opening_balance_minor: 0,
+  current_balance_minor: 0,
+  is_archived: false,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+}
+const liraAccount: Account = {
+  ...euroAccount,
+  id: `${euroAccount.id.slice(0, -1)}2`,
+  currency: 'TRY',
+}
+const food: Category = {
+  id: '00000000-0000-4000-8000-000000000911',
+  name: 'Food',
+  kind: 'expense',
+  parent_id: null,
+  icon: 'utensils',
+  color: '#f97316',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+}
+
+async function chooseFood(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  await user.click(await within(dialog).findByRole('combobox', { name: 'Category' }))
+  await user.click(await screen.findByRole('option', { name: 'Food' }))
+}
 
 type ApiRoutes = Parameters<typeof mockApi>[0]
 
@@ -70,6 +105,8 @@ function mockHousehold({
       [EXPENSES_URL]: okResult(pageOf(expenses)),
       [SETTLEMENTS_URL]: okResult(pageOf(settlements)),
       [INVITES_URL]: okResult(pageOf(invites)),
+      '/api/v1/accounts': okResult(pageOf([euroAccount, liraAccount])),
+      '/api/v1/categories': okResult(pageOf([food])),
       ...get,
     },
     ...routes,
@@ -131,7 +168,7 @@ describe('household page', () => {
   })
 
   describe('settling up', () => {
-    it('records a payment from a suggestion, prefilled, editable and clear that nothing moves', async () => {
+    it('records a payment from a suggestion, prefilled and editable, in the only account with its currency', async () => {
       const { postSpy } = mockHousehold({
         balances: makeBalances([payment(ME_ID, AYSE_ID, 2_500)]),
         routes: { post: { [SETTLEMENTS_URL]: okResult(makeSettlement(1), 201) } },
@@ -140,18 +177,20 @@ describe('household page', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Settle up' }))
       const dialog = await screen.findByRole('dialog', { name: 'Settle up' })
-      expect(dialog).toHaveTextContent('only records money that has already been handed over')
-      expect(dialog).toHaveTextContent('Nothing moves in your accounts')
-      const amount = within(dialog).getByLabelText('Amount in EUR')
+      expect(dialog).toHaveTextContent('takes the money out of your account as an expense')
+      const amount = await within(dialog).findByLabelText('Amount in EUR')
       expect(amount).toHaveValue('25.00')
       await user.clear(amount)
       await user.type(amount, '20')
+      await chooseFood(user, dialog)
       await user.click(within(dialog).getByRole('button', { name: 'Record payment' }))
 
       expect(await screen.findByText('Payment recorded.')).toBeInTheDocument()
       expect(postSpy).toHaveBeenCalledWith(SETTLEMENTS_URL, {
         params: { path: { household_id: HOUSEHOLD_ID } },
         body: {
+          account_id: euroAccount.id,
+          category_id: food.id,
           from_member_id: ME_ID,
           to_member_id: AYSE_ID,
           amount_minor: 2_000,
@@ -170,7 +209,9 @@ describe('household page', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Settle up' }))
       const dialog = await screen.findByRole('dialog', { name: 'Settle up' })
-      await user.click(within(dialog).getByRole('button', { name: 'Record payment' }))
+      const submit = await within(dialog).findByRole('button', { name: 'Record payment' })
+      expect(within(dialog).queryByRole('combobox', { name: 'Category' })).not.toBeInTheDocument()
+      await user.click(submit)
 
       await waitFor(() => {
         expect(postSpy).toHaveBeenCalledWith(
@@ -179,6 +220,8 @@ describe('household page', () => {
             body: expect.objectContaining({
               from_member_id: BORA_ID,
               to_member_id: ME_ID,
+              account_id: euroAccount.id,
+              category_id: null,
             }) as unknown,
           }),
         )
@@ -193,7 +236,7 @@ describe('household page', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Settle up' }))
       const dialog = await screen.findByRole('dialog', { name: 'Settle up' })
-      const amount = within(dialog).getByLabelText('Amount in EUR')
+      const amount = await within(dialog).findByLabelText('Amount in EUR')
       await user.clear(amount)
       await user.type(amount, '0')
       await user.click(within(dialog).getByRole('button', { name: 'Record payment' }))
@@ -213,11 +256,26 @@ describe('household page', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Settle up' }))
       const dialog = await screen.findByRole('dialog', { name: 'Settle up' })
+      await chooseFood(user, dialog)
       await user.click(within(dialog).getByRole('button', { name: 'Record payment' }))
 
       expect(await within(dialog).findByRole('alert')).toHaveTextContent(
         'This payment can’t be recorded',
       )
+    })
+
+    it('asks for an account first when there is none in the currency of the debt', async () => {
+      mockHousehold({ balances: makeBalances([payment(ME_ID, AYSE_ID, 2_500, 'GBP')]) })
+      const { user } = await openHousehold()
+
+      await user.click(await screen.findByRole('button', { name: 'Settle up' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Settle up' })
+
+      expect(await within(dialog).findByText(/You have no account in GBP/)).toBeInTheDocument()
+      expect(within(dialog).getByRole('link', { name: 'Go to accounts' })).toBeInTheDocument()
+      expect(
+        within(dialog).queryByRole('button', { name: 'Record payment' }),
+      ).not.toBeInTheDocument()
     })
   })
 
@@ -247,6 +305,32 @@ describe('household page', () => {
       expect(await screen.findByText('Payment deleted.')).toBeInTheDocument()
       expect(deleteSpy).toHaveBeenCalledWith(SETTLEMENT_URL, {
         params: { path: { household_id: HOUSEHOLD_ID, settlement_id: mine.id } },
+      })
+    })
+
+    it('lets the person who received a payment add it to their own account', async () => {
+      const received = makeSettlement(3, {
+        from_member_id: AYSE_ID,
+        to_member_id: ME_ID,
+        recorded_by_member_id: AYSE_ID,
+        is_in_my_account: false,
+        can_add_to_account: true,
+      })
+      const { postSpy } = mockHousehold({
+        settlements: [received],
+        routes: { post: { [ADD_URL]: okResult({ ...received, is_in_my_account: true }) } },
+      })
+      const { user } = await openHousehold()
+
+      await user.click(await screen.findByRole('button', { name: /Add to my account/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Add to my account' })
+      expect(dialog).toHaveTextContent('does not count as income')
+      await user.click(await within(dialog).findByRole('button', { name: 'Add to account' }))
+
+      expect(await screen.findByText('Added to your account.')).toBeInTheDocument()
+      expect(postSpy).toHaveBeenCalledWith(ADD_URL, {
+        params: { path: { household_id: HOUSEHOLD_ID, settlement_id: received.id } },
+        body: { account_id: euroAccount.id, category_id: null },
       })
     })
 

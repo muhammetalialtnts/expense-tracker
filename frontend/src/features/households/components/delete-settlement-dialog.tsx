@@ -67,6 +67,7 @@ export function DeleteSettlementDialog({
               toName,
               formatMoney(settlement.amount_minor, settlement.currency),
             )}
+            {settlement.is_in_my_account ? ` ${text.remove.inAccount}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error ?? undefined} />
