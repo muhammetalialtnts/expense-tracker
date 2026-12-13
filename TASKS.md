@@ -462,8 +462,6 @@ every task of this phase:
   - Depends on: T-093
   - A few sentences on what changed in a month, written when the user asks for it. It is stored until it
     is written again; turning AI off deletes it.
-- [ ] **T-096 Read receipts**
-  - A few sentences on what changed in a month, written when the user asks for it.
 - [x] **T-096 Read receipts**
   - Depends on: T-093
   - A photo or PDF fills in shop, date, amount and category in the transaction form. The user checks and

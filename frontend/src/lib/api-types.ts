@@ -1287,6 +1287,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entry-suggestions/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest From Receipt
+         * @description Reads a receipt and suggests the transaction's fields.
+         *
+         *     `422 NOT_A_RECEIPT` if the file is not a receipt. Reading a picture that was read before costs
+         *     no use of the daily limit.
+         */
+        post: operations["suggest_from_receipt_api_v1_entry_suggestions_receipt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1774,6 +1797,28 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * EntrySuggestionRead
+         * @description What the transaction form could start with. Every field may be `null`: not read, or not
+         *     trusted. Nothing is saved; the user checks the values and saves.
+         */
+        EntrySuggestionRead: {
+            type: components["schemas"]["SuggestedType"] | null;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Occurred On */
+            occurred_on: string | null;
+            /** Payee */
+            payee: string | null;
+            /** Note */
+            note: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Account Id */
+            account_id: string | null;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -2853,6 +2898,12 @@ export interface components {
             /** @description `null` unless `convert` was set. */
             conversion: components["schemas"]["ConversionRead"] | null;
         };
+        /**
+         * SuggestedType
+         * @description What the model may suggest. Transfers never are.
+         * @enum {string}
+         */
+        SuggestedType: "expense" | "income";
         /**
          * SummaryRead
          * @description Income and expense in the period (transfers excluded), and the change from the previous
@@ -7849,6 +7900,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthlySummaryRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggest_from_receipt_api_v1_entry_suggestions_receipt_post: {
+        parameters: {
+            query?: {
+                /** @description The language of the notes. */
+                language?: components["schemas"]["Language"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The picture or PDF itself (JPEG, PNG, WebP or PDF, at most 10 MB), not a form. */
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrySuggestionRead"];
                 };
             };
             /** @description Unauthorized */

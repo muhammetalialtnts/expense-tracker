@@ -235,4 +235,27 @@ describe('fill in from receipt', () => {
     expect(await screen.findByText(/is not a JPG, PNG, WebP or PDF file/)).toBeInTheDocument()
     expect(postSpy).not.toHaveBeenCalledWith(READ_URL, expect.anything())
   })
+
+  it('keeps what is typed while the receipt is being read', async () => {
+    const { postSpy } = mockApp()
+    let finish: () => void = () => undefined
+    const reading = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const answer = postSpy.getMockImplementation()
+    postSpy.mockImplementation((async (...args: Parameters<typeof postSpy>) => {
+      await reading
+      return (await answer?.(...args)) as unknown
+    }) as typeof postSpy)
+    const { user, dialog } = await openNewTransaction()
+    await user.upload(within(dialog).getByLabelText('Choose a receipt to read'), receiptFile())
+
+    const payee = within(dialog).getByLabelText(/payee/i)
+    await user.type(payee, 'My shop')
+    finish()
+
+    expect(await within(dialog).findByText(/Filled in from the receipt/)).toBeInTheDocument()
+    expect(payee).toHaveValue('My shop')
+    expect(within(dialog).getByLabelText(/amount/i)).toHaveValue('45.50')
+  })
 })

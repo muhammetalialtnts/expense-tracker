@@ -1,5 +1,5 @@
 import { LoaderCircle, ScanText } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -71,6 +71,11 @@ export function ReceiptFill({
   const inputRef = useRef<HTMLInputElement>(null)
   const hintId = useId()
   const [notice, setNotice] = useState<string[]>([])
+  // People may type while the receipt is being read: the plan needs what is touched by then.
+  const latestDirtyFields = useRef(dirtyFields)
+  useEffect(() => {
+    latestDirtyFields.current = dirtyFields
+  })
 
   const readFile = async (file: File) => {
     const problem: FileProblem | null = checkReceiptFile(file)
@@ -90,7 +95,7 @@ export function ReceiptFill({
       const suggestion = await read.mutateAsync(file)
       const plan = planFill(
         suggestion,
-        { values: form.getValues(), dirty: dirtyFields, isEditing },
+        { values: form.getValues(), dirty: latestDirtyFields.current, isEditing },
         accounts,
         categories,
       )

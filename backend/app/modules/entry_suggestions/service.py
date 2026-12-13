@@ -83,7 +83,8 @@ def _parse_answer(raw: object) -> _ModelAnswer:
 
 def _parse_reply(text: str) -> tuple[_ModelAnswer, dict[str, object]]:
     try:
-        raw = json.loads(text)
+        # Postgres can store NUL characters neither in text nor in JSON.
+        raw = json.loads(text.replace("\\u0000", ""))
     except ValueError as exc:
         raise AiFailedError from exc
     answer = _parse_answer(raw)

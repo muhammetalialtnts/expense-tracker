@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,3 +56,8 @@ async def save_reading(
         .values(user_id=user_id, content_sha256=content_sha256, text=text, suggestion=suggestion)
         .on_conflict_do_nothing(index_elements=["user_id", "content_sha256"])
     )
+
+
+async def delete_readings(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Forgets what was read from the user's receipts. The receipts themselves stay."""
+    await session.execute(delete(ReceiptReading).where(ReceiptReading.user_id == user_id))

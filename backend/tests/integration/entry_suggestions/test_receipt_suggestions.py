@@ -327,3 +327,27 @@ async def test_the_limit_stops_new_readings_but_not_stored_ones(
     assert again.status_code == HTTPStatus.OK
     assert other.status_code == HTTPStatus.TOO_MANY_REQUESTS
     assert await code_of(other) == "AI_LIMIT_REACHED"
+
+
+async def test_turning_ai_off_forgets_the_readings(
+    ada: AsyncClient, book: Book, ai: FakeAi, db_session: AsyncSession
+) -> None:
+    await turn_on_ai(ada)
+    ai.will_return(RECEIPT_ANSWER)
+    await read(ada)
+
+    await ada.put("/api/v1/ai/status", json={"is_enabled": False})
+
+    assert await db_session.scalar(select(func.count()).select_from(ReceiptReading)) == 0
+
+
+async def test_nul_characters_in_the_text_do_no_harm(
+    ada: AsyncClient, book: Book, ai: FakeAi
+) -> None:
+    await turn_on_ai(ada)
+    ai.will_return({**RECEIPT_ANSWER, "text": "MIGROS\x00", "note": "Bread\x00"})
+
+    response = await read(ada)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()["note"] == "Bread"

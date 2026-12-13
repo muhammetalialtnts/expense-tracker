@@ -1,7 +1,7 @@
 """create receipt readings
 
 Revision ID: a96c4e1d7b20
-Revises: 8211adca3c82
+Revises: e1d0b413b1f6
 Create Date: 2026-12-14 09:00:00.000000
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "a96c4e1d7b20"
-down_revision: str | Sequence[str] | None = "8211adca3c82"
+down_revision: str | Sequence[str] | None = "e1d0b413b1f6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
