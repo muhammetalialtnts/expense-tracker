@@ -228,7 +228,7 @@ Backend = Python (FastAPI) in `backend/` · Frontend = Vite + React in `frontend
   - Depends on: T-004
   - Theme toggle (light/dark/system) persisted; sidebar becomes a sheet on mobile.
 
-- [ ] **T-061 End-to-end tests (Playwright)**
+- [x] **T-061 End-to-end tests (Playwright)**
   - Depends on: T-025, T-034, T-052
   - register → create account → add expense → see it on dashboard; recurring payment posted by job;
     budget warning appears. Runs in CI.

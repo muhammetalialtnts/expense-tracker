@@ -6,6 +6,7 @@ import { householdsQueryKey, splitsQueryKey } from '@/features/households/query-
 import { recurringQueryKey } from '@/features/recurring/query-key'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
+import { statsQueryKey } from '@/lib/stats-query-key'
 
 import type { TransactionFilters } from './transaction-filters'
 
@@ -56,6 +57,7 @@ function useInvalidateMoney() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: transactionsQueryKey }),
       queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: statsQueryKey }),
       queryClient.invalidateQueries({ queryKey: budgetsQueryKey }),
       queryClient.invalidateQueries({ queryKey: recurringQueryKey }),
       queryClient.invalidateQueries({ queryKey: householdsQueryKey }),

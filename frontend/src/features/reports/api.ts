@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { statsQueryKey } from '@/features/dashboard/api'
+import { statsQueryKey } from '@/lib/stats-query-key'
 import { apiClient, unwrap } from '@/lib/api-client'
 
 import type { ReportFilters } from './report-filters'
