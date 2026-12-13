@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.core.clock import ClockDep
 from app.core.db import DbSession
@@ -28,6 +28,7 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 )
 async def ask_assistant(
     data: AssistantMessageCreate,
+    request: Request,
     user: CurrentUser,
     session: DbSession,
     clock: ClockDep,
@@ -35,7 +36,15 @@ async def ask_assistant(
 ) -> AssistantAnswer:
     """Answers a question about the user's money. The conversation is kept in the browser and sent
     along; the server stores none of it. Counts as one AI use."""
-    answer = await service.answer_question(session, user, clock, access, default_registry(), data)
+    answer = await service.answer_question(
+        session,
+        user,
+        clock,
+        access,
+        default_registry(),
+        data,
+        request.app.state.session_factory,
+    )
     return AssistantAnswer(answer=answer)
 
 

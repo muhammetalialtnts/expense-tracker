@@ -22,6 +22,8 @@ class GenerateCall:
 class FakeAi:
     """Gives the prepared replies in order and remembers what it was asked."""
 
+    embedding_model = "fake-embedding"
+
     def __init__(self) -> None:
         self.replies: deque[ModelMessage | Exception] = deque()
         self.calls: list[GenerateCall] = []

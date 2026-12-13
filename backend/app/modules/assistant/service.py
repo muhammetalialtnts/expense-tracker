@@ -3,7 +3,7 @@ for the signed-in user) and hands back the results, until the model answers."""
 
 import json
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
 from app.domain.dates import parse_timezone, today_in
@@ -57,12 +57,15 @@ async def answer_question(
     access: AiAccess,
     registry: ToolRegistry,
     data: AssistantMessageCreate,
+    session_factory: async_sessionmaker[AsyncSession],
 ) -> str:
     instructions = _instructions(user, clock, data)
     messages = [*_history_messages(data.history), UserMessage(text=data.question)]
-    context = ToolContext(session=session, user=user, clock=clock)
     sources = [instructions, *(message.text for message in data.history), data.question]
     client = await access.begin()
+    context = ToolContext(
+        session=session, user=user, clock=clock, ai=client, session_factory=session_factory
+    )
     for _ in range(MAX_ROUNDS):
         reply = await client.generate(
             instructions=instructions, messages=messages, tools=registry.declarations()

@@ -14,6 +14,7 @@ from app.models.receipt_reading import ReceiptReading
 from app.models.recurring_payment import RecurringPayment, RecurringStatus, RecurringType
 from app.models.repeating_budget import RepeatingBudget
 from app.models.savings_goal import SavingsGoal, SavingsGoalEntry
+from app.models.search_document import SearchDocument
 from app.models.shared_expense import (
     HouseholdSettlement,
     SharedExpense,
@@ -50,6 +51,7 @@ __all__ = [
     "RepeatingBudget",
     "SavingsGoal",
     "SavingsGoalEntry",
+    "SearchDocument",
     "SharedExpense",
     "SharedExpenseShare",
     "SplitMode",
