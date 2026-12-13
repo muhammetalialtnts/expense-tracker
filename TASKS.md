@@ -509,6 +509,11 @@ every task of this phase:
   - Decisions: an account in the debt's currency is required. Nobody changes someone else's account, so a
     payment can only be deleted after the other person has removed it from theirs. Older payments stay as
     they are and get the same button.
+- [x] **T-100 Household notifications**
+  - Depends on: T-079, T-099
+  - The bell tells you what others did in your household: a payment recorded with you, an expense split
+    with you, and someone joining. A waiting payment says to add it to your account.
+  - Decision: deleting the payment or the split removes its notification.
 
 ---
 
