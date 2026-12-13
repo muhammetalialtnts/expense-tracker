@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.jobs.receipts import SAFE_AGE, run_receipt_sweep_job
-from app.modules.receipts.storage import ReceiptStore
+from app.modules.receipts.storage import LocalReceiptStore
 from tests.integration.conftest import Book
 from tests.integration.receipts.conftest import attach, make_expense, stored_files
 from tests.support.clock import FrozenClock
@@ -35,7 +35,7 @@ async def test_deletes_old_files_without_a_row_and_keeps_everything_else(
     db_session_factory: SessionFactory,
     clock: FrozenClock,
 ) -> None:
-    store: ReceiptStore = app.state.receipt_store
+    store: LocalReceiptStore = app.state.receipt_store
     old = SAFE_AGE + timedelta(minutes=1)
     with_row = await attach(ada, await make_expense(ada, book))
     os.utime(store.path_for(uuid.UUID(with_row)), (0, 0))  # old, but a receipt owns it
@@ -60,7 +60,7 @@ async def test_deletes_old_files_without_a_row_and_keeps_everything_else(
 async def test_never_touches_anything_outside_its_folder(
     app: FastAPI, db_session_factory: SessionFactory, clock: FrozenClock, tmp_path: Path
 ) -> None:
-    store: ReceiptStore = app.state.receipt_store
+    store: LocalReceiptStore = app.state.receipt_store
     neighbour = _write(tmp_path, uuid.uuid4().hex, age=timedelta(days=30), clock=clock)
 
     deleted = await run_receipt_sweep_job(store, db_session_factory, clock)
@@ -72,6 +72,6 @@ async def test_never_touches_anything_outside_its_folder(
 async def test_a_run_without_a_folder_does_nothing(
     app: FastAPI, db_session_factory: SessionFactory, clock: FrozenClock
 ) -> None:
-    store: ReceiptStore = app.state.receipt_store
+    store: LocalReceiptStore = app.state.receipt_store
 
     assert await run_receipt_sweep_job(store, db_session_factory, clock) == 0

@@ -200,6 +200,10 @@ Important constraints:
   (`SCHEDULER_ENABLED=false`). Instead Vercel calls `GET /api/v1/scheduled-jobs/run` once a day (around
   03:00 UTC) with `CRON_SECRET`, which runs the same jobs. So a payment due today is added that morning,
   not within minutes as on your own computer.
+- Receipts go to a private Supabase Storage bucket when `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set
+  (`SupabaseReceiptStore`), otherwise to the local folder (`LocalReceiptStore`). Only the API has the key.
+  Vercel refuses requests over 4.5 MB, so the limit there is 4 MB (`RECEIPT_MAX_MB` for the API,
+  `VITE_RECEIPT_MAX_MB` in `vercel.json` for the frontend).
 - `DATABASE_TRANSACTION_POOLER=true` goes with Supabase's pooler on port 6543. Run migrations from your own
   computer through the session pooler (port 5432).
 - `CLIENT_IP_HEADER=X-Real-IP` gives the sign-in limit the visitor's address. Vercel overwrites that

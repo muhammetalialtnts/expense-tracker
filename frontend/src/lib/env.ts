@@ -6,6 +6,15 @@ function readApiUrl(): string {
   return url.replace(/\/+$/, '')
 }
 
+const DEFAULT_RECEIPT_MAX_MB = 10
+
+/** The same limit as the server's RECEIPT_MAX_MB. */
+function readReceiptMaxMb(): number {
+  const configured = Number(import.meta.env.VITE_RECEIPT_MAX_MB)
+  return configured > 0 ? configured : DEFAULT_RECEIPT_MAX_MB
+}
+
 export const env = {
   apiUrl: readApiUrl(),
+  receiptMaxMb: readReceiptMaxMb(),
 } as const

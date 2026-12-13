@@ -9,8 +9,7 @@ from http import HTTPStatus
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Query, Request, Response
 
 from app.core.db import DbSession
 from app.core.openapi import NOT_FOUND, UNAUTHORIZED, UNPROCESSABLE
@@ -97,7 +96,7 @@ async def upload_receipt(
 
 @router.get(
     "/{receipt_id}",
-    response_class=FileResponse,
+    response_class=Response,
     responses={
         200: {"content": {"application/octet-stream": {}}, "description": "The file."},
         **UNAUTHORIZED,
@@ -110,13 +109,11 @@ async def download_receipt(
     user: CurrentUser,
     session: DbSession,
     store: ReceiptStoreDep,
-) -> FileResponse:
+) -> Response:
     """The file, for its owner only, with the type that was detected when it was uploaded."""
-    receipt = await service.open_receipt(session, user, store, transaction_id, receipt_id)
+    receipt, content = await service.open_receipt(session, user, store, transaction_id, receipt_id)
     headers = {**_DOWNLOAD_HEADERS, "Content-Disposition": _content_disposition(receipt.file_name)}
-    return FileResponse(
-        store.path_for(receipt.id), media_type=receipt.content_type, headers=headers
-    )
+    return Response(content, media_type=receipt.content_type, headers=headers)
 
 
 @router.delete(

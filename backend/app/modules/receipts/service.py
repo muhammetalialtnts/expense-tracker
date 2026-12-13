@@ -39,7 +39,7 @@ from app.modules.transactions import repository as transactions
 from app.modules.transactions.errors import TransactionNotFoundError
 
 
-async def read_limited(chunks: AsyncIterator[bytes], *, limit: int = MAX_RECEIPT_BYTES) -> bytes:
+async def read_limited(chunks: AsyncIterator[bytes], *, limit: int) -> bytes:
     """Collect a request body, stopping as soon as it passes `limit` bytes.
 
     The size is counted while reading, so a body that lies about (or hides) its length can't make
@@ -48,7 +48,7 @@ async def read_limited(chunks: AsyncIterator[bytes], *, limit: int = MAX_RECEIPT
     async for chunk in chunks:
         content.extend(chunk)
         if len(content) > limit:
-            raise ReceiptTooLargeError
+            raise ReceiptTooLargeError(limit)
     return bytes(content)
 
 
@@ -57,7 +57,7 @@ def check_receipt_file(content: bytes, declared_content_type: str | None) -> Rec
     if not content:
         raise EmptyReceiptError
     if len(content) > MAX_RECEIPT_BYTES:
-        raise ReceiptTooLargeError
+        raise ReceiptTooLargeError(MAX_RECEIPT_BYTES)
     detected = detect_receipt_type(content[:SNIFF_BYTES])
     if detected is None:
         raise UnsupportedReceiptTypeError
@@ -136,12 +136,13 @@ async def open_receipt(
     store: ReceiptStore,
     transaction_id: uuid.UUID,
     receipt_id: uuid.UUID,
-) -> Receipt:
-    """The receipt whose file can be sent. Use `store.path_for(receipt.id)` for the file."""
+) -> tuple[Receipt, bytes]:
+    """The receipt and the content of its file."""
     receipt = await get_receipt(session, user, transaction_id, receipt_id)
-    if not await store.exists(receipt.id):
+    content = await store.read(receipt.id)
+    if content is None:
         raise ReceiptFileMissingError
-    return receipt
+    return receipt, content
 
 
 async def delete_receipt(

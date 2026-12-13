@@ -204,10 +204,7 @@ async def _read_receipt(
     receipt: Receipt,
     language: Language,
 ) -> None:
-    try:
-        content = await asyncio.to_thread(store.path_for(receipt.id).read_bytes)
-    except FileNotFoundError:
-        content = b""  # nothing to read, now or later
+    content = await store.read(receipt.id) or b""  # without a file: nothing to read, ever
     receipt.content_sha256 = digest = hashlib.sha256(content).hexdigest()
     await session.flush()
     try:
