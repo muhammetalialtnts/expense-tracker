@@ -6,13 +6,15 @@ and takes a Postgres advisory lock, so only one process posts at a time.
 """
 
 import logging
-from dataclasses import dataclass
+import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
+from app.core.live_updates import LiveUpdates
 from app.domain.dates import parse_timezone, today_in
 from app.models import RecurringPayment, RecurringStatus
 from app.modules.notifications import repository as notifications
@@ -37,6 +39,7 @@ class JobSummary:
     posted: int = 0
     already_posted: int = 0
     failed_payments: int = 0
+    notified_user_ids: frozenset[uuid.UUID] = field(default=frozenset(), compare=False)
 
 
 @dataclass
@@ -78,8 +81,9 @@ async def post_due_payments(session: AsyncSession, clock: Clock) -> JobSummary:
         session, due_on_or_before=(now + MAX_UTC_OFFSET).date()
     )
     posted = already_posted = failed = 0
+    notified: set[uuid.UUID] = set()
     for payment, timezone in candidates:
-        payment_id = payment.id
+        payment_id, user_id = payment.id, payment.user_id
         tally = _Tally()
         try:
             async with session.begin_nested():
@@ -91,8 +95,15 @@ async def post_due_payments(session: AsyncSession, clock: Clock) -> JobSummary:
             failed += 1
             continue
         posted += tally.posted
+        if tally.posted:
+            notified.add(user_id)
         already_posted += tally.already_posted
-    return JobSummary(posted=posted, already_posted=already_posted, failed_payments=failed)
+    return JobSummary(
+        posted=posted,
+        already_posted=already_posted,
+        failed_payments=failed,
+        notified_user_ids=frozenset(notified),
+    )
 
 
 async def _try_lock(session: AsyncSession) -> bool:
@@ -102,7 +113,9 @@ async def _try_lock(session: AsyncSession) -> bool:
 
 
 async def run_recurring_job(
-    session_factory: async_sessionmaker[AsyncSession], clock: Clock
+    session_factory: async_sessionmaker[AsyncSession],
+    clock: Clock,
+    live_updates: LiveUpdates | None = None,
 ) -> JobSummary | None:
     """One scheduler tick: post due payments in one transaction, unless another process is
     already doing so (then return `None`). The lock is released when the transaction ends."""
@@ -111,6 +124,8 @@ async def run_recurring_job(
             logger.info("Recurring job skipped: another process holds the lock")
             return None
         summary = await post_due_payments(session, clock)
+    if live_updates is not None:
+        await live_updates.publish(summary.notified_user_ids)
     logger.info(
         "Recurring job posted %d, found %d already posted, %d payments failed",
         summary.posted,

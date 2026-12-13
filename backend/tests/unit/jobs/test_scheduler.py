@@ -45,7 +45,7 @@ def test_the_recurring_job_runs_on_the_interval_starting_now(
 
     job = scheduler.get_job(RECURRING_JOB_ID)
     assert job.func is run_recurring_job
-    assert job.args == (session_factory, clock)
+    assert job.args == (session_factory, clock, None)
     assert job.trigger.interval == timedelta(minutes=5)
     assert job.next_run_time == NOW
     assert job.max_instances == 1

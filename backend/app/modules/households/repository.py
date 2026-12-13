@@ -6,12 +6,14 @@ data belongs to its members, not to one user. Access is decided in one place ins
 """
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.live_updates import mark_affected
 from app.models import Household, HouseholdInvite, HouseholdMember, SharedExpense
 
 # Reloads rows that are already in the session, so a lock is followed by fresh values.
@@ -35,14 +37,26 @@ async def create_household(session: AsyncSession, name: str) -> Household:
 
 async def lock_household(session: AsyncSession, household_id: uuid.UUID) -> Household | None:
     """Take the household's row lock. Everything that changes members, expenses or settlements
-    holds it, so those changes (and the leave check) happen one at a time."""
+    holds it, so those changes (and the leave check) happen one at a time. That also makes it the
+    place to mark the members as affected, for live updates."""
     statement = (
         select(Household)
         .where(Household.id == household_id)
         .with_for_update()
         .execution_options(**_REFRESH)
     )
-    return (await session.execute(statement)).scalar_one_or_none()
+    household = (await session.execute(statement)).scalar_one_or_none()
+    mark_affected(session, await _active_user_ids(session, household_id))
+    return household
+
+
+async def _active_user_ids(session: AsyncSession, household_id: uuid.UUID) -> Sequence[uuid.UUID]:
+    statement = select(HouseholdMember.user_id).where(
+        HouseholdMember.household_id == household_id,
+        HouseholdMember.user_id.is_not(None),
+        HouseholdMember.left_at.is_(None),
+    )
+    return [user_id for user_id in await session.scalars(statement) if user_id is not None]
 
 
 async def delete_household(session: AsyncSession, household_id: uuid.UUID) -> None:

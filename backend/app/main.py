@@ -11,6 +11,7 @@ from app.core.clock import SystemClock
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
+from app.core.live_updates import LiveUpdates
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimiter
 from app.jobs.exchange_rates import evds_fetcher
@@ -32,6 +33,7 @@ from app.modules.exchange_rates.router import router as exchange_rates_router
 from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
 from app.modules.households.router import router as households_router
+from app.modules.live_updates.router import router as live_updates_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.receipts.router import router as receipts_router
 from app.modules.receipts.storage import LocalReceiptStore, ReceiptStore
@@ -59,6 +61,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.ai_client.aclose()
     if isinstance(app.state.receipt_store, SupabaseReceiptStore):
         await app.state.receipt_store.aclose()
+    if app.state.live_updates is not None:
+        await app.state.live_updates.aclose()
     await app.state.engine.dispose()
 
 
@@ -70,6 +74,7 @@ def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
             interval=settings.recurring_job_interval,
             session_factory=app.state.session_factory,
             clock=app.state.clock,
+            live_updates=app.state.live_updates,
         )
     # An empty EVDS_API_KEY in .env means "no key" too.
     if settings.evds_api_key and (api_key := settings.evds_api_key.get_secret_value()):
@@ -97,6 +102,19 @@ def _create_receipt_store(settings: Settings) -> ReceiptStore:
         project_url=str(settings.supabase_url),
         secret_key=key.get_secret_value(),
         bucket=settings.supabase_receipts_bucket,
+    )
+
+
+def _create_live_updates(settings: Settings) -> LiveUpdates | None:
+    key = settings.supabase_secret_key
+    if settings.supabase_url is None or key is None or not key.get_secret_value():
+        return None
+    if not settings.supabase_publishable_key:
+        return None
+    return LiveUpdates(
+        project_url=str(settings.supabase_url),
+        secret_key=key.get_secret_value(),
+        publishable_key=settings.supabase_publishable_key,
     )
 
 
@@ -132,6 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = create_session_factory(engine)
     app.state.clock = SystemClock()
     app.state.receipt_store = _create_receipt_store(settings)
+    app.state.live_updates = _create_live_updates(settings)
     app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
         "auth",
@@ -167,6 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(subscriptions_router, prefix=API_V1_PREFIX)
     app.include_router(budgets_router, prefix=API_V1_PREFIX)
     app.include_router(notifications_router, prefix=API_V1_PREFIX)
+    app.include_router(live_updates_router, prefix=API_V1_PREFIX)
     app.include_router(stats_router, prefix=API_V1_PREFIX)
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
     app.include_router(goals_router, prefix=API_V1_PREFIX)

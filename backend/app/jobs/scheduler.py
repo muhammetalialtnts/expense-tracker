@@ -11,6 +11,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
+from app.core.live_updates import LiveUpdates
 from app.jobs.exchange_rates import RATE_TIMEZONE, run_exchange_rates_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
@@ -36,12 +37,13 @@ def add_recurring_job(
     interval: timedelta,
     session_factory: async_sessionmaker[AsyncSession],
     clock: Clock,
+    live_updates: LiveUpdates | None = None,
 ) -> None:
     scheduler.add_job(
         run_recurring_job,
         "interval",
         seconds=interval.total_seconds(),
-        args=[session_factory, clock],
+        args=[session_factory, clock, live_updates],
         id=RECURRING_JOB_ID,
         # A slow run is never overlapped by the next one, and missed ticks collapse into one.
         max_instances=1,
