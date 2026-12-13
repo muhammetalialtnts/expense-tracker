@@ -77,6 +77,8 @@ cd backend && uv sync && uv run alembic upgrade head
 cd ../frontend && pnpm install
 ```
 
+To put a test version online, see [docs/ONLINE_SETUP.md](docs/ONLINE_SETUP.md).
+
 ## Settings
 
 Everything is set in `backend/.env`; `backend/.env.example` explains each line. Never share or commit

@@ -77,6 +77,8 @@ cd backend && uv sync && uv run alembic upgrade head
 cd ../frontend && pnpm install
 ```
 
+Deneme sürümünü internete koymak için: [docs/ONLINE_SETUP.md](docs/ONLINE_SETUP.md) (İngilizce).
+
 ## Ayarlar
 
 Hepsi `backend/.env` dosyasında. `backend/.env.example` her satırı açıklıyor (İngilizce). `backend/.env`
