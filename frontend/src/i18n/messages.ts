@@ -9,6 +9,7 @@ import { dashboardMessages } from '@/features/dashboard/messages'
 import { emailSettingsMessages } from '@/features/email-settings/messages'
 import { entrySuggestionsMessages } from '@/features/entry-suggestions/messages'
 import { exchangeRatesMessages } from '@/features/exchange-rates/messages'
+import { productsMessages } from '@/features/products/messages'
 import { goalsMessages } from '@/features/goals/messages'
 import { householdsMessages } from '@/features/households/messages'
 import { notificationsMessages } from '@/features/notifications/messages'
@@ -45,6 +46,7 @@ const en = {
   subscriptions: subscriptionsMessages.en,
   budgets: budgetsMessages.en,
   goals: goalsMessages.en,
+  products: productsMessages.en,
   households: householdsMessages.en,
   dashboard: dashboardMessages.en,
   reports: reportsMessages.en,
@@ -76,6 +78,7 @@ const tr: Messages = {
   subscriptions: subscriptionsMessages.tr,
   budgets: budgetsMessages.tr,
   goals: goalsMessages.tr,
+  products: productsMessages.tr,
   households: householdsMessages.tr,
   dashboard: dashboardMessages.tr,
   reports: reportsMessages.tr,

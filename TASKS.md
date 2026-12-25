@@ -538,6 +538,22 @@ every task of this phase:
   - For people who use AI features: a sentence per notification about what caused it, from the transactions
     that search by meaning finds. Amounts and dates come from the database, never from the AI. Without AI,
     or when it fails, the email goes out without them.
+- [x] **T-106 Track product prices**
+  - Depends on: T-102
+  - Paste the link of a product in an online shop to see its price, how it changed since and the lowest one
+    seen. Old prices are read again when the page is opened.
+  - Decisions: only shops whose robots.txt lets programs read product pages and that state the price as
+    structured data. Shops that turn programs away (Hepsiburada, Teknosa, Amazon when checked) are not
+    worked around. The price is never read by AI.
+- [ ] **T-107 Price drop alerts**
+  - Depends on: T-103, T-106
+  - The daily job reads the prices of all tracked products, spread out per shop. When one is cheaper than at
+    the last check, its owner gets one notification, which also goes into the daily email. No alert for a
+    price that could not be read.
+- [ ] **T-108 Product prices in the assistant**
+  - Depends on: T-106
+  - The assistant answers questions like "how much are my headphones now?" from the stored prices, and says
+    when they were read. It never makes up a price.
 
 ---
 

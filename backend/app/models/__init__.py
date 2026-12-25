@@ -24,6 +24,7 @@ from app.models.shared_expense import (
     SplitMode,
 )
 from app.models.tag import Tag, TransactionTag
+from app.models.tracked_product import TrackedProduct
 from app.models.transaction import EntryType, Transaction
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -61,6 +62,7 @@ __all__ = [
     "SplitMode",
     "Tag",
     "TimestampMixin",
+    "TrackedProduct",
     "Transaction",
     "TransactionTag",
     "UUIDPrimaryKeyMixin",

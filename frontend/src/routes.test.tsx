@@ -34,7 +34,14 @@ describe('app shell', () => {
     const names = within(group)
       .getAllByRole('link')
       .map((link) => link.textContent)
-    expect(names).toEqual(['Transactions', 'Budgets', 'Savings goals', 'Household', 'Recurring'])
+    expect(names).toEqual([
+      'Transactions',
+      'Budgets',
+      'Savings goals',
+      'Product prices',
+      'Household',
+      'Recurring',
+    ])
   })
 
   it('renders the dashboard at the root URL and marks it active', async () => {

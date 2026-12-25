@@ -8,6 +8,7 @@ import { categoriesQueryKey } from '@/features/categories/api'
 import { goalsQueryKey } from '@/features/goals/api'
 import { householdsQueryKey, splitsQueryKey } from '@/features/households/query-keys'
 import { notificationsQueryKey } from '@/features/notifications/api'
+import { productsQueryKey } from '@/features/products/api'
 import { receiptsQueryKey } from '@/features/receipts/api'
 import { recurringQueryKey } from '@/features/recurring/query-key'
 import { tagsQueryKey } from '@/features/tags/api'
@@ -32,6 +33,7 @@ const LIVE_QUERY_KEYS = [
   statsQueryKey,
   recurringQueryKey,
   goalsQueryKey,
+  productsQueryKey,
   receiptsQueryKey,
   categoriesQueryKey,
   tagsQueryKey,

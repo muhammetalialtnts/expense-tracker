@@ -38,6 +38,8 @@ from app.modules.health.router import router as health_router
 from app.modules.households.router import router as households_router
 from app.modules.live_updates.router import router as live_updates_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.products.router import router as products_router
+from app.modules.products.shop_reader import ShopReader
 from app.modules.receipts.router import router as receipts_router
 from app.modules.receipts.storage import LocalReceiptStore, ReceiptStore
 from app.modules.receipts.supabase_storage import SupabaseReceiptStore
@@ -51,6 +53,7 @@ from app.modules.transactions.router import router as transactions_router
 from app.modules.users.router import router as users_router
 
 API_V1_PREFIX = "/api/v1"
+PRODUCTS_ADDED_PER_HOUR = 40
 
 
 @asynccontextmanager
@@ -66,6 +69,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.receipt_store.aclose()
     if app.state.live_updates is not None:
         await app.state.live_updates.aclose()
+    await app.state.shop_reader.aclose()
     await app.state.engine.dispose()
 
 
@@ -167,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.clock = SystemClock()
     app.state.receipt_store = _create_receipt_store(settings)
     app.state.live_updates = _create_live_updates(settings)
+    app.state.shop_reader = ShopReader()
     app.state.mailer = _create_mailer(settings)
     app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
@@ -186,6 +191,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "email-confirmation",
         max_attempts=settings.email_confirmations_per_hour,
         window=timedelta(hours=1),
+    )
+
+    # Every new product means a request to a shop.
+    app.state.product_rate_limiter = RateLimiter(
+        "tracked-products", max_attempts=PRODUCTS_ADDED_PER_HOUR, window=timedelta(hours=1)
     )
 
     app.add_middleware(
@@ -214,6 +224,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats_router, prefix=API_V1_PREFIX)
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
     app.include_router(goals_router, prefix=API_V1_PREFIX)
+    app.include_router(products_router, prefix=API_V1_PREFIX)
     app.include_router(households_router, prefix=API_V1_PREFIX)
     app.include_router(ai_router, prefix=API_V1_PREFIX)
     app.include_router(assistant_router, prefix=API_V1_PREFIX)
