@@ -5,6 +5,7 @@ from app.models.ai_usage import AiUsage
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.budget import Budget
 from app.models.category import Category, CategoryKind
+from app.models.email_settings import EmailSettings
 from app.models.exchange_rate import ExchangeRate
 from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.monthly_summary import MonthlySummary
@@ -35,6 +36,7 @@ __all__ = [
     "Budget",
     "Category",
     "CategoryKind",
+    "EmailSettings",
     "EntryType",
     "ExchangeRate",
     "Household",

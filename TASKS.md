@@ -523,11 +523,25 @@ every task of this phase:
     changes on another device or a household member does something.
   - Decisions: Supabase Realtime, because the project has it already and Vercel closes websockets after a
     time limit. The signal carries no data. Optional: without the key the app asks once a minute as before.
+- [x] **T-102 Email address confirmation and settings**
+  - Depends on: T-063a
+  - A switch in Settings for notifications by email, off for everyone at first. Turning it on sends a link
+    to confirm the address, and every email has a link that turns them off without signing in.
+  - Decisions: plain SMTP, so the mail service can be chosen later. Hidden until a service is set up.
+- [ ] **T-103 Daily notification email**
+  - Depends on: T-102
+  - The daily job sends each person who turned it on one email with their new notifications, in their
+    language, and none when there is nothing new. No notification is sent twice. Mail apps' own
+    "unsubscribe" button works (`List-Unsubscribe`).
+- [ ] **T-104 Explanations in the daily email**
+  - Depends on: T-098, T-103
+  - For people who use AI features: a sentence per notification about what caused it, from the transactions
+    that search by meaning finds. Amounts and dates come from the database, never from the AI. Without AI,
+    or when it fails, the email goes out without them.
 
 ---
 
 ## Backlog (not scheduled — the human promotes these into a phase)
 
-- Email reminders for upcoming payments
 
 <!-- Agents: add newly discovered work here as "- T-1XX Title — one-line reason (found in T-0YY)". -->

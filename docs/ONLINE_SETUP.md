@@ -68,6 +68,8 @@ Repeat this command **before** you merge anything that adds a migration.
 | `SUPABASE_PUBLISHABLE_KEY` | the publishable key (under API keys). With it, open apps show changes right away |
 | `RECEIPT_MAX_MB` | `4` |
 | `EVDS_API_KEY` | optional, for exchange rates |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | optional, for emails: a mail service's SMTP details (port `587` or `465`) |
+| `EMAIL_FROM` | with the four above: the sender, an address the mail service has verified |
 
 Don't add `GEMINI_API_KEY`: without it the AI features stay off for everyone.
 

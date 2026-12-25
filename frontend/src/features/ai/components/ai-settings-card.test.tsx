@@ -17,6 +17,12 @@ async function openSettings(current: MockResult, saved?: MockResult) {
       '/api/v1/auth/me': okResult(testUser),
       '/api/v1/health': healthy(),
       [STATUS_URL]: current,
+      // The other card on the page that loads something of its own.
+      '/api/v1/email-settings': okResult({
+        is_available: false,
+        is_enabled: false,
+        is_confirmed: false,
+      }),
     },
     put: saved ? { [STATUS_URL]: saved } : {},
   })

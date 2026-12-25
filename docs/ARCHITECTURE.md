@@ -918,6 +918,26 @@ question (RAG). One search is one AI use. Expenses that other household members 
   turns a notification into text and a link. The count is refetched every minute and after every
   successful mutation in the app, because any change to money or payments can cause a notification.
 
+## Email settings (`app/core/mailer.py`, `app/modules/email_settings/`)
+
+Whether a user wants their notifications by email too. The daily email itself is T-103.
+
+- **Sending:** `Mailer` hands an `Email` (text and HTML) to any mail service over SMTP, always encrypted.
+  `app.state.mailer` is `None` unless `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` are all
+  set; the switch is hidden then. A failure is `EMAIL_FAILED` (503) and is logged without the address.
+- **Data:** `email_settings`, one row per user, created when they first turn it on. Send only to users
+  who are both **enabled and confirmed**: anybody can sign up with somebody else's address.
+- `GET /email-settings` → `{is_available, is_enabled, is_confirmed}`; `PUT` with `{is_enabled, language}`
+  sends a confirmation link the first time; `POST /email-settings/confirmation` sends a new one. Links work
+  for 24 hours, only the newest one does, and a user gets at most `EMAIL_CONFIRMATIONS_PER_HOUR`.
+- `POST /email-settings/confirm {token}` and `POST /email-settings/unsubscribe/{token}` work signed out. The
+  confirmation token is stored as a hash; the unsubscribe token as it is, because every email repeats it
+  and all it can do is turn the emails off.
+- The emails never contain the account's name, or strangers could be sent any text through it.
+- Frontend (`src/features/email-settings/`): `EmailSettingsCard` on the Settings page, and the public pages
+  `/email/confirm` and `/email/unsubscribe`. The token is in the URL fragment, and the pages wait for a
+  click, because mail programs open links by themselves.
+
 ## Live updates (`app/core/live_updates.py`, `app/modules/live_updates/`)
 
 Open apps hear about changes right away through **Supabase Realtime** (a websocket service in the Supabase
