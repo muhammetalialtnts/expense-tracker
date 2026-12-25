@@ -12,6 +12,7 @@ from app.core.rate_limit import RateLimiter
 from app.core.security import generate_session_token, hash_session_token
 from app.domain.localization import Language
 from app.models import EmailSettings, User
+from app.modules.ai.errors import AiDisabledError
 from app.modules.email_settings import repository
 from app.modules.email_settings.errors import (
     ConfirmationInvalidError,
@@ -62,6 +63,7 @@ async def get_status(session: AsyncSession, user: User, *, is_available: bool) -
         is_available=is_available,
         is_enabled=settings is not None and settings.is_enabled,
         is_confirmed=settings is not None and settings.is_confirmed,
+        has_ai_explanations=settings is not None and settings.has_ai_explanations,
     )
 
 
@@ -72,16 +74,20 @@ async def update_settings(
     settings = await repository.get_settings_of(session, user.id)
     if not data.is_enabled:
         if settings is not None:
-            settings.enabled_at = None
+            _turn_off(settings)
             await session.flush()
         return
     if sender.mailer is None:
         raise EmailUnavailableError
+    if data.has_ai_explanations and not user.has_ai_enabled:
+        raise AiDisabledError
     if settings is None:
         settings = EmailSettings(user_id=user.id, language=data.language)
         session.add(settings)
     was_enabled = settings.is_enabled
     settings.language = data.language
+    if data.has_ai_explanations is not None:
+        settings.has_ai_explanations = data.has_ai_explanations
     if not was_enabled:
         settings.enabled_at = sender.clock.now()
     # Creates the unsubscribe token, which the email needs.
@@ -89,6 +95,11 @@ async def update_settings(
     if not was_enabled and not settings.is_confirmed:
         await sender.send(user, settings)
         await session.flush()
+
+
+def _turn_off(settings: EmailSettings) -> None:
+    settings.enabled_at = None
+    settings.has_ai_explanations = False
 
 
 async def resend_confirmation(
@@ -119,5 +130,5 @@ async def unsubscribe(session: AsyncSession, token: str) -> None:
     settings = await repository.get_by_unsubscribe_token(session, token)
     if settings is None:
         raise UnsubscribeLinkInvalidError
-    settings.enabled_at = None
+    _turn_off(settings)
     await session.flush()

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import {
@@ -17,17 +17,30 @@ const URL = '/api/v1/email-settings'
 const CONFIRM = `${URL}/confirm`
 const UNSUBSCRIBE = `${URL}/unsubscribe/{token}`
 const LABEL = 'Send me emails'
+const AI_LABEL = 'Explain the news with AI'
 
-const off = { is_available: true, is_enabled: false, is_confirmed: false }
+const off = {
+  is_available: true,
+  is_enabled: false,
+  is_confirmed: false,
+  has_ai_explanations: false,
+}
+const aiStatus = { is_available: true, is_enabled: true, used_today: 0, daily_limit: 50 }
 const waiting = { ...off, is_enabled: true }
 const on = { ...waiting, is_confirmed: true }
 
-async function openSettings(current: MockResult, saved?: MockResult, resent?: MockResult) {
+async function openSettings(
+  current: MockResult,
+  saved?: MockResult,
+  resent?: MockResult,
+  isAiOn = false,
+) {
   const spies = mockApi({
     get: {
       '/api/v1/auth/me': okResult(testUser),
       '/api/v1/health': healthy(),
       [URL]: current,
+      '/api/v1/ai/status': okResult({ ...aiStatus, is_enabled: isAiOn }),
     },
     put: saved ? { [URL]: saved } : {},
     post: resent ? { [`${URL}/confirmation`]: resent } : {},
@@ -60,6 +73,33 @@ describe('email settings card', () => {
 
     expect(await screen.findByText(/We sent a link to ada@example.com/)).toBeInTheDocument()
     expect(putSpy).toHaveBeenCalledWith(URL, { body: { is_enabled: true, language: 'en' } })
+  })
+
+  it('offers AI explanations as a choice of their own', async () => {
+    const { putSpy } = await openSettings(
+      okResult(on),
+      okResult({ ...on, has_ai_explanations: true }),
+      undefined,
+      true,
+    )
+    const toggle = await screen.findByRole('switch', { name: AI_LABEL })
+    expect(toggle).not.toBeChecked()
+    expect(screen.getByText(/can then be sent to Google/)).toBeInTheDocument()
+
+    await userEvent.click(toggle)
+
+    await waitFor(() => {
+      expect(toggle).toBeChecked()
+    })
+    expect(putSpy).toHaveBeenCalledWith(URL, {
+      body: { is_enabled: true, language: 'en', has_ai_explanations: true },
+    })
+  })
+
+  it('does not offer explanations without AI or without emails', async () => {
+    await openSettings(okResult(on))
+    await screen.findByRole('switch', { name: LABEL })
+    expect(screen.queryByRole('switch', { name: AI_LABEL })).not.toBeInTheDocument()
   })
 
   it('sends the link again', async () => {

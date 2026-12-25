@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import EmailSettings
@@ -20,3 +20,11 @@ async def get_by_unsubscribe_token(session: AsyncSession, token: str) -> EmailSe
     """Not filtered by user, for the same reason."""
     statement = select(EmailSettings).where(EmailSettings.unsubscribe_token == token)
     return (await session.scalars(statement)).one_or_none()
+
+
+async def stop_ai_explanations(session: AsyncSession, user_id: uuid.UUID) -> None:
+    await session.execute(
+        update(EmailSettings)
+        .where(EmailSettings.user_id == user_id)
+        .values(has_ai_explanations=False)
+    )

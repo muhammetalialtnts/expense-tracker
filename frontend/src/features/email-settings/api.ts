@@ -6,7 +6,7 @@ import type { components } from '@/lib/api-types'
 
 export type EmailSettings = components['schemas']['EmailSettingsRead']
 
-const emailSettingsQueryKey = ['email-settings'] as const
+export const emailSettingsQueryKey = ['email-settings'] as const
 
 export function useEmailSettings() {
   return useQuery({
@@ -23,6 +23,21 @@ export function useSetEmailEnabled(language: Language) {
     mutationFn: (isEnabled: boolean) =>
       unwrap(
         apiClient.PUT('/api/v1/email-settings', { body: { is_enabled: isEnabled, language } }),
+      ),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(emailSettingsQueryKey, settings)
+    },
+  })
+}
+
+export function useSetAiExplanations(language: Language) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (hasAiExplanations: boolean) =>
+      unwrap(
+        apiClient.PUT('/api/v1/email-settings', {
+          body: { is_enabled: true, language, has_ai_explanations: hasAiExplanations },
+        }),
       ),
     onSuccess: (settings) => {
       queryClient.setQueryData(emailSettingsQueryKey, settings)

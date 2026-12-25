@@ -2,7 +2,7 @@ import secrets
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -39,6 +39,9 @@ class EmailSettings(TimestampMixin, Base):
     )
     # The day (in the user's time zone) of the last daily email: there is at most one a day.
     last_emailed_on: Mapped[date | None] = mapped_column(Date)
+    # Sending expenses to the AI provider every morning, without being asked each time, needs a yes
+    # of its own. Turning the emails or the AI features off takes it back.
+    has_ai_explanations: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     @property
     def is_enabled(self) -> bool:

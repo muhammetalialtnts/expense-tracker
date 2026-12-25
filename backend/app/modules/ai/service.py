@@ -9,6 +9,7 @@ from app.modules.ai.access import usage_day
 from app.modules.ai.errors import AiUnavailableError
 from app.modules.ai.schemas import AiStatusRead
 from app.modules.assistant.summary_repository import delete_summaries
+from app.modules.email_settings.repository import stop_ai_explanations
 from app.modules.entry_suggestions.repository import delete_readings
 from app.modules.semantic_search.repository import delete_documents
 
@@ -40,7 +41,9 @@ async def set_enabled(
 
 
 async def _forget_ai_data(session: AsyncSession, user: User) -> None:
-    """Every feature that stores something made by the AI deletes it here."""
+    """Every feature that stores something made by the AI deletes it here. What asks the AI by
+    itself stops too, and stays off when the AI features are turned on again."""
     await delete_summaries(session, user.id)
     await delete_readings(session, user.id)
     await delete_documents(session, user.id)
+    await stop_ai_explanations(session, user.id)

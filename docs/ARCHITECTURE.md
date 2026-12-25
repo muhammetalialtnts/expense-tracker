@@ -930,8 +930,8 @@ Whether a user wants their notifications by email too, and the email itself ("Da
   set; the switch is hidden then. A failure is `EMAIL_FAILED` (503) and is logged without the address.
 - **Data:** `email_settings`, one row per user, created when they first turn it on. Send only to users
   who are both **enabled and confirmed**: anybody can sign up with somebody else's address.
-- `GET /email-settings` → `{is_available, is_enabled, is_confirmed}`; `PUT` with `{is_enabled, language}`
-  sends a confirmation link the first time; `POST /email-settings/confirmation` sends a new one. Links work
+- `GET /email-settings` → `{is_available, is_enabled, is_confirmed, has_ai_explanations}`; `PUT` with `{is_enabled, language}`
+  (and `has_ai_explanations`, which needs AI features) sends a confirmation link the first time; `POST /email-settings/confirmation` sends a new one. Links work
   for 24 hours, only the newest one does, and a user gets at most `EMAIL_CONFIRMATIONS_PER_HOUR`.
 - `POST /email-settings/confirm {token}` and `POST /email-settings/unsubscribe/{token}` work signed out. The
   confirmation token is stored as a hash; the unsubscribe token as it is, because every email repeats it
@@ -957,6 +957,14 @@ recurring payments and the product prices notify too.
 - **Texts** are written by the server here: `notifications/texts.py` (keep it like the frontend's
   `messages.ts`), with amounts and dates from `domain/display_format.py`. A new kind of notification needs
   both. More than 20 are only counted.
+- **AI explanations** (`explanations.py`, optional): a sentence below news about budgets, due payments,
+  renewals and price changes, at most five per email and one AI use. The server picks the facts: a budget's
+  largest expenses (straight from the database, because search could miss the largest), or for a payment
+  what search by meaning finds among the expenses of the last year. A sentence with an amount that is not
+  in its facts, or with a link, is left out. Any failure, 25 seconds per person or 90 seconds in all: the
+  email goes out without them.
+  They have a switch of their own (`email_settings.has_ai_explanations`), because they send expenses to the
+  provider without being asked each time. Turning off the emails or the AI features turns it off too.
 - **Unsubscribing:** a link to `/email/unsubscribe`, and `List-Unsubscribe` with one click (RFC 8058) for
   the mail app's own button, which posts to `/email-settings/unsubscribe/{token}`.
 

@@ -11,7 +11,12 @@ from tests.support.clock import FrozenClock
 from tests.support.mail import FakeMailer
 
 URL = "/api/v1/email-settings"
-OFF = {"is_available": True, "is_enabled": False, "is_confirmed": False}
+OFF = {
+    "is_available": True,
+    "is_enabled": False,
+    "is_confirmed": False,
+    "has_ai_explanations": False,
+}
 WAITING = {**OFF, "is_enabled": True}
 ON = {**WAITING, "is_confirmed": True}
 
