@@ -7,7 +7,11 @@ from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
-from app.models import TrackedProduct, User
+from app.domain.dates import parse_timezone, today_in
+from app.models import NotificationKind, TrackedProduct, User
+from app.models.notification import SUBJECT_MAX_LENGTH
+from app.modules.notifications import repository as notifications
+from app.modules.notifications.repository import NewNotification
 from app.modules.products import repository
 from app.modules.products.errors import (
     ProductAlreadyTrackedError,
@@ -67,13 +71,58 @@ async def refresh_prices(
     products = await repository.list_checked_before(
         session, user.id, now - PRICE_MAX_AGE, limit=MAX_READS_PER_REFRESH
     )
-    found = await asyncio.gather(*(_read_or_none(reader, product.url) for product in products))
+    found = await asyncio.gather(*(read_or_none(reader, product.url) for product in products))
     for product, data in zip(products, found, strict=True):
-        apply_reading(product, data, now)
+        await _store_reading(session, product, data, timezone=user.timezone, now=now)
     await session.flush()
 
 
-async def _read_or_none(reader: ShopReader, url: str) -> ProductData | None:
+async def store_reading_for_everyone(
+    session: AsyncSession, url: str, data: ProductData | None, clock: Clock
+) -> set[uuid.UUID]:
+    """One reading for all who follow the product. Returns who was told that it got cheaper."""
+    notified = set()
+    for product, timezone in await repository.lock_products_with_url(session, url):
+        if await _store_reading(session, product, data, timezone=timezone, now=clock.now()):
+            notified.add(product.user_id)
+    return notified
+
+
+async def _store_reading(
+    session: AsyncSession,
+    product: TrackedProduct,
+    data: ProductData | None,
+    *,
+    timezone: str,
+    now: datetime,
+) -> bool:
+    """Whether the product got cheaper, which notifies its owner."""
+    old_price_minor = product.price_minor
+    apply_reading(product, data, now)
+    if product.price_minor >= old_price_minor:
+        return False
+    today = today_in(parse_timezone(timezone), now)
+    kind = NotificationKind.PRODUCT_PRICE_DROPPED
+    event = NewNotification(
+        # With the day, so a price that rose and fell again notifies again.
+        event_key=f"{kind}:{product.id}:{today}:{product.price_minor}",
+        kind=kind,
+        subject=_shorten(product.name, SUBJECT_MAX_LENGTH),
+        amount_minor=product.price_minor,
+        limit_minor=old_price_minor,
+        currency=product.currency,
+        event_date=today,
+    )
+    await notifications.add_new(session, product.user_id, [event], now=now)
+    return True
+
+
+def _shorten(text: str, max_length: int) -> str:
+    return text if len(text) <= max_length else f"{text[: max_length - 1].rstrip()}…"
+
+
+async def read_or_none(reader: ShopReader, url: str) -> ProductData | None:
+    """`None` when the shop gives no price."""
     # A shop may have been taken off the list since the product was added.
     link = parse_product_link(url)
     if link is None:

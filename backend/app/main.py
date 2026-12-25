@@ -20,6 +20,7 @@ from app.jobs.exchange_rates import evds_fetcher
 from app.jobs.scheduler import (
     add_daily_email_job,
     add_exchange_rates_job,
+    add_product_prices_job,
     add_receipt_sweep_job,
     add_recurring_job,
     create_scheduler,
@@ -97,6 +98,13 @@ def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
         store=app.state.receipt_store,
         session_factory=app.state.session_factory,
         clock=app.state.clock,
+    )
+    add_product_prices_job(
+        scheduler,
+        reader=app.state.shop_reader,
+        session_factory=app.state.session_factory,
+        clock=app.state.clock,
+        live_updates=app.state.live_updates,
     )
     if app.state.mailer is not None:
         add_daily_email_job(

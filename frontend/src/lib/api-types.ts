@@ -2488,7 +2488,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary" | "subscription_renewal" | "price_changed" | "household_payment_received" | "household_payment_sent" | "household_expense_shared" | "household_member_joined";
+        NotificationKind: "budget_almost_used" | "budget_limit_reached" | "budget_exceeded" | "payment_due" | "payment_posted" | "subscription_summary" | "subscription_renewal" | "price_changed" | "household_payment_received" | "household_payment_sent" | "household_expense_shared" | "household_member_joined" | "product_price_dropped";
         /** NotificationRead */
         NotificationRead: {
             /**
@@ -2514,7 +2514,7 @@ export interface components {
             household_id: string | null;
             /**
              * Subject
-             * @description The budget's category, the payment's name, the shared expense's description or the household's name; `null` for a subscription summary
+             * @description The budget's category, the payment's or product's name, the shared expense's description or the household's name; `null` for a subscription summary
              */
             subject: string | null;
             /**
@@ -2524,12 +2524,12 @@ export interface components {
             actor_name: string | null;
             /**
              * Amount Minor
-             * @description Spent from the budget, the payment's amount, the month's subscription total, what the subscription pays now (price change), or your share of a shared expense; `null` when someone joined a household
+             * @description Spent from the budget, the payment's amount, the month's subscription total, what the subscription pays now (price change), your share of a shared expense, or a product's new price; `null` when someone joined a household
              */
             amount_minor: number | null;
             /**
              * Limit Minor
-             * @description The budget's limit including any carry-over, the new catalogue price, or the shared expense's total
+             * @description The budget's limit including any carry-over, the new catalogue price, or the shared expense's total, or a product's price before
              */
             limit_minor: number | null;
             /** Currency */
@@ -2537,7 +2537,7 @@ export interface components {
             /**
              * Event Date
              * Format: date
-             * @description The payment's due or renewal date, the first day of the month it is about, or the day the catalogue price was checked
+             * @description The payment's due or renewal date, the first day of the month it is about, the day the catalogue price was checked, or the day a product got cheaper
              */
             event_date: string;
             /** Read At */

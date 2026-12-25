@@ -36,6 +36,7 @@ class NotificationKind(StrEnum):
     HOUSEHOLD_PAYMENT_SENT = "household_payment_sent"
     HOUSEHOLD_EXPENSE_SHARED = "household_expense_shared"
     HOUSEHOLD_MEMBER_JOINED = "household_member_joined"
+    PRODUCT_PRICE_DROPPED = "product_price_dropped"
 
 
 class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -85,21 +86,22 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     shared_expense_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("shared_expenses.id", ondelete="CASCADE"), index=True
     )
-    # The budget's category, the payment's name, a shared expense's description or the household's
-    # name; a subscription summary has none.
+    # The budget's category, the payment's or product's name, a shared expense's description or the
+    # household's name; a subscription summary has none.
     subject: Mapped[str | None] = mapped_column(String(SUBJECT_MAX_LENGTH))
     # The household member who did it.
     actor_name: Mapped[str | None] = mapped_column(String(DISPLAY_NAME_MAX_LENGTH))
     # Spent so far for a budget, paid or to pay for a payment, the month's total for a summary,
-    # what the subscription pays for a price change, the user's share of a shared expense. Someone
-    # joining has no amount and no currency.
+    # what the subscription pays for a price change, the user's share of a shared expense, a
+    # product's new price. Someone joining has no amount and no currency.
     amount_minor: Mapped[int | None] = mapped_column(BigInteger)
     # A budget's limit, including what last month carried over; a price change's new price; a
-    # shared expense's total.
+    # shared expense's total; a product's price before.
     limit_minor: Mapped[int | None] = mapped_column(BigInteger)
     currency: Mapped[str | None] = mapped_column(String(3))
     # The payment's due date, the first day of the month a budget or summary covers, or the day the
-    # catalogue's prices were checked for a price change. For household news, the day it happened.
+    # catalogue's prices were checked for a price change. For household news and a
+    # cheaper product, the day it happened.
     event_date: Mapped[date] = mapped_column(Date)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When it went into the daily email; it never goes into a second one.

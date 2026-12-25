@@ -43,6 +43,9 @@ _TITLES = {
     Kind.HOUSEHOLD_MEMBER_JOINED: LocalizedName(
         en="{person} joined your household", tr="{person} evine katıldı"
     ),
+    Kind.PRODUCT_PRICE_DROPPED: LocalizedName(
+        en="Cheaper now: {subject}", tr="Fiyatı düştü: {subject}"
+    ),
 }
 
 _BODIES = {
@@ -95,6 +98,10 @@ _BODIES = {
     Kind.HOUSEHOLD_MEMBER_JOINED: LocalizedName(
         en="You can now split expenses with them in {subject}.",
         tr="Artık masraflarınızı bölebilirsiniz. Ev: {subject}.",
+    ),
+    Kind.PRODUCT_PRICE_DROPPED: LocalizedName(
+        en="The price went down from {limit} to {amount}. Shops can change it at any time.",
+        tr="Eski fiyat {limit}, yeni fiyat {amount}. Mağaza fiyatı her an değiştirebilir.",
     ),
 }
 

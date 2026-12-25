@@ -545,7 +545,7 @@ every task of this phase:
   - Decisions: only shops whose robots.txt lets programs read product pages and that state the price as
     structured data. Shops that turn programs away (Hepsiburada, Teknosa, Amazon when checked) are not
     worked around. The price is never read by AI.
-- [ ] **T-107 Price drop alerts**
+- [x] **T-107 Price drop alerts**
   - Depends on: T-103, T-106
   - The daily job reads the prices of all tracked products, spread out per shop. When one is cheaper than at
     the last check, its owner gets one notification, which also goes into the daily email. No alert for a

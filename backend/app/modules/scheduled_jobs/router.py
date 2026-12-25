@@ -6,6 +6,7 @@ from app.core.clock import ClockDep
 from app.core.config import SettingsDep
 from app.jobs.daily_email import run_daily_email_job
 from app.jobs.exchange_rates import evds_fetcher, run_exchange_rates_job
+from app.jobs.product_prices import run_product_prices_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
 from app.modules.receipts.dependencies import ReceiptStoreDep
@@ -37,8 +38,12 @@ async def run_scheduled_jobs(
         fetch = evds_fetcher(api_key)
         jobs["exchange-rates"] = partial(run_exchange_rates_job, session_factory, clock, fetch)
     jobs["receipt-sweep"] = partial(run_receipt_sweep_job, store, session_factory, clock)
-    # After the recurring payments, which notify too.
-    if (mailer := request.app.state.mailer) is not None:
+    state = request.app.state
+    jobs["product-prices"] = partial(
+        run_product_prices_job, session_factory, clock, state.shop_reader, state.live_updates
+    )
+    # Last: the recurring payments and the prices notify too.
+    if (mailer := state.mailer) is not None:
         origin = str(settings.frontend_origin).rstrip("/")
         jobs["daily-email"] = partial(run_daily_email_job, session_factory, mailer, clock, origin)
     return ScheduledJobsRead(ran=await run_jobs(jobs))

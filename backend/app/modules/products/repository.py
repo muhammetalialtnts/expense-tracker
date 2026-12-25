@@ -1,4 +1,5 @@
-"""Database access for tracked products. Every query is scoped to one user."""
+"""Database access for tracked products. Every query is scoped to one user, except the two for the
+daily job at the end."""
 
 import uuid
 from datetime import datetime
@@ -7,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import TrackedProduct
+from app.models import TrackedProduct, User
 from app.modules.products.errors import ProductAlreadyTrackedError
 
 _ONE_PER_LINK = "uq_tracked_products_user_id_url"
@@ -74,3 +75,30 @@ async def add_product(session: AsyncSession, product: TrackedProduct) -> None:
 async def delete_product(session: AsyncSession, product: TrackedProduct) -> None:
     await session.delete(product)
     await session.flush()
+
+
+async def list_links_to_read(session: AsyncSession, moment: datetime) -> list[tuple[str, str]]:
+    """The shop and URL of every product last checked before `moment`, the longest ago first. One
+    that several users follow is listed once."""
+    last_checked = func.min(TrackedProduct.checked_at)
+    statement = (
+        select(TrackedProduct.shop, TrackedProduct.url)
+        .group_by(TrackedProduct.shop, TrackedProduct.url)
+        .having(last_checked <= moment)
+        .order_by(last_checked, TrackedProduct.url)
+    )
+    return [(shop, url) for shop, url in await session.execute(statement)]
+
+
+async def lock_products_with_url(
+    session: AsyncSession, url: str
+) -> list[tuple[TrackedProduct, str]]:
+    """Everyone's, each with its owner's time zone."""
+    statement = (
+        select(TrackedProduct, User.timezone)
+        .join(User, User.id == TrackedProduct.user_id)
+        .where(TrackedProduct.url == url)
+        .order_by(TrackedProduct.id)
+        .with_for_update(of=TrackedProduct)
+    )
+    return [(product, timezone) for product, timezone in await session.execute(statement)]

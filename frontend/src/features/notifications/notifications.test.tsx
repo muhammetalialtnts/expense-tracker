@@ -263,6 +263,25 @@ describe('notification page', () => {
     )
   })
 
+  it('tells which product got cheaper and links to product prices', async () => {
+    const dropped = makeNotification('dropped', {
+      kind: 'product_price_dropped',
+      recurring_payment_id: null,
+      subject: 'Headphones',
+      amount_minor: 80_000,
+      limit_minor: 100_000,
+    })
+    mockNotifications([dropped])
+    renderApp('/notifications/dropped')
+
+    expect(await screen.findByRole('heading', { name: /Cheaper now: Headphones/ })).toBeVisible()
+    expect(screen.getByText(/went down from TRY\s1,000\.00 to TRY\s800\.00/)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Go to product prices' })).toHaveAttribute(
+      'href',
+      '/products',
+    )
+  })
+
   it('does not link a renewal to a subscription that was deleted', async () => {
     mockNotifications([
       makeNotification('renewal', { kind: 'subscription_renewal', recurring_payment_id: null }),
