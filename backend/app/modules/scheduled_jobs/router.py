@@ -9,6 +9,7 @@ from app.jobs.exchange_rates import evds_fetcher, run_exchange_rates_job
 from app.jobs.product_prices import run_product_prices_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
+from app.modules.daily_email.explanations import create_explainer
 from app.modules.receipts.dependencies import ReceiptStoreDep
 from app.modules.scheduled_jobs.dependencies import require_cron_secret
 from app.modules.scheduled_jobs.schemas import ScheduledJobsRead
@@ -45,5 +46,10 @@ async def run_scheduled_jobs(
     # Last: the recurring payments and the prices notify too.
     if (mailer := state.mailer) is not None:
         origin = str(settings.frontend_origin).rstrip("/")
-        jobs["daily-email"] = partial(run_daily_email_job, session_factory, mailer, clock, origin)
+        explainer = create_explainer(
+            state.ai_client, session_factory, clock, daily_limit=settings.ai_daily_limit
+        )
+        jobs["daily-email"] = partial(
+            run_daily_email_job, session_factory, mailer, clock, origin, explainer
+        )
     return ScheduledJobsRead(ran=await run_jobs(jobs))

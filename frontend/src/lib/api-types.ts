@@ -2015,6 +2015,11 @@ export interface components {
              * @description Whether the user opened the link sent to them
              */
             is_confirmed: boolean;
+            /**
+             * Has Ai Explanations
+             * @description Whether AI may explain the news in the emails, from the user's expenses
+             */
+            has_ai_explanations: boolean;
         };
         /** EmailSettingsUpdate */
         EmailSettingsUpdate: {
@@ -2022,6 +2027,11 @@ export interface components {
             is_enabled: boolean;
             /** @description The language the emails are written in */
             language: components["schemas"]["Language"];
+            /**
+             * Has Ai Explanations
+             * @description Leave it out to keep it as it is. Needs AI features to be on.
+             */
+            has_ai_explanations?: boolean | null;
         };
         /** EntryCreate */
         EntryCreate: {

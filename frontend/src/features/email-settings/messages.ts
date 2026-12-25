@@ -14,6 +14,12 @@ const en = {
     resend: 'Send the link again',
     resent: 'The link is on its way.',
     loadFailed: 'Could not load this setting.',
+    ai: {
+      label: 'Explain the news with AI',
+      hint: 'For example, which expenses filled up a budget.',
+      privacy:
+        'When there is news about budgets or payments, your expenses of the last year, with the text of your receipts, can then be sent to Google in the morning by themselves. Google may use them to improve its products, and people there may read them.',
+    },
   },
   confirm: {
     title: 'Confirm your address',
@@ -53,6 +59,12 @@ const tr: Translation<typeof en> = {
     resend: 'Bağlantıyı yeniden gönder',
     resent: 'Bağlantı yolda.',
     loadFailed: 'Bu ayar yüklenemedi.',
+    ai: {
+      label: 'Haberleri yapay zekâ açıklasın',
+      hint: 'Örneğin bir bütçeyi hangi harcamaların doldurduğunu yazar.',
+      privacy:
+        'Açarsan bütçe veya ödeme haberi olan sabahlarda, son bir yıldaki harcamaların fişlerinin metniyle birlikte kendiliğinden Google’a gönderilebilir. Google bunları ürünlerini geliştirmek için kullanabilir ve orada çalışan insanlar okuyabilir.',
+    },
   },
   confirm: {
     title: 'Adresini onayla',

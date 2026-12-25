@@ -18,6 +18,7 @@ from app.jobs.exchange_rates import RATE_TIMEZONE, run_exchange_rates_job
 from app.jobs.product_prices import run_product_prices_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
+from app.modules.daily_email.explanations import Explainer
 from app.modules.exchange_rates.service import RateFetcher
 from app.modules.products.shop_reader import ShopReader
 from app.modules.receipts.storage import ReceiptStore
@@ -134,13 +135,14 @@ def add_daily_email_job(
     origin: str,
     session_factory: async_sessionmaker[AsyncSession],
     clock: Clock,
+    explainer: Explainer | None = None,
 ) -> None:
     """Every day at `DAILY_EMAIL_HOUR` UTC."""
     scheduler.add_job(
         run_daily_email_job,
         "cron",
         hour=DAILY_EMAIL_HOUR,
-        args=[session_factory, mailer, clock, origin],
+        args=[session_factory, mailer, clock, origin, explainer],
         id=DAILY_EMAIL_JOB_ID,
         max_instances=1,
         coalesce=True,

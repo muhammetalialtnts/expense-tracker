@@ -6,12 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { useIsAiOn } from '@/features/ai/api'
 import { useLanguage, useMessages } from '@/i18n/language-context'
 
 import {
   type EmailSettings,
   useEmailSettings,
   useResendConfirmation,
+  useSetAiExplanations,
   useSetEmailEnabled,
 } from '../api'
 import { emailErrorText } from '../email-errors'
@@ -41,12 +43,49 @@ function WaitingForConfirmation({ email }: { email: string }) {
   )
 }
 
+/** Its own switch, because it sends expenses to the AI provider without being asked each time. */
+function AiExplanationsSwitch({ settings }: { settings: EmailSettings }) {
+  const id = useId()
+  const descriptionId = `${id}-description`
+  const { language, messages } = useLanguage()
+  const { ai } = messages.emailSettings.setting
+  const setExplanations = useSetAiExplanations(language)
+
+  return (
+    <div className="flex flex-col gap-4 border-t pt-4">
+      <p id={descriptionId} className="text-sm text-muted-foreground">
+        {ai.privacy}
+      </p>
+      <Field orientation="horizontal">
+        <Switch
+          id={id}
+          checked={
+            setExplanations.isPending ? setExplanations.variables : settings.has_ai_explanations
+          }
+          disabled={setExplanations.isPending}
+          onCheckedChange={(hasExplanations) => {
+            setExplanations.mutate(hasExplanations, {
+              onError: (error) => toast.error(emailErrorText(error, messages)),
+            })
+          }}
+          aria-describedby={descriptionId}
+        />
+        <FieldContent>
+          <FieldLabel htmlFor={id}>{ai.label}</FieldLabel>
+          <FieldDescription>{ai.hint}</FieldDescription>
+        </FieldContent>
+      </Field>
+    </div>
+  )
+}
+
 function EmailSwitch({ settings, email }: { settings: EmailSettings; email: string }) {
   const id = useId()
   const descriptionId = `${id}-description`
   const { language, messages } = useLanguage()
   const { setting } = messages.emailSettings
   const setEnabled = useSetEmailEnabled(language)
+  const isAiOn = useIsAiOn()
   const isOn = settings.is_enabled && settings.is_confirmed
 
   return (
@@ -74,6 +113,7 @@ function EmailSwitch({ settings, email }: { settings: EmailSettings; email: stri
       {settings.is_enabled && !settings.is_confirmed ? (
         <WaitingForConfirmation email={email} />
       ) : null}
+      {settings.is_enabled && isAiOn ? <AiExplanationsSwitch settings={settings} /> : null}
     </div>
   )
 }

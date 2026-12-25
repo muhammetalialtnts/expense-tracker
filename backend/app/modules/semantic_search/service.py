@@ -98,9 +98,11 @@ async def find_candidates(
     client: AiClient,
     user: User,
     query: str,
+    filters: TransactionFilters | None = None,
 ) -> Candidates:
-    """The user's transactions that could be meant, after bringing the index up to date."""
-    rows = await transactions.list_export_rows(session, user.id, TransactionFilters())
+    """The user's transactions that could be meant, after bringing the index up to date. With
+    `filters` no others are looked at or sent to the provider."""
+    rows = await transactions.list_export_rows(session, user.id, filters or TransactionFilters())
     if not rows:
         return Candidates([], is_index_complete=True)
     receipt_texts = await repository.receipt_texts(session, user.id)

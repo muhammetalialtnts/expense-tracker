@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { emailSettingsQueryKey } from '@/features/email-settings/api'
 import { apiClient, unwrap } from '@/lib/api-client'
 import type { components } from '@/lib/api-types'
 
@@ -27,6 +28,8 @@ export function useSetAiEnabled() {
       unwrap(apiClient.PUT('/api/v1/ai/status', { body: { is_enabled: isEnabled } })),
     onSuccess: (status) => {
       queryClient.setQueryData(aiStatusQueryKey, status)
+      // Turning AI off also stops its explanations in the emails.
+      return queryClient.invalidateQueries({ queryKey: emailSettingsQueryKey })
     },
   })
 }

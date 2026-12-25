@@ -1,6 +1,7 @@
 """The daily email: the new notifications, each with a link to it in the app."""
 
-from collections.abc import Sequence
+import uuid
+from collections.abc import Mapping, Sequence
 from html import escape
 
 from app.core.mailer import Email
@@ -27,6 +28,12 @@ _WHY = LocalizedName(
     tr="E-posta bildirimlerini açtığın için bu e-postayı alıyorsun.",
 )
 
+_AI_LABEL = LocalizedName(en="AI explanation", tr="Yapay zekâ açıklaması")
+_AI_MISTAKES = LocalizedName(
+    en="AI can make mistakes. You can turn its explanations off in Settings.",
+    tr="Yapay zekâ hata yapabilir. Açıklamalarını Ayarlar'dan kapatabilirsin.",
+)
+
 
 def daily_email(
     *,
@@ -35,33 +42,54 @@ def daily_email(
     origin: str,
     unsubscribe_token: str,
     notifications: Sequence[Notification],
+    explanations: Mapping[uuid.UUID, str],
 ) -> Email:
     count = len(notifications)
     subject = (_SUBJECT_ONE if count == 1 else _SUBJECT_MANY).in_language(language)
     subject = subject.format(count=count)
     items = [
-        (*describe(notification, language), f"{origin}/notifications/{notification.id}")
+        (
+            *describe(notification, language),
+            f"{origin}/notifications/{notification.id}",
+            explanations.get(notification.id),
+        )
         for notification in notifications[:MAX_LISTED]
     ]
     more = (
         _MORE.in_language(language).format(count=count - MAX_LISTED) if count > MAX_LISTED else ""
     )
+    ai_label = _AI_LABEL.in_language(language)
+    ai_mistakes = _AI_MISTAKES.in_language(language) if explanations else ""
     why, open_app, unsubscribe = (
         text.in_language(language) for text in (_WHY, _OPEN, UNSUBSCRIBE_LABEL)
     )
     # After the "#", so that opening the page never puts the token in a server log.
     unsubscribe_page = f"{origin}{UNSUBSCRIBE_PATH}#{unsubscribe_token}"
     text_parts = [
-        *(f"{title}\n{body}\n{url}" for title, body, url in items),
+        *(
+            "\n".join([title, body, *([f"{ai_label}: {explanation}"] if explanation else []), url])
+            for title, body, url, explanation in items
+        ),
         *([more] if more else []),
         f"{open_app}: {origin}",
+        *([ai_mistakes] if ai_mistakes else []),
         f"{why}\n{unsubscribe}: {unsubscribe_page}",
     ]
     html_items = "".join(
         f'<div style="padding:12px 0;border-bottom:1px solid #e5e5e5">'
         f'<a href="{escape(url)}" style="color:#171717;font-weight:600">{escape(title)}</a>'
-        f'<div style="color:#525252">{escape(body)}</div></div>'
-        for title, body, url in items
+        f'<div style="color:#525252">{escape(body)}</div>'
+        + (
+            f'<div style="margin-top:4px;font-size:14px"><b>{escape(ai_label)}:</b> '
+            f"{escape(explanation)}</div>"
+            if explanation
+            else ""
+        )
+        + "</div>"
+        for title, body, url, explanation in items
+    )
+    html_mistakes = (
+        f'<p style="font-size:13px;color:#525252">{escape(ai_mistakes)}</p>' if ai_mistakes else ""
     )
     return Email(
         to=to,
@@ -75,6 +103,7 @@ def daily_email(
             f'<p style="margin:24px 0"><a href="{escape(origin)}" style="display:inline-block;'
             f"padding:10px 16px;background:#171717;color:#ffffff;border-radius:8px;"
             f'text-decoration:none">{escape(open_app)}</a></p>'
+            f"{html_mistakes}"
             f'<p style="font-size:13px;color:#525252">{escape(why)} '
             f'<a href="{escape(unsubscribe_page)}" style="color:#525252">{escape(unsubscribe)}</a>'
             f"</p></div></body></html>"

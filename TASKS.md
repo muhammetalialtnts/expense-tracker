@@ -533,10 +533,10 @@ every task of this phase:
   - The daily job sends each person who turned it on one email with their new notifications, in their
     language, and none when there is nothing new. No notification is sent twice. Mail apps' own
     "unsubscribe" button works (`List-Unsubscribe`).
-- [ ] **T-104 Explanations in the daily email**
+- [x] **T-104 Explanations in the daily email**
   - Depends on: T-098, T-103
-  - For people who use AI features: a sentence per notification about what caused it, from the transactions
-    that search by meaning finds. Amounts and dates come from the database, never from the AI. Without AI,
+  - For people who turn it on in Settings (it needs AI features): a sentence about what is behind news on budgets
+    and payments, from a budget's largest expenses and the ones that search by meaning finds for a payment. Amounts and dates come from the database, never from the AI. Without AI,
     or when it fails, the email goes out without them.
 - [x] **T-106 Track product prices**
   - Depends on: T-102

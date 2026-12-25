@@ -32,6 +32,7 @@ from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
+from app.modules.daily_email.explanations import create_explainer
 from app.modules.email_settings.router import router as email_settings_router
 from app.modules.entry_suggestions.router import router as entry_suggestions_router
 from app.modules.exchange_rates.router import router as exchange_rates_router
@@ -113,6 +114,12 @@ def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
             origin=str(settings.frontend_origin).rstrip("/"),
             session_factory=app.state.session_factory,
             clock=app.state.clock,
+            explainer=create_explainer(
+                app.state.ai_client,
+                app.state.session_factory,
+                app.state.clock,
+                daily_limit=settings.ai_daily_limit,
+            ),
         )
     scheduler.start()
     return scheduler
