@@ -63,6 +63,17 @@ class Settings(BaseSettings):
     # Key for the central bank's exchange rates (EVDS). Without one no rates are fetched.
     evds_api_key: SecretStr | None = None
 
+    # The mail service, for notifications by email. Without all of these the feature is off.
+    smtp_host: str | None = None
+    # 587 (the connection is switched to an encrypted one) or 465 (encrypted from the start).
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # The address the emails come from; the mail service must have verified it.
+    email_from: str | None = None
+    # Confirmation emails one user may ask for per hour.
+    email_confirmations_per_hour: int = Field(default=5, ge=1)
+
     # Key for Google Gemini. Without one the AI features are off for everyone.
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"

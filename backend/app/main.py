@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
@@ -13,6 +14,7 @@ from app.core.db import create_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.live_updates import LiveUpdates
 from app.core.logging_config import configure_logging
+from app.core.mailer import Mailer, SmtpMailer
 from app.core.rate_limit import RateLimiter
 from app.jobs.exchange_rates import evds_fetcher
 from app.jobs.scheduler import (
@@ -28,6 +30,7 @@ from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
+from app.modules.email_settings.router import router as email_settings_router
 from app.modules.entry_suggestions.router import router as entry_suggestions_router
 from app.modules.exchange_rates.router import router as exchange_rates_router
 from app.modules.goals.router import router as goals_router
@@ -118,6 +121,19 @@ def _create_live_updates(settings: Settings) -> LiveUpdates | None:
     )
 
 
+def _create_mailer(settings: Settings) -> Mailer | None:
+    password = settings.smtp_password.get_secret_value() if settings.smtp_password else ""
+    if not (settings.smtp_host and settings.smtp_username and password and settings.email_from):
+        return None
+    return SmtpMailer(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        username=settings.smtp_username,
+        password=password,
+        sender=settings.email_from,
+    )
+
+
 def _create_ai_client(settings: Settings) -> GeminiClient | None:
     # An empty GEMINI_API_KEY in .env means "no key" too.
     if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
@@ -151,6 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.clock = SystemClock()
     app.state.receipt_store = _create_receipt_store(settings)
     app.state.live_updates = _create_live_updates(settings)
+    app.state.mailer = _create_mailer(settings)
     app.state.ai_client = _create_ai_client(settings)
     app.state.auth_rate_limiter = RateLimiter(
         "auth",
@@ -163,6 +180,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "invite",
         max_attempts=settings.auth_rate_limit_attempts,
         window=settings.auth_rate_limit_window,
+    )
+
+    app.state.email_rate_limiter = RateLimiter(
+        "email-confirmation",
+        max_attempts=settings.email_confirmations_per_hour,
+        window=timedelta(hours=1),
     )
 
     app.add_middleware(
@@ -186,6 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(subscriptions_router, prefix=API_V1_PREFIX)
     app.include_router(budgets_router, prefix=API_V1_PREFIX)
     app.include_router(notifications_router, prefix=API_V1_PREFIX)
+    app.include_router(email_settings_router, prefix=API_V1_PREFIX)
     app.include_router(live_updates_router, prefix=API_V1_PREFIX)
     app.include_router(stats_router, prefix=API_V1_PREFIX)
     app.include_router(exchange_rates_router, prefix=API_V1_PREFIX)
