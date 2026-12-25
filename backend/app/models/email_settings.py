@@ -1,8 +1,8 @@
 import secrets
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -37,6 +37,8 @@ class EmailSettings(TimestampMixin, Base):
     unsubscribe_token: Mapped[str] = mapped_column(
         String(UNSUBSCRIBE_TOKEN_MAX_LENGTH), unique=True, default=_new_unsubscribe_token
     )
+    # The day (in the user's time zone) of the last daily email: there is at most one a day.
+    last_emailed_on: Mapped[date | None] = mapped_column(Date)
 
     @property
     def is_enabled(self) -> bool:

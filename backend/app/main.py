@@ -18,6 +18,7 @@ from app.core.mailer import Mailer, SmtpMailer
 from app.core.rate_limit import RateLimiter
 from app.jobs.exchange_rates import evds_fetcher
 from app.jobs.scheduler import (
+    add_daily_email_job,
     add_exchange_rates_job,
     add_receipt_sweep_job,
     add_recurring_job,
@@ -97,6 +98,14 @@ def _start_scheduler(app: FastAPI, settings: Settings) -> AsyncIOScheduler:
         session_factory=app.state.session_factory,
         clock=app.state.clock,
     )
+    if app.state.mailer is not None:
+        add_daily_email_job(
+            scheduler,
+            mailer=app.state.mailer,
+            origin=str(settings.frontend_origin).rstrip("/"),
+            session_factory=app.state.session_factory,
+            clock=app.state.clock,
+        )
     scheduler.start()
     return scheduler
 

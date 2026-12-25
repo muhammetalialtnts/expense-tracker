@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from pydantic import SecretStr
 
 from app.core.config import Settings
+from tests.support.mail import FakeMailer
 
 URL = "/api/v1/scheduled-jobs/run"
 SECRET = "only-for-this-test-1234"
@@ -24,6 +25,17 @@ async def test_the_scheduler_runs_the_jobs(client: AsyncClient) -> None:
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {"ran": ["recurring-payments", "receipt-sweep"]}
+
+
+@pytest.mark.usefixtures("with_secret")
+async def test_emails_go_out_when_a_mail_service_is_set_up(
+    app: FastAPI, client: AsyncClient
+) -> None:
+    app.state.mailer = FakeMailer()
+
+    response = await client.get(URL, headers={"Authorization": f"Bearer {SECRET}"})
+
+    assert response.json() == {"ran": ["recurring-payments", "receipt-sweep", "daily-email"]}
 
 
 @pytest.mark.usefixtures("with_secret")

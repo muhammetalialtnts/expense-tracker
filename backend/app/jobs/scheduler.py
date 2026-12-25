@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import Clock
 from app.core.live_updates import LiveUpdates
+from app.core.mailer import Mailer
+from app.jobs.daily_email import run_daily_email_job
 from app.jobs.exchange_rates import RATE_TIMEZONE, run_exchange_rates_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
@@ -21,10 +23,13 @@ from app.modules.receipts.storage import ReceiptStore
 RECURRING_JOB_ID = "post-due-recurring-payments"
 EXCHANGE_RATES_JOB_ID = "fetch-exchange-rates"
 RECEIPT_SWEEP_JOB_ID = "sweep-receipt-files"
+DAILY_EMAIL_JOB_ID = "send-daily-emails"
 #: The central bank publishes the day's rates around 15:30.
 EXCHANGE_RATES_HOUR = 17
 #: A quiet hour (UTC) for the daily clean-up of receipt files.
 RECEIPT_SWEEP_HOUR = 3
+#: Early morning in Turkey; the same hour (UTC) as the online version's daily run.
+DAILY_EMAIL_HOUR = 3
 
 
 def create_scheduler() -> AsyncIOScheduler:
@@ -90,6 +95,27 @@ def add_receipt_sweep_job(
         hour=RECEIPT_SWEEP_HOUR,
         args=[store, session_factory, clock],
         id=RECEIPT_SWEEP_JOB_ID,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=None,
+    )
+
+
+def add_daily_email_job(
+    scheduler: AsyncIOScheduler,
+    *,
+    mailer: Mailer,
+    origin: str,
+    session_factory: async_sessionmaker[AsyncSession],
+    clock: Clock,
+) -> None:
+    """Every day at `DAILY_EMAIL_HOUR` UTC."""
+    scheduler.add_job(
+        run_daily_email_job,
+        "cron",
+        hour=DAILY_EMAIL_HOUR,
+        args=[session_factory, mailer, clock, origin],
+        id=DAILY_EMAIL_JOB_ID,
         max_instances=1,
         coalesce=True,
         misfire_grace_time=None,

@@ -27,7 +27,7 @@ _NOT_YOU = LocalizedName(
     "notifications.",
     tr="Bunu sen yapmadıysan bir şey yapmana gerek yok: onaylamadan bildirim almazsın.",
 )
-_UNSUBSCRIBE = LocalizedName(en="Turn these emails off", tr="Bu e-postaları kapat")
+UNSUBSCRIBE_LABEL = LocalizedName(en="Turn these emails off", tr="Bu e-postaları kapat")
 
 
 def confirmation_email(
@@ -37,7 +37,7 @@ def confirmation_email(
     confirm_url = f"{origin}{CONFIRM_PATH}#{confirm_token}"
     unsubscribe_url = f"{origin}{UNSUBSCRIBE_PATH}#{unsubscribe_token}"
     intro, button, not_you, unsubscribe = (
-        text.in_language(language) for text in (_INTRO, _BUTTON, _NOT_YOU, _UNSUBSCRIBE)
+        text.in_language(language) for text in (_INTRO, _BUTTON, _NOT_YOU, UNSUBSCRIBE_LABEL)
     )
     return Email(
         to=to,

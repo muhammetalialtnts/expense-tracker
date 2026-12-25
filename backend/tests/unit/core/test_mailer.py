@@ -2,7 +2,10 @@
 
 import logging
 import smtplib
+from dataclasses import replace
+from email.generator import BytesGenerator
 from email.message import EmailMessage
+from io import BytesIO
 from typing import Any, Self
 
 import pytest
@@ -96,6 +99,19 @@ async def test_the_message_has_both_versions() -> None:
     text, html = message.iter_parts()
     assert text.get_content() == "Düz\n"
     assert html.get_content() == "<p>Süslü</p>\n"
+
+
+async def test_the_unsubscribe_link_is_sent_in_one_piece() -> None:
+    url = f"https://app.example.com/api/v1/email-settings/unsubscribe/{'aB-_' * 11}"
+
+    await make_mailer().send(replace(EMAIL, unsubscribe_url=url))
+
+    # Written the way smtplib does it.
+    sent = BytesIO()
+    BytesGenerator(sent).flatten(FakeServer.message, linesep="\r\n")
+    lines = sent.getvalue().split(b"\r\n")
+    assert f"List-Unsubscribe: <{url}>".encode() in lines
+    assert b"List-Unsubscribe-Post: List-Unsubscribe=One-Click" in lines
 
 
 @pytest.mark.parametrize(

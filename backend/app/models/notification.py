@@ -102,5 +102,7 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # catalogue's prices were checked for a price change. For household news, the day it happened.
     event_date: Mapped[date] = mapped_column(Date)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When it went into the daily email; it never goes into a second one.
+    emailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Deleted notifications stay as hidden rows, or their event would notify again.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

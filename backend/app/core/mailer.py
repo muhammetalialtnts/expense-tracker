@@ -6,6 +6,7 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.policy import EmailPolicy
 from typing import Protocol
 
 from app.core.errors import ServiceUnavailableError
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 #: On this port the connection is encrypted from the start; on others it is switched over.
 IMPLICIT_TLS_PORT = 465
 SEND_TIMEOUT_SECONDS = 10
+UNSUBSCRIBE_HEADER = "List-Unsubscribe"
 
 
 class EmailFailedError(ServiceUnavailableError):
@@ -27,6 +29,18 @@ class Email:
     subject: str
     text: str
     html: str
+    #: For the mail app's own "unsubscribe" button, which sends a POST there (RFC 8058).
+    unsubscribe_url: str | None = None
+
+
+class _UnbrokenLinkPolicy(EmailPolicy):
+    """Keeps the unsubscribe link in one piece. Python encodes words that don't fit on a line, and
+    mail apps don't recognize a link written that way."""
+
+    def fold_binary(self, name: str, value: str) -> bytes:
+        if name == UNSUBSCRIBE_HEADER:
+            return f"{name}: {value}{self.linesep}".encode("ascii")
+        return super().fold_binary(name, value)
 
 
 class Mailer(Protocol):
@@ -43,10 +57,13 @@ class SmtpMailer:
         self._sender = sender
 
     async def send(self, email: Email) -> None:
-        message = EmailMessage()
+        message = EmailMessage(policy=_UnbrokenLinkPolicy())
         message["From"] = self._sender
         message["To"] = email.to
         message["Subject"] = email.subject
+        if email.unsubscribe_url is not None:
+            message[UNSUBSCRIBE_HEADER] = f"<{email.unsubscribe_url}>"
+            message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
         message.set_content(email.text)
         message.add_alternative(email.html, subtype="html")
         try:
