@@ -378,6 +378,9 @@ T-080, T-081, T-070, T-071, T-083, T-078, T-079, T-082, T-091, T-072, T-073, T-0
     together with T-082's welcome message as one flow, not two messages in a row.
   - Built before T-082 (the app's name is not chosen yet). T-082 adds its welcome as the first step of
     this flow (`features/setup/setup-steps.tsx`), so the user sees one introduction, not two messages.
+- [x] **T-105 Answer only after the change is saved**
+  - The API answered before its transaction was committed. A request sent right afterwards could fail
+    (`401` after signing up, `422` for a new account), which also made the end-to-end tests fail at times.
 
 ---
 
