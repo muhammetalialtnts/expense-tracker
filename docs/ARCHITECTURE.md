@@ -134,7 +134,8 @@ Important constraints:
 
 - `app/core/db.py`: one async engine per app (created in `create_app`, disposed on shutdown) and the
   `DbSession` dependency. Each request runs in a single transaction: commit when the endpoint returns,
-  rollback if it raises. Services use `flush()`, never `commit()`.
+  rollback if it raises. Services use `flush()`, never `commit()`. The commit happens **before the answer
+  is sent** (`scope="function"`), so a client can rely on what it was told.
 - `app/core/clock.py`: `ClockDep` gives services the current time; tests swap in a `FrozenClock`.
 - Migrations: `uv run alembic revision --autogenerate -m "<what>"` then `uv run alembic upgrade head`.
   Files are named `YYYY_MM_DD_HHMM-<rev>_<slug>.py` and formatted by ruff automatically. The first

@@ -96,4 +96,6 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
         await _run_effects(session, _AFTER_COMMIT_KEY)
 
 
-DbSession = Annotated[AsyncSession, Depends(get_db)]
+# "function": commit before the answer goes out. By default FastAPI answers first, and then a client
+# that asks again at once may not find what it was just told is saved.
+DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
