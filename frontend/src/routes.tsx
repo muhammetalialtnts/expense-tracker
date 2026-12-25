@@ -10,6 +10,7 @@ import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { CONFIRM_EMAIL_PATH, UNSUBSCRIBE_PATH } from '@/features/email-settings/email-link'
 import { ConfirmEmailPage, UnsubscribePage } from '@/features/email-settings/pages/email-link-pages'
+import { ProductsPage } from '@/features/products/pages/products-page'
 import { GoalsPage } from '@/features/goals/pages/goals-page'
 import { HouseholdPage } from '@/features/households/pages/household-page'
 import { HouseholdsPage } from '@/features/households/pages/households-page'
@@ -34,6 +35,7 @@ const pages: Record<NavPage, ReactNode> = {
   assistant: <AssistantPage />,
   budgets: <BudgetsPage />,
   goals: <GoalsPage />,
+  products: <ProductsPage />,
   households: <HouseholdsPage />,
   categories: <CategoriesPage />,
   recurring: <RecurringPage />,

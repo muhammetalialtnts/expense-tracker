@@ -108,6 +108,7 @@ and an index on `user_id`. Money = `amount_minor bigint` + `currency char(3)`.
 | `budgets`            | user_id, category_id (FK `ON DELETE CASCADE`), month (date, first day; checked), amount_minor (>0), currency, rollover; unique (user_id, category_id, month) |
 | `repeating_budgets`  | user_id, category_id (FK `ON DELETE CASCADE`), amount_minor (>0), currency, rollover, start_month, created_through (first days; checked); unique (user_id, category_id) |
 | `savings_goals`      | user_id, name, target_amount_minor (>0), currency, target_date (nullable) |
+| `tracked_products`   | user_id, shop, url (unique per user), name, currency, price_minor, added_price_minor, lowest_price_minor, is_in_stock, checked_at, is_readable |
 | `savings_goal_entries` | goal_id (FK `ON DELETE CASCADE`), amount_minor (non-zero: positive = added, negative = taken out), entry_date, note (nullable) |
 | `notifications`      | user_id, event_key, kind, budget_id and recurring_payment_id (FKs, `ON DELETE SET NULL`), household_id, household_settlement_id and shared_expense_id (FKs, `ON DELETE CASCADE`), subject, actor_name, amount_minor (>0, null only for someone joining), limit_minor (>0; a budget's limit, a price change's new price or a shared expense's total), currency, event_date, read_at, deleted_at; unique (user_id, event_key) |
 | `tags`               | user_id (FK `ON DELETE CASCADE`), name (1–30 chars), name_key (the name folded by `domain/tags.py`); unique (user_id, name_key) |
@@ -1139,6 +1140,24 @@ member (by design, for now); a member can only leave.
   inclusively, from the current month (in the user's timezone) to the target's month. A date
   later this month (or today) is 1 month: the whole remainder is due now. The amount is the remainder divided by
   that count, **rounded up**, so saving it every month really reaches the goal.
+
+## Product prices (`app/modules/products/`)
+
+- `GET/POST /tracked-products`, `POST /tracked-products/refresh`, `DELETE /tracked-products/{id}`.
+  `POST` takes `{url}` and reads the name and price at once. Errors: `400 PRODUCT_LINK_UNSUPPORTED`,
+  `503 PRODUCT_UNREADABLE`, `409 PRODUCT_ALREADY_TRACKED`, `409 TOO_MANY_PRODUCTS` (30 per user), and
+  `429` after 40 attempts to add in an hour.
+- **Shops** (`shops.py`) are a fixed list: Trendyol, İtopya, MediaMarkt, Vatan Bilgisayar. Add one only
+  if its robots.txt and terms leave product pages open to programs and the page states the price as
+  schema.org data; no code works around a refusal. Links are rebuilt from the list's host and the path,
+  and redirects may only lead to a product page of the same shop, so the API can't be sent elsewhere.
+- **Reading** (`shop_reader.py`): says it is a program (`PriceCheckBot`), follows robots.txt (kept for a
+  day), at most two requests at once per shop, 20 seconds per product, pages up to 5 MB.
+  `page_data.py` takes the price from the JSON-LD block only; neither the page's looks nor AI is used.
+- **Refreshing** reads prices older than an hour, at most ten per request. When a price can't be read, or
+  comes in another currency, the last one stays and `is_readable` is false.
+- Frontend (`src/features/products/`): `/products` shows the list as stored and has old prices refreshed
+  in the background (`useFreshPrices`). Shop names are in `shops.ts`.
 
 ## Statistics
 
