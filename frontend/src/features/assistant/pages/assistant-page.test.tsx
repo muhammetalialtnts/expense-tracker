@@ -86,7 +86,7 @@ describe('Assistant page', () => {
   it('starts with example questions and a note that AI can make mistakes', async () => {
     await openChat(okResult({ answer: 'x' }))
 
-    expect(screen.getAllByRole('button', { name: /\?$/ })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: /\?$/ })).toHaveLength(5)
     expect(screen.getByText(/AI can make mistakes/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New conversation' })).not.toBeInTheDocument()
   })
@@ -189,7 +189,7 @@ describe('Assistant page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'New conversation' }))
 
     expect(screen.queryByRole('log')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /\?$/ })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: /\?$/ })).toHaveLength(5)
     await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Again{Enter}')
     await waitFor(() => {
       expect(sentBodies(spies)).toHaveLength(2)

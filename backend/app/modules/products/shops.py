@@ -15,18 +15,30 @@ from app.models.tracked_product import PRODUCT_URL_MAX_LENGTH
 @dataclass(frozen=True)
 class Shop:
     key: str
+    name: str
     host: str
     #: What the path of a product page looks like.
     product_path: re.Pattern[str]
 
 
 SHOPS = (
-    Shop("trendyol", "www.trendyol.com", re.compile(r"/[^/]+/[^/]+-p-\d+")),
-    Shop("itopya", "www.itopya.com", re.compile(r"/[^/]+_u\d+")),
-    Shop("mediamarkt", "www.mediamarkt.com.tr", re.compile(r"/tr/product/[^/]+-\d+\.html")),
-    Shop("vatan", "www.vatanbilgisayar.com", re.compile(r"/[^/]+\.html")),
+    Shop("trendyol", "Trendyol", "www.trendyol.com", re.compile(r"/[^/]+/[^/]+-p-\d+")),
+    Shop("itopya", "İtopya", "www.itopya.com", re.compile(r"/[^/]+_u\d+")),
+    Shop(
+        "mediamarkt",
+        "MediaMarkt",
+        "www.mediamarkt.com.tr",
+        re.compile(r"/tr/product/[^/]+-\d+\.html"),
+    ),
+    Shop("vatan", "Vatan Bilgisayar", "www.vatanbilgisayar.com", re.compile(r"/[^/]+\.html")),
 )
 _SHOP_BY_HOST = {shop.host: shop for shop in SHOPS}
+_NAME_BY_KEY = {shop.key: shop.name for shop in SHOPS}
+
+
+def shop_name(key: str) -> str:
+    """The key itself for a shop that was taken off the list."""
+    return _NAME_BY_KEY.get(key, key)
 
 
 @dataclass(frozen=True)

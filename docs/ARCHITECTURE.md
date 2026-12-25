@@ -791,7 +791,8 @@ however many model calls it takes.
   `spending_by_category`, `compare_periods` (differences calculated by the server), `monthly_totals`,
   `find_transactions` (at most 20 rows plus the exact count and totals of all matches per type and
   currency, `transactions.repository.summarize_matches`), `budgets_of_month`, `subscriptions` (with
-  `notifications.events.find_price_changes`), `account_balances`, `savings_goals`.
+  `notifications.events.find_price_changes`), `account_balances`, `savings_goals`,
+  `product_prices` (the stored prices of followed products and when they were read; never asks a shop).
 - **Currencies are never added up.** Statistics tools report each currency on its own, or with
   `convert: true` one total in the default currency at the daily rates, together with the rate date and
   the currencies left out for want of a rate.
