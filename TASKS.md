@@ -550,7 +550,7 @@ every task of this phase:
   - The daily job reads the prices of all tracked products, spread out per shop. When one is cheaper than at
     the last check, its owner gets one notification, which also goes into the daily email. No alert for a
     price that could not be read.
-- [ ] **T-108 Product prices in the assistant**
+- [x] **T-108 Product prices in the assistant**
   - Depends on: T-106
   - The assistant answers questions like "how much are my headphones now?" from the stored prices, and says
     when they were read. It never makes up a price.

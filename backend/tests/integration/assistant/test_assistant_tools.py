@@ -1,17 +1,32 @@
 """What each tool gives the model, and that it can never be someone else's data."""
 
 import json
+from datetime import timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi import FastAPI
 from httpx import AsyncClient
 
+from app.modules.assistant.tools_products import OLD_PRICE
+from app.modules.products.shop_reader import ShopReader
 from tests.integration.assistant.conftest import call_tool, seed_two_months, spend
 from tests.integration.conftest import Book, post_json
 from tests.support.ai import FakeAi, turn_on_ai
+from tests.support.clock import FrozenClock
+from tests.support.shops import FakeShops, product, product_page
 
 JANUARY = {"date_from": "2026-01-01", "date_to": "2026-01-31"}
 DECEMBER = {"date_from": "2025-12-01", "date_to": "2025-12-31"}
+PRODUCT_URL = "https://www.trendyol.com/shop/headphones-p-1"
+
+
+@pytest.fixture
+def shops(app: FastAPI) -> FakeShops:
+    fake = FakeShops()
+    app.state.shop_reader = ShopReader(fake.transport())
+    return fake
 
 
 @pytest.fixture
@@ -244,8 +259,53 @@ async def test_subscriptions_with_their_price_change(ready: AsyncClient, ai: Fak
     assert result["monthly_totals_of_active_ones"][0]["monthly"] == "115.00 TRY"
 
 
+async def test_product_prices_with_when_they_were_read(
+    ready: AsyncClient, ai: FakeAi, shops: FakeShops, clock: FrozenClock
+) -> None:
+    await ready.patch("/api/v1/me", json={"timezone": "Europe/Istanbul"})
+    shops.pages[PRODUCT_URL] = product_page(product("1000.00", name="Headphones"))
+    await post_json(ready, "/api/v1/tracked-products", {"url": PRODUCT_URL})
+    clock.advance(timedelta(days=1))
+    shops.pages[PRODUCT_URL] = product_page(product("899.90", name="Headphones"))
+    await ready.post("/api/v1/tracked-products/refresh")
+    shops.requests.clear()
+
+    result = await call_tool(ready, ai, "product_prices", {})
+
+    read_at = f"{clock.now().astimezone(ZoneInfo('Europe/Istanbul')):%Y-%m-%d %H:%M}"
+    (found,) = result["products"]
+    assert found.pop("added_on")
+    assert found == {
+        "name": "Headphones",
+        "shop": "Trendyol",
+        "last_known_price": "899.90 TRY",
+        "price_read_at": read_at,
+        "last_attempt_failed_at": None,
+        "in_stock_when_read": True,
+        "price_when_added": "1000.00 TRY",
+        "change_since_added": "-100.10 TRY",
+        "lowest_price_seen": "899.90 TRY",
+    }
+    assert shops.requests == []
+
+    shops.pages.clear()
+    clock.advance(timedelta(hours=1))
+    await ready.post("/api/v1/tracked-products/refresh")
+    (unreadable,) = (await call_tool(ready, ai, "product_prices", {}))["products"]
+    assert unreadable["last_known_price"] == "899.90 TRY"
+    assert unreadable["price_read_at"] == OLD_PRICE
+    assert unreadable["last_attempt_failed_at"] is not None
+
+
+async def test_without_followed_products_there_is_no_price(ready: AsyncClient, ai: FakeAi) -> None:
+    result = await call_tool(ready, ai, "product_prices", {})
+
+    assert result["products"] == []
+    assert result["has_data"] is False
+
+
 async def test_no_tool_ever_returns_another_users_data(
-    ready: AsyncClient, bob: AsyncClient, ai: FakeAi
+    ready: AsyncClient, bob: AsyncClient, ai: FakeAi, shops: FakeShops
 ) -> None:
     await turn_on_ai(bob)
     bob_accounts = await post_json(
@@ -264,6 +324,8 @@ async def test_no_tool_ever_returns_another_users_data(
     await post_json(
         bob, "/api/v1/budgets", {"category_id": food, "month": "2026-01", "amount_minor": 777}
     )
+    shops.pages[PRODUCT_URL] = product_page(product("100.00", name="BobGadget"))
+    await post_json(bob, "/api/v1/tracked-products", {"url": PRODUCT_URL})
     calls: list[tuple[str, dict[str, Any]]] = [
         ("spending_by_category", JANUARY),
         (
@@ -282,12 +344,22 @@ async def test_no_tool_ever_returns_another_users_data(
         ("subscriptions", {}),
         ("account_balances", {}),
         ("savings_goals", {}),
+        ("product_prices", {}),
     ]
 
     for name, arguments in calls:
         result = await call_tool(ready, ai, name, arguments)
         text = json.dumps(result)
-        for secret in ("BobSecret", "BobShop", "bobnote", "BobGoal", "9999.99", "9999990", "7.77"):
+        for secret in (
+            "BobSecret",
+            "BobShop",
+            "bobnote",
+            "BobGoal",
+            "9999.99",
+            "9999990",
+            "7.77",
+            "BobGadget",
+        ):
             assert secret not in text, (name, secret)
 
 
