@@ -8,6 +8,8 @@ import { AssistantPage } from '@/features/assistant/pages/assistant-page'
 import { BudgetsPage } from '@/features/budgets/pages/budgets-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { CONFIRM_EMAIL_PATH, UNSUBSCRIBE_PATH } from '@/features/email-settings/email-link'
+import { ConfirmEmailPage, UnsubscribePage } from '@/features/email-settings/pages/email-link-pages'
 import { GoalsPage } from '@/features/goals/pages/goals-page'
 import { HouseholdPage } from '@/features/households/pages/household-page'
 import { HouseholdsPage } from '@/features/households/pages/households-page'
@@ -47,6 +49,9 @@ const pageRoutes: RouteObject[] = navItems.map((item) => {
 })
 
 export const routes: RouteObject[] = [
+  // Opened from an email, signed in or not.
+  { path: CONFIRM_EMAIL_PATH, element: <ConfirmEmailPage /> },
+  { path: UNSUBSCRIBE_PATH, element: <UnsubscribePage /> },
   {
     // Signed-out pages, outside the app layout.
     element: <GuestOnly />,

@@ -6,6 +6,7 @@ import { authMessages } from '@/features/auth/messages'
 import { budgetsMessages } from '@/features/budgets/messages'
 import { categoriesMessages } from '@/features/categories/messages'
 import { dashboardMessages } from '@/features/dashboard/messages'
+import { emailSettingsMessages } from '@/features/email-settings/messages'
 import { entrySuggestionsMessages } from '@/features/entry-suggestions/messages'
 import { exchangeRatesMessages } from '@/features/exchange-rates/messages'
 import { goalsMessages } from '@/features/goals/messages'
@@ -48,6 +49,7 @@ const en = {
   dashboard: dashboardMessages.en,
   reports: reportsMessages.en,
   ai: aiMessages.en,
+  emailSettings: emailSettingsMessages.en,
   semanticSearch: semanticSearchMessages.en,
   assistant: assistantMessages.en,
   entrySuggestions: entrySuggestionsMessages.en,
@@ -78,6 +80,7 @@ const tr: Messages = {
   dashboard: dashboardMessages.tr,
   reports: reportsMessages.tr,
   ai: aiMessages.tr,
+  emailSettings: emailSettingsMessages.tr,
   semanticSearch: semanticSearchMessages.tr,
   assistant: assistantMessages.tr,
   entrySuggestions: entrySuggestionsMessages.tr,
