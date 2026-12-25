@@ -897,7 +897,7 @@ question (RAG). One search is one AI use. Expenses that other household members 
     the payment and the due date, so it is one reminder per renewal and the next renewal reminds
     again. Daily schedules repeating every 3 days or less are skipped, or every occurrence would remind.
     Paused and ended subscriptions, and payments that are not subscriptions, never remind. It links
-    to `/subscriptions`. Email reminders stay in the backlog.
+    to `/subscriptions`. The daily email has it too.
   - `price_changed`: see Subscriptions, "Price changes". `amount_minor` is what the subscription pays,
     `limit_minor` the catalogue's new price and `event_date` the day the prices were checked.
   - Household news (`household_events.py`, queries in `households/news_repository.py`), always about what
@@ -921,7 +921,7 @@ question (RAG). One search is one AI use. Expenses that other household members 
 
 ## Email settings (`app/core/mailer.py`, `app/modules/email_settings/`)
 
-Whether a user wants their notifications by email too. The daily email itself is T-103.
+Whether a user wants their notifications by email too, and the email itself ("Daily email" below).
 
 - **Sending:** `Mailer` hands an `Email` (text and HTML) to any mail service over SMTP, always encrypted.
   `app.state.mailer` is `None` unless `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` are all
@@ -934,10 +934,28 @@ Whether a user wants their notifications by email too. The daily email itself is
 - `POST /email-settings/confirm {token}` and `POST /email-settings/unsubscribe/{token}` work signed out. The
   confirmation token is stored as a hash; the unsubscribe token as it is, because every email repeats it
   and all it can do is turn the emails off.
-- The emails never contain the account's name, or strangers could be sent any text through it.
+- The confirmation never contains the account's name, or strangers could be sent any text through it.
 - Frontend (`src/features/email-settings/`): `EmailSettingsCard` on the Settings page, and the public pages
   `/email/confirm` and `/email/unsubscribe`. The token is in the URL fragment, and the pages wait for a
   click, because mail programs open links by themselves.
+
+## Daily email (`app/modules/daily_email/`, `app/jobs/daily_email.py`)
+
+One email with the new notifications to everyone who is enabled and confirmed. It is part of the daily run
+(`/scheduled-jobs/run`, 03:00 UTC = 06:00 in Turkey), after the recurring payments, which notify too.
+
+- **What is new:** not emailed before (`notifications.emailed_at`), not read or deleted in the app, and from
+  after the user turned the emails on. None of it: no email. At most one a day, in the user's time zone
+  (`email_settings.last_emailed_on`).
+- **Never twice:** the marks are committed before sending. If the process stops in between, that email is
+  lost. If sending fails, the marks are taken back and the next day's email has them. (Only if the
+  connection breaks after the mail service took the email can it come twice.) After
+  three failures in a row the run stops.
+- **Texts** are written by the server here: `notifications/texts.py` (keep it like the frontend's
+  `messages.ts`), with amounts and dates from `domain/display_format.py`. A new kind of notification needs
+  both. More than 20 are only counted.
+- **Unsubscribing:** a link to `/email/unsubscribe`, and `List-Unsubscribe` with one click (RFC 8058) for
+  the mail app's own button, which posts to `/email-settings/unsubscribe/{token}`.
 
 ## Live updates (`app/core/live_updates.py`, `app/modules/live_updates/`)
 

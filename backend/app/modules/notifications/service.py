@@ -12,7 +12,8 @@ from app.modules.notifications.errors import NotificationNotFoundError
 from app.modules.notifications.events import find_events
 
 
-async def _store_new_events(session: AsyncSession, user: User, clock: Clock) -> None:
+async def store_new_events(session: AsyncSession, user: User, clock: Clock) -> None:
+    """Has to come before every read: nothing else looks for events."""
     events = await find_events(session, user, clock)
     await repository.add_new(session, user.id, events, now=clock.now())
 
@@ -20,12 +21,12 @@ async def _store_new_events(session: AsyncSession, user: User, clock: Clock) -> 
 async def list_notifications(
     session: AsyncSession, user: User, clock: Clock, *, limit: int, offset: int
 ) -> tuple[Sequence[Notification], int]:
-    await _store_new_events(session, user, clock)
+    await store_new_events(session, user, clock)
     return await repository.list_notifications(session, user.id, limit=limit, offset=offset)
 
 
 async def count_unread(session: AsyncSession, user: User, clock: Clock) -> int:
-    await _store_new_events(session, user, clock)
+    await store_new_events(session, user, clock)
     return await repository.count_unread(session, user.id)
 
 

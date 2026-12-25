@@ -528,7 +528,7 @@ every task of this phase:
   - A switch in Settings for notifications by email, off for everyone at first. Turning it on sends a link
     to confirm the address, and every email has a link that turns them off without signing in.
   - Decisions: plain SMTP, so the mail service can be chosen later. Hidden until a service is set up.
-- [ ] **T-103 Daily notification email**
+- [x] **T-103 Daily notification email**
   - Depends on: T-102
   - The daily job sends each person who turned it on one email with their new notifications, in their
     language, and none when there is nothing new. No notification is sent twice. Mail apps' own
