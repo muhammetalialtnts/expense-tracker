@@ -26,6 +26,7 @@ const en = {
     household_expense_shared: (person: string, description: string) =>
       `${person} split an expense with you: ${description}`,
     household_member_joined: (person: string) => `${person} joined your household`,
+    product_price_dropped: (name: string) => `Cheaper now: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent: string, limit: string, month: string) =>
@@ -52,12 +53,15 @@ const en = {
       `Your share is ${share} of ${total}, dated ${date}.`,
     household_member_joined: (household: string) =>
       `You can now split expenses with them in ${household}.`,
+    product_price_dropped: (price: string, before: string) =>
+      `The price went down from ${before} to ${price}. Shops can change it at any time.`,
   },
   links: {
     budget: 'Go to the budget',
     recurring: 'Go to recurring payments',
     subscriptions: 'Go to subscriptions',
     household: 'Go to the household',
+    products: 'Go to product prices',
   },
   price: {
     update: (price: string) => `Update to ${price}`,
@@ -103,6 +107,7 @@ const tr: Translation<typeof en> = {
     household_expense_shared: (person, description) =>
       `${person} seninle bir masrafı böldü: ${description}`,
     household_member_joined: (person) => `${person} evine katıldı`,
+    product_price_dropped: (name) => `Fiyatı düştü: ${name}`,
   },
   bodies: {
     budget_almost_used: (spent, limit, month) =>
@@ -129,12 +134,15 @@ const tr: Translation<typeof en> = {
       `Payın: ${share}, toplam: ${total}, tarih: ${date}.`,
     household_member_joined: (household) =>
       `Artık masraflarınızı bölebilirsiniz. Ev: ${household}.`,
+    product_price_dropped: (price, before) =>
+      `Eski fiyat ${before}, yeni fiyat ${price}. Mağaza fiyatı her an değiştirebilir.`,
   },
   links: {
     budget: 'Bütçeye git',
     recurring: 'Düzenli ödemelere git',
     subscriptions: 'Aboneliklere git',
     household: 'Eve git',
+    products: 'Ürün fiyatlarına git',
   },
   price: {
     update: (price) => `${price} olarak güncelle`,

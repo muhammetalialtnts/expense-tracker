@@ -7,6 +7,7 @@ import {
   PiggyBank,
   RefreshCw,
   Tag,
+  TrendingDown,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -33,6 +34,7 @@ export const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
   household_payment_sent: HandCoins,
   household_expense_shared: Users,
   household_member_joined: UserPlus,
+  product_price_dropped: TrendingDown,
 }
 
 export function notificationPath(id: string): string {
@@ -57,7 +59,8 @@ export function describeNotification(
   const subject = notification.subject ?? ''
   const person = notification.actor_name ?? ''
   const amount = money(amountMinor)
-  // Budgets have a limit; a price change has the new price in its place, a shared expense its total.
+  // Budgets have a limit; a price change has the new price in its place, a shared expense its total
+  // and a cheaper product the price before.
   const limitMinor = notification.limit_minor ?? amountMinor
   const limit = money(limitMinor)
   const month = formatMonth(monthOfDate(notification.event_date))
@@ -76,6 +79,7 @@ export function describeNotification(
     case 'payment_posted':
       return { title: titles[kind](subject), body: bodies[kind](amount, date) }
     case 'price_changed':
+    case 'product_price_dropped':
       return { title: titles[kind](subject), body: bodies[kind](amount, limit) }
     case 'subscription_summary':
       return { title: titles[kind](month), body: bodies[kind](amount, month) }
@@ -103,6 +107,7 @@ export function notificationLink(
 ): NotificationLink | null {
   const { kind, household_id: householdId } = notification
   if (householdId) return { to: `/households/${householdId}`, label: links.household }
+  if (kind === 'product_price_dropped') return { to: '/products', label: links.products }
   const isAboutExistingSubscription =
     (kind === 'subscription_renewal' || kind === 'price_changed') &&
     notification.recurring_payment_id !== null

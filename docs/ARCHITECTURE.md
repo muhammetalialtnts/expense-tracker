@@ -910,6 +910,7 @@ question (RAG). One search is one AI use. Expenses that other household members 
     The last two only for the past 30 days (`NEWS_WINDOW`). They hold only what members may see anyway.
     Their foreign keys **cascade**: deleting the payment or the split removes its notification, so nobody
     is asked to add a payment that no longer exists.
+  - `product_price_dropped`: stored when a lower price is read (see "Product prices").
 - **Once per event:** `event_key` names the event and is unique per user; inserts ignore conflicts.
   Deleting only sets `deleted_at`, or the event would notify again at the next read.
 - Frontend (`src/features/notifications/`): `NotificationBell` in the header shows the unread count and
@@ -942,7 +943,8 @@ Whether a user wants their notifications by email too, and the email itself ("Da
 ## Daily email (`app/modules/daily_email/`, `app/jobs/daily_email.py`)
 
 One email with the new notifications to everyone who is enabled and confirmed. It is part of the daily run
-(`/scheduled-jobs/run`, 03:00 UTC = 06:00 in Turkey), after the recurring payments, which notify too.
+(`/scheduled-jobs/run`, 03:00 UTC = 06:00 in Turkey), last, because the
+recurring payments and the product prices notify too.
 
 - **What is new:** not emailed before (`notifications.emailed_at`), not read or deleted in the app, and from
   after the user turned the emails on. None of it: no email. At most one a day, in the user's time zone
@@ -1174,6 +1176,13 @@ member (by design, for now); a member can only leave.
   `page_data.py` takes the price from the JSON-LD block only; neither the page's looks nor AI is used.
 - **Refreshing** reads prices older than an hour, at most ten per request. When a price can't be read, or
   comes in another currency, the last one stays and `is_readable` is false.
+- **Price drops:** every reading that is lower than the stored price notifies the owner
+  (`product_price_dropped`, `limit_minor` is the price before), whether the daily job or an open page found
+  it. A price that rose and fell again notifies again.
+- **Daily job** (`jobs/product_prices.py`, before the daily email): reads each product once for all who
+  follow it, shops side by side, but one request at a time per shop with a pause in between. A shop that
+  fails three times in a row is left alone until the next day. It stops after two minutes, because a
+  run on Vercel ends after five; products checked longest ago come first, so the rest is read the next day.
 - Frontend (`src/features/products/`): `/products` shows the list as stored and has old prices refreshed
   in the background (`useFreshPrices`). Shop names are in `shops.ts`.
 

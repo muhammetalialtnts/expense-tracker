@@ -15,14 +15,17 @@ from app.core.live_updates import LiveUpdates
 from app.core.mailer import Mailer
 from app.jobs.daily_email import run_daily_email_job
 from app.jobs.exchange_rates import RATE_TIMEZONE, run_exchange_rates_job
+from app.jobs.product_prices import run_product_prices_job
 from app.jobs.receipts import run_receipt_sweep_job
 from app.jobs.recurring import run_recurring_job
 from app.modules.exchange_rates.service import RateFetcher
+from app.modules.products.shop_reader import ShopReader
 from app.modules.receipts.storage import ReceiptStore
 
 RECURRING_JOB_ID = "post-due-recurring-payments"
 EXCHANGE_RATES_JOB_ID = "fetch-exchange-rates"
 RECEIPT_SWEEP_JOB_ID = "sweep-receipt-files"
+PRODUCT_PRICES_JOB_ID = "read-product-prices"
 DAILY_EMAIL_JOB_ID = "send-daily-emails"
 #: The central bank publishes the day's rates around 15:30.
 EXCHANGE_RATES_HOUR = 17
@@ -30,6 +33,8 @@ EXCHANGE_RATES_HOUR = 17
 RECEIPT_SWEEP_HOUR = 3
 #: Early morning in Turkey; the same hour (UTC) as the online version's daily run.
 DAILY_EMAIL_HOUR = 3
+#: Before the daily email, which tells about cheaper products.
+PRODUCT_PRICES_HOUR = 2
 
 
 def create_scheduler() -> AsyncIOScheduler:
@@ -95,6 +100,27 @@ def add_receipt_sweep_job(
         hour=RECEIPT_SWEEP_HOUR,
         args=[store, session_factory, clock],
         id=RECEIPT_SWEEP_JOB_ID,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=None,
+    )
+
+
+def add_product_prices_job(
+    scheduler: AsyncIOScheduler,
+    *,
+    reader: ShopReader,
+    session_factory: async_sessionmaker[AsyncSession],
+    clock: Clock,
+    live_updates: LiveUpdates | None = None,
+) -> None:
+    """Every day at `PRODUCT_PRICES_HOUR` UTC."""
+    scheduler.add_job(
+        run_product_prices_job,
+        "cron",
+        hour=PRODUCT_PRICES_HOUR,
+        args=[session_factory, clock, reader, live_updates],
+        id=PRODUCT_PRICES_JOB_ID,
         max_instances=1,
         coalesce=True,
         misfire_grace_time=None,

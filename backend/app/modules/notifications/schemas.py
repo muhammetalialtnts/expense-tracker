@@ -17,29 +17,29 @@ class NotificationRead(BaseModel):
     household_id: uuid.UUID | None = Field(description="Set for household news only")
     subject: str | None = Field(
         description=(
-            "The budget's category, the payment's name, the shared expense's description or the "
-            "household's name; `null` for a subscription summary"
+            "The budget's category, the payment's or product's name, the shared expense's "
+            "description or the household's name; `null` for a subscription summary"
         )
     )
     actor_name: str | None = Field(description="The household member who did it")
     amount_minor: int | None = Field(
         description=(
             "Spent from the budget, the payment's amount, the month's subscription total, "
-            "what the subscription pays now (price change), or your share of a shared expense; "
-            "`null` when someone joined a household"
+            "what the subscription pays now (price change), your share of a shared "
+            "expense, or a product's new price; `null` when someone joined a household"
         )
     )
     limit_minor: int | None = Field(
         description=(
             "The budget's limit including any carry-over, the new catalogue price, or the shared "
-            "expense's total"
+            "expense's total, or a product's price before"
         )
     )
     currency: str | None
     event_date: date = Field(
         description=(
             "The payment's due or renewal date, the first day of the month it is about, "
-            "or the day the catalogue price was checked"
+            "the day the catalogue price was checked, or the day a product got cheaper"
         )
     )
     read_at: datetime | None
